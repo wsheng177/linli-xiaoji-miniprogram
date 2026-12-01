@@ -1,0 +1,15 @@
+{
+  "pages": [
+    "pages/index/index"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#E1251B",
+    "navigationBarTitleText": "金豆小集 · 社区闲置",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#F4F5F7"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}
