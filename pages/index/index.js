@@ -9,6 +9,7 @@ const ASSET = require('../../utils/asset.js');
 const IDS = require('../../utils/ids.js');
 const IDR = require('../../utils/idrange.js');
 const D = require('../../utils/data.js');
+const STORE = require('../../utils/store.js');
 
 const GOLD = Number(D.GOLD) || 768;
 const PRODUCTS = D.PRODUCTS || [];
@@ -48,7 +49,10 @@ Page({
     buyName: '', buyPrice: '', exGram: '0.10', exCash: '76.80',
     phone: '', code: '', codeBtn: '获取验证码', exRecords: [],
     newOrder: null, newFlow: null,
-    toastShow: false, toastMsg: ''
+    toastShow: false, toastMsg: '',
+    profile: { name: '陈叙', nickname: '陈叙', phone: '13800136621', avatar: '/images/app-avatar-sq.png', community: '紫荆苑社区闲置群', verified: true, gender: '男', signature: '闲置流转，邻里互助' },
+    favorites: [], addresses: [], addrCount: 0, history: [], feedbacks: [], settings: {}, myRecycles: [],
+    editField: '', editLabel: '', editValue: '', addrEdit: {}, isFav: false, myMsgs: [], readNotices: []
   },
 
   onLoad() {
@@ -59,8 +63,9 @@ Page({
     this._exGram = 0.10;
     this._cancelId = '';
     this._agreed = false;
+    this._myMsgs = [];
     this.initSafeArea();
-    this.applyAssets();
+    this.loadStore();
     this.setPage('p-home', false);
   },
 
@@ -252,7 +257,8 @@ Page({
       case 'submitExchange': this.submitExchange(); return;
       case 'confirmExchange': this.confirmExchange(); return;
       case 'exchangeRecords': {
-        const rec = (D.EXCHANGE_RECORDS || []).map(r => ({
+        const all = (this.store.exRecords || []).concat(D.EXCHANGE_RECORDS || []);
+        const rec = all.map(r => ({
           t: (r.dt || '兑换') + ' · ' + r.gram + ' 克',
           v: '+¥' + fmt(r.cash)
         }));
@@ -279,13 +285,7 @@ Page({
       case 'refreshMall': this.applyMall(); return;
 
       /* ---- 表单与提交 ---- */
-      case 'submitPublish': {
-        const name = this.getVal('fName');
-        if (!name) { this.toast('请先填写宝贝标题'); return; }
-        const p = Number(this.getVal('fPrice')) || 0;
-        this.toast('提交成功 ✓\n群主将联系你上门，验货后发放 ' + (p / GOLD).toFixed(2) + ' 克黄金');
-        this.stack.push('p-recycle-detail'); this.setPage('p-recycle-detail', false); return;
-      }
+      case 'submitPublish': this.submitPublish(); return;
       case 'calc': this.calc(); return;
       case 'mallSearchInput': this.mallSearch(A0); return;
       case 'searchCommunity': case 'calcSalePrice': case 'syncPriceB': return;
@@ -293,13 +293,20 @@ Page({
       case 'copyText':
         wx.setClipboardData({ data: String(A0 || '') });
         this.toast('已复制：' + A0); return;
-      case 'markAllRead': this.toast('已全部标为已读 ✓'); return;
-      case 'markRead': this.toast('已标为已读'); return;
+      case 'markAllRead':
+        this.store.readNotices = [0,1,2,3,4,5]; this.persist();
+        this.setData({ readNotices: this.store.readNotices });
+        this.toast('已全部标为已读 ✓'); return;
+      case 'markRead':
+        this.markRead(Number(A0)||0); return;
       case 'submitAftersale': this.toast('售后申请已提交，群主将联系你'); return;
       case 'sendBargain': this.toast('议价信息已发送给群主'); return;
       case 'createRecycleOrder':
         this.toast(A0 === 'appointment' ? '已预约上门 ✓' : '已发布回收意向 ✓');
         this.stack.push('p-my-recycle'); this.setPage('p-my-recycle', false); return;
+      case 'saveProfile': this.saveProfile(); return;
+      case 'saveAddress': this.saveAddress(); return;
+      case 'submitFeedback': this.submitFeedback(); return;
       case 'closeSheet': case 'maskClose': this.closeSheet(); return;
       case 'toast': this.toast(A0); return;
       case 'openMaterialPreview': this.toast('材料预览 · ' + (A0 || '') + '（演示环境不加载大图）'); return;
@@ -309,6 +316,26 @@ Page({
       case 'hgdTab': case 'hostQueueTab': case 'acTab': case 'switchCycle': case 'hiFlow':
         this.toast('已切换：' + (A0 || '全部')); return;
 
+      case 'callHost':
+        wx.makePhoneCall({ phoneNumber: '13800136621', fail: () => {} });
+        this.logAction('呼叫群主', A0 || ''); return;
+      case 'relocate':
+        this.toast('定位已更新 ✓ 紫荆苑社区'); return;
+      case 'upAdd': this.toast('已添加' + (A0 || '材料') + '照片 ✓'); this.logAction('上传照片', A0 || ''); return;
+      case 'upDel': this.toast('照片已删除'); return;
+      case 'togCheck': this.toast('已选择 ✓'); return;
+      case 'hgdPrice':
+        this.toast('改价已提交 ✓'); this.logAction('商品改价', A0 || ''); return;
+      case 'hgdOff':
+        this.toast('商品已下架'); this.logAction('商品下架', A0 || ''); return;
+      case 'adminApprove':
+        this.toast('审核已通过 ✓'); this.logAction('审核通过', A0 || ''); return;
+      case 'adminReject':
+        this.toast('已驳回申请'); this.logAction('审核驳回', A0 || ''); return;
+      case 'auBan':
+        this.toast('已封禁用户：' + A0); this.logAction('封禁用户', A0 || ''); return;
+      case 'submitArbitration':
+        this.toast('已提交仲裁，平台将介入处理'); this.logAction('提交仲裁', A0 || ''); return;
       default: {
         const F = {
           pick: '已选择', pickSlot: '已选择时段', pickMulti: '已更新选择', togCheck: '已切换',
@@ -346,6 +373,7 @@ Page({
         .replace(/\{\{TOTAL\}\}/g, fmt(c + g * GOLD));
     });
     this.setData({ txt, grams: r2(g), cash: r2(c), cashTxt: c.toFixed(2), goldPrice: GOLD.toFixed(2) });
+    if (this.store) this.persist();
   },
   getVal(id) {
     const n = IDS[id];
@@ -377,6 +405,7 @@ Page({
     this.setTextsOf('dCat', [p.cat]);
     this.setTextsOf('dOwner', [p.owner + ' · 社区回收官']);
     this.setTextsOf('dFrom', [p.from + ' · 上门验货']);
+    this.setData({ isFav: (this.store.favorites || []).indexOf(p.id) >= 0 });
     this.toast(p.name + ' · ¥' + fmt(p.price));
   },
   setExGram(g, syncInput) {
@@ -409,6 +438,11 @@ Page({
     this.setData({ newFlow: { title: '小金豆兑换 · +¥' + fmt(cash),
       desc: nowZh() + ' · ' + g.toFixed(2) + ' 克 × ' + GOLD.toFixed(2) + ' 元/克 · 已存入钱包余额' } });
     this.applyAssets(grams, newCash);
+    const p = n => String(n).padStart(2, '0');
+    const d = new Date();
+    this.store.exRecords = [{ id: 'EX-' + Date.now(), gram: g, cash: cash, rate: GOLD,
+      dt: p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()), st: 'DONE' }].concat(this.store.exRecords || []);
+    this.persist();
     this.setExGram(0);
     this.closeSheet();
     this.toast('兑换成功 ✓\n' + g.toFixed(2) + ' 克 → ¥' + fmt(cash) + ' 已存入钱包');
@@ -525,8 +559,316 @@ Page({
     const v = (this.getVal('chatInput') || '').trim();
     if (!v) { this.toast('说点什么吧～'); return; }
     this.setVal('chatInput', '');
-    this.toast('已发送到群聊：' + v.slice(0, 14));
+    const p = n => String(n).padStart(2, '0');
+    const d = new Date();
+    const msg = { t: 'me', time: p(d.getHours()) + ':' + p(d.getMinutes()), text: v };
+    this._myMsgs = (this._myMsgs || []).concat([msg]);
+    this.setData({ myMsgs: this._myMsgs });
+    this.toast('已发送到群聊 ✓');
   },
+  /* ================= 通用能力：电话 / 复制 / 操作日志 ================= */
+  callPhone(e) {
+    const phone = (e && e.currentTarget && e.currentTarget.dataset.phone) || '400-800-1234';
+    wx.makePhoneCall({ phoneNumber: phone, fail: () => {} });
+  },
+  copyOrder(e) {
+    const id = (e && e.currentTarget && e.currentTarget.dataset.id) || '';
+    const text = String(id || '');
+    wx.setClipboardData({ data: text });
+    this.toast('单号已复制：' + text);
+  },
+  logAction(name, detail) {
+    const p = n => String(n).padStart(2, '0');
+    const d = new Date();
+    const item = { act: name, detail: detail || '', time: p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) };
+    this.store.opLog = [item].concat(this.store.opLog || []).slice(0, 50);
+    this.persist();
+  },
+
+  markRead(i) {
+    const r = (this.store.readNotices || []).slice();
+    if (r.indexOf(i) < 0) r.push(i);
+    this.store.readNotices = r; this.persist();
+    this.setData({ readNotices: r });
+    this.toast('已标为已读 ✓');
+  },
+  /* ================= 本地持久化数据 ================= */
+  loadStore() {
+    const st = STORE.load();
+    this.store = st;
+    const u = st.user;
+    const artName = { bag: '包', shoes: '鞋', knit: '衣', perfume: '妆', bear: '熊', mug: '杯', blocks: '积木', makeup: '彩' };
+    const favs = (st.favorites || []).map(id => {
+      const p = PRODUCTS.filter(x => x.id === id)[0] || {};
+      return Object.assign({}, p, { artName: artName[p.art] || '物' });
+    }).filter(x => x.id);
+    this.setData({
+      profile: u,
+      grams: st.grams, cash: st.cash,
+      favorites: favs, myRecycles: st.recycles || [],
+      addresses: st.addresses || [],
+      addrCount: (st.addresses || []).length,
+      history: st.history || [],
+      feedbacks: st.feedbacks || [],
+      settings: st.settings || {}, myMsgs: [], readNotices: st.readNotices || [],
+      searchKw: '', searchResult: [], searched: false,
+      hotWords: ['小白鞋', '米色包', '针织开衫', '香水', '泰迪熊', '儿童玩具'],
+      fbTypes: ['功能问题', '商品问题', '服务建议', '其他'],
+      fbType: '功能问题', feedbackText: '',
+      openFaq: -1,
+      cacheSize: '12.6 KB',
+      faqs: [
+        { q: '小金豆怎么换算成钱？', a: '在钱包页点「兑换」，按当日上金所 Au99.99 牌价折算成钱包余额，1 克 ≈ 768 元。兑换是单向的，余额只能在商城消费。' },
+        { q: '回收的物品怎么估价？', a: '群主上门验货后，根据品类、成色、市场行情综合估价，按当日金价折算成小金豆，验货通过即刻到账。' },
+        { q: '商城下单后怎么交付？', a: '选择社区服务点自提，群主确认订单后到紫荆苑 3 号架空层服务点现场复验、当面交付。' },
+        { q: '下单后能取消吗？', a: '群主确认前可在订单详情取消，金额原路退回钱包余额；已交付订单如有问题可申请售后。' },
+        { q: '如何联系客服？', a: '在「帮助与客服」页点在线客服进入社区群，或复制客服电话 400-800-1234 联系。' }
+      ]
+    });
+    this.applyAssets(st.grams, st.cash);
+  },
+  persist() {
+    this.store.grams = this.data.grams;
+    this.store.cash = this.data.cash;
+    STORE.save(this.store);
+  },
+
+  /* ================= 通用导航 ================= */
+  goPage(e) {
+    const p = e.currentTarget.dataset.p;
+    if (!p) return;
+    this.stack.push(p);
+    this.setPage(p, false);
+    if (p === 'p-favorites') this.refreshFavorites();
+  },
+
+  /* ================= 个人资料 ================= */
+  editProfile(e) {
+    const f = e.currentTarget.dataset.f, label = e.currentTarget.dataset.label;
+    this._editField = f;
+    this.setData({ editField: f, editLabel: label, editValue: String(this.data.profile[f] || '') });
+    this.stack.push('p-edit-profile');
+    this.setPage('p-edit-profile', false);
+  },
+  onEditInput(e) { this.setData({ editValue: e.detail.value }); },
+  clearEdit() { this.setData({ editValue: '' }); },
+  saveProfile() {
+    const f = this._editField, v = (this.data.editValue || '').trim();
+    if (!f) { this.goBack(); return; }
+    if (f === 'phone' && !/^1[3-9]\d{9}$/.test(v)) { this.toast('请输入正确的 11 位手机号'); return; }
+    if (f === 'nickname' && !v) { this.toast('昵称不能为空'); return; }
+    const u = Object.assign({}, this.data.profile);
+    u[f] = v;
+    this.store.user = u;
+    this.setData({ profile: u });
+    this.persist();
+    this.goBack();
+    this.toast('已保存 ✓');
+  },
+  pickGender() {
+    const g = this.data.profile.gender === '男' ? '女' : '男';
+    const u = Object.assign({}, this.data.profile, { gender: g });
+    this.store.user = u; this.setData({ profile: u }); this.persist();
+    this.toast('性别已改为「' + g + '」');
+  },
+  chooseAvatar() {
+    wx.chooseMedia({
+      count: 1, mediaType: ['image'], sourceType: ['album', 'camera'],
+      success: (res) => {
+        const src = res.tempFiles[0].tempFilePath;
+        STORE.persistAvatar(src, (path) => {
+          const u = Object.assign({}, this.data.profile, { avatar: path });
+          this.store.user = u; this.setData({ profile: u }); this.persist();
+          this.toast('头像已更新 ✓');
+        });
+      },
+      fail: () => {}
+    });
+  },
+
+  submitPublish() {
+    const name = (this.getVal('fName') || '').trim();
+    if (!name) { this.toast('请先填写宝贝标题'); return; }
+    const price = Number(this.getVal('fPrice')) || 0;
+    if (price <= 0) { this.toast('请先填写预估价格'); return; }
+    const p = n => String(n).padStart(2, '0');
+    const d = new Date();
+    const rec = { id: 'SJ-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '-' + String(Date.now()).slice(-4),
+      nm: name, price: price, grams: r2(price / GOLD), dt: p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()),
+      st: 'PUBLISHED', note: '待群主接单' };
+    const list = [rec].concat(this.store.recycles || []);
+    this.store.recycles = list; this.persist();
+    this.setData({ myRecycles: list });
+    this.toast('发布成功 ✓\n群主将联系你上门验货');
+    this.stack.push('p-my-recycle'); this.setPage('p-my-recycle', false);
+  },
+  /* ================= 收藏 ================= */
+  refreshFavorites() {
+    const st = this.store;
+    const artName = { bag: '包', shoes: '鞋', knit: '衣', perfume: '妆', bear: '熊', mug: '杯', blocks: '积木', makeup: '彩' };
+    const favs = (st.favorites || []).map(id => {
+      const p = PRODUCTS.filter(x => x.id === id)[0] || {};
+      return Object.assign({}, p, { artName: artName[p.art] || '物' });
+    }).filter(x => x.id);
+    this.setData({ favorites: favs });
+  },
+  toggleFavorite(e) {
+    const i = Number(e.currentTarget.dataset.i) || 0;
+    const p = PRODUCTS[i]; if (!p) return;
+    const favs = (this.store.favorites || []).slice();
+    const k = favs.indexOf(p.id);
+    if (k >= 0) { favs.splice(k, 1); this.toast('已取消收藏'); }
+    else { favs.push(p.id); this.toast('已收藏 ☆'); }
+    this.store.favorites = favs; this.persist();
+    this.setData({ isFav: favs.indexOf(p.id) >= 0 });
+    this.refreshFavorites();
+  },
+  unfavorite(e) {
+    const i = Number(e.currentTarget.dataset.i) || 0;
+    const fav = this.data.favorites[i]; if (!fav) return;
+    const favs = (this.store.favorites || []).filter(id => id !== fav.id);
+    this.store.favorites = favs; this.persist();
+    this.setData({ favorites: this.data.favorites.filter((_, k) => k !== i) });
+    this.toast('已取消收藏');
+  },
+  openFavDetail(e) {
+    const fav = this.data.favorites[Number(e.currentTarget.dataset.i)];
+    if (!fav) return;
+    const i = PRODUCTS.map(p => p.id).indexOf(fav.id);
+    this._pIndex = i >= 0 ? i : 0;
+    this.stack.push('p-detail'); this.setPage('p-detail', false);
+    this.renderDetail(this._pIndex);
+  },
+
+  /* ================= 地址 ================= */
+  addAddress() {
+    this._addrId = '';
+    this.setData({ addrEdit: { id: '', name: '', phone: '', region: '', detail: '', def: false } });
+    this.stack.push('p-address-edit'); this.setPage('p-address-edit', false);
+  },
+  editAddress(e) {
+    const id = e.currentTarget.dataset.id;
+    const a = (this.data.addresses || []).filter(x => x.id === id)[0];
+    if (!a) return;
+    this._addrId = id;
+    this.setData({ addrEdit: Object.assign({}, a) });
+    this.stack.push('p-address-edit'); this.setPage('p-address-edit', false);
+  },
+  onAddrInput(e) {
+    const f = e.currentTarget.dataset.f;
+    const o = {}; o['addrEdit.' + f] = e.detail.value; this.setData(o);
+  },
+  saveAddress() {
+    const a = this.data.addrEdit;
+    if (!(a.name || '').trim()) { this.toast('请填写收货人'); return; }
+    if (!/^1[3-9]\d{9}$/.test(a.phone || '')) { this.toast('请输入正确的手机号'); return; }
+    if (!(a.region || '').trim() || !(a.detail || '').trim()) { this.toast('请填写完整地址'); return; }
+    const list = (this.store.addresses || []).slice();
+    if (this._addrId) {
+      const k = list.map(x => x.id).indexOf(this._addrId);
+      if (k >= 0) list[k] = Object.assign({}, a, { id: this._addrId });
+    } else {
+      list.push(Object.assign({}, a, { id: 'a' + Date.now(), def: list.length === 0 }));
+    }
+    this.store.addresses = list; this.persist();
+    this.setData({ addresses: list, addrCount: list.length });
+    this.goBack(); this.toast('地址已保存 ✓');
+  },
+  setDefault(e) {
+    const id = e.currentTarget.dataset.id;
+    const a = this.data.addrEdit;
+    const cur = (this.data.addresses || []).filter(x => x.id === id)[0];
+    const list = (this.data.addresses || []).map(x => Object.assign({}, x, { def: x.id === id ? !cur.def : x.def }));
+    this.store.addresses = list; this.persist();
+    this.setData({ addresses: list });
+    this.toast(cur.def ? '已取消默认' : '已设为默认地址');
+  },
+  delAddress(e) {
+    const id = e.currentTarget.dataset.id;
+    const list = (this.data.addresses || []).filter(x => x.id !== id);
+    this.store.addresses = list; this.persist();
+    this.setData({ addresses: list, addrCount: list.length });
+    this.toast('地址已删除');
+  },
+  pickAddress(e) { this.toast('已选择该地址'); },
+
+  /* ================= 设置 ================= */
+  toggleSetting(e) {
+    const k = e.currentTarget.dataset.k;
+    const st = Object.assign({}, this.data.settings);
+    st[k] = !st[k];
+    this.store.settings = st; this.persist();
+    this.setData({ settings: st });
+  },
+  clearCache() {
+    this.setData({ cacheSize: '0 KB' });
+    this.toast('缓存已清理 ✓');
+  },
+  aboutApp() {
+    this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.7.0\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n资料存放在本机，不会上传第三方。',
+      sheetOkText: '知道了', sheetCancelText: '关闭' });
+  },
+
+  /* ================= 客服 / 反馈 ================= */
+  toggleFaq(e) {
+    const i = Number(e.currentTarget.dataset.i);
+    this.setData({ openFaq: this.data.openFaq === i ? -1 : i });
+  },
+  copyServicePhone() {
+    wx.setClipboardData({ data: '400-800-1234' });
+    this.toast('客服电话已复制');
+  },
+  pickFbType(e) { this.setData({ fbType: e.currentTarget.dataset.t }); },
+  onFeedbackInput(e) { this.setData({ feedbackText: e.detail.value }); },
+  submitFeedback() {
+    const t = (this.data.feedbackText || '').trim();
+    if (t.length < 5) { this.toast('请至少输入 5 个字，方便我们理解问题'); return; }
+    const p = n => String(n).padStart(2, '0');
+    const d = new Date();
+    const item = { id: 'fb' + Date.now(), type: this.data.fbType, text: t,
+      time: p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) };
+    const list = [item].concat(this.data.feedbacks || []);
+    this.store.feedbacks = list; this.persist();
+    this.setData({ feedbacks: list, feedbackText: '' });
+    this.goBack(); this.toast('反馈已提交 ✓ 感谢你的建议');
+  },
+
+  /* ================= 搜索 ================= */
+  onHomeSearchInput(e) { this.setData({ val7: e.detail.value }); },
+  goSearch() {
+    const kw = (this.data.val7 || this.data.mallKeyword || '').trim();
+    this.setData({ searchKw: kw });
+    this.stack.push('p-search'); this.setPage('p-search', false);
+    if (kw) this.doSearch();
+  },
+  onSearchInput(e) { this.setData({ searchKw: e.detail.value }); },
+  doSearch() {
+    const kw = (this.data.searchKw || '').trim();
+    if (!kw) { this.toast('请输入搜索关键词'); return; }
+    const res = PRODUCTS.filter(p => (p.name || '').indexOf(kw) >= 0 || (p.cat || '').indexOf(kw) >= 0 || (p.from || '').indexOf(kw) >= 0);
+    const artName = { bag: '包', shoes: '鞋', knit: '衣', perfume: '妆', bear: '熊', mug: '杯', blocks: '积木', makeup: '彩' };
+    this.setData({ searchResult: res.map(p => Object.assign({}, p, { artName: artName[p.art] || '物' })), searched: true });
+    const h = (this.store.history || []).filter(x => x !== kw);
+    h.unshift(kw);
+    this.store.history = h.slice(0, 10); this.persist();
+    this.setData({ history: this.store.history });
+  },
+  searchThis(e) { this.setData({ searchKw: e.currentTarget.dataset.k }); this.doSearch(); },
+  clearHistory() { this.store.history = []; this.persist(); this.setData({ history: [] }); this.toast('搜索历史已清空'); },
+  openSearchDetail(e) {
+    const p = this.data.searchResult[Number(e.currentTarget.dataset.i)];
+    if (!p) return;
+    const i = PRODUCTS.map(x => x.id).indexOf(p.id);
+    this._pIndex = i >= 0 ? i : 0;
+    this.stack.push('p-detail'); this.setPage('p-detail', false); this.renderDetail(this._pIndex);
+  },
+  openBanner(e) {
+    const i = Number(e.currentTarget.dataset.i) || 0;
+    this._pIndex = i;
+    this.stack.push('p-detail'); this.setPage('p-detail', false); this.renderDetail(i);
+  },
+
   toast(msg) {
     if (this._tt) clearTimeout(this._tt);
     this.setData({ toastShow: true, toastMsg: String(msg || '') });
