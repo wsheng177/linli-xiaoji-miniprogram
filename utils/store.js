@@ -27,8 +27,34 @@ const DEFAULT = {
   settings: { notify: true, sound: true, shake: true },
   orders: [],              // 新建的订单
   recycles: [],            // 新建的回收单
-  footprints: []           // 浏览过的商品足迹
+  footprints: [],          // 浏览过的商品足迹
+
+  /* v1.7.5：32 项真实功能需要的跨会话字段（旧结构由 load() 自动补齐） */
+  role: '',                 // owner / host
+  regAvatar: '',            // 注册页头像本地路径
+  communityId: 'c001',      // 当前选中小区
+  communityLabel: '紫荆苑社区',
+  verifyType: '',           // house / rent / gate / prop
+  communityApplyStatus: '', // 小区创建申请状态
+  joinApplied: [],          // 已申请入群的小区 id
+  joinRequests: [],         // 入群申请记录
+  formDraft: {},            // 发布/售后表单草稿
+  hostOrderDraft: {},       // 群主接单草稿（含时段）
+  hostPublishDraft: {},     // 群主上架草稿
+  hostApplyDraft: {},       // 群主入驻申请草稿
+  hostNotice: '',           // 群公告
+  orderNotes: {},           // 订单备注 {orderId: text}
+  hostOrders: {},           // 订单状态 {orderId: ACCEPTED/IGNORED}
+  adminNotice: '',          // 平台公告
+  adminAvatar: '',          // 运营账号头像本地路径
+  haSyncedAt: ''            // 最近一次社区资料同步时间
 };
+
+/* 新增字段做类型兜底，避免旧版本写入的 null / 非数组导致页面报错 */
+const OBJ_KEYS = ['settings', 'formDraft', 'hostOrderDraft', 'hostPublishDraft',
+  'hostApplyDraft', 'orderNotes', 'hostOrders'];
+const ARR_KEYS = ['favorites', 'addresses', 'history', 'feedbacks', 'readNotices',
+  'orders', 'recycles', 'footprints', 'joinApplied', 'joinRequests'];
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
@@ -41,6 +67,8 @@ function load() {
       // 兼容旧结构：user 缺字段时补齐
       s.user = Object.assign({}, DEFAULT.user, raw.user || {});
       s.settings = Object.assign({}, DEFAULT.settings, raw.settings || {});
+      OBJ_KEYS.forEach(k => { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = clone(DEFAULT[k]); });
+      ARR_KEYS.forEach(k => { if (!Array.isArray(s[k])) s[k] = clone(DEFAULT[k]); });
       return s;
     }
   } catch (e) {}

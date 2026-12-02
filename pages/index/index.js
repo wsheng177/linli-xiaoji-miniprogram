@@ -21,6 +21,71 @@ const TABS = { home: 'p-home', mall: 'p-mall', wallet: 'p-wallet', mine: 'p-mine
 const ADMIN_TABS = D.ADMIN_TABS || { home: 'p-admin', community: 'p-admin-community', host: 'p-admin-host', order: 'p-admin-order', mine: 'p-admin-user' };
 const CATS = ['全部', '服饰', '箱包', '鞋靴', '美妆', '母婴', '日用'];
 
+/* ================= v1.7.5：32 项真实功能所需的静态映射 ================= */
+/* act=43 跨 3 页 30 节点：按 cur + data-n 区间分流，避免字段互相污染 */
+const PICK_RANGES = [
+  { page: 'p-publish', field: 'publishCat', from: 631, to: 638, labels: TXT0.slice(326, 334) },
+  { page: 'p-publish', field: 'publishCond', from: 643, to: 647, labels: TXT0.slice(336, 341) },
+  { page: 'p-host-publish', field: 'hpCat', from: 1322, to: 1329, labels: TXT0.slice(672, 680) },
+  { page: 'p-host-publish', field: 'hpCond', from: 1334, to: 1338, labels: TXT0.slice(682, 687) },
+  { page: 'p-order-detail', field: 'afterSaleReason', from: 1792, to: 1795, labels: TXT0.slice(928, 932) }
+];
+const COMMUNITY_MAP = {
+  c001: { label: '紫荆苑社区', dist: '2.1km', open: true },
+  c002: { label: '融侨锦江社区', dist: '2.8km', open: true },
+  c003: { label: '江畔名邸社区', dist: '3.2km', open: true },
+  c004: { label: '和风家园社区', dist: '3.6km', open: false },
+  c005: { label: '梧桐语小区', dist: '3.9km', open: false }
+};
+const VERIFY_MAP = { house: '本人房产', rent: '本人租住', gate: '门禁住户', prop: '物业证明' };
+const SLOT_MAP = { 1264: TXT0[639], 1265: TXT0[640], 1266: TXT0[641], 1267: TXT0[642], 1268: TXT0[643] };
+const TRADE_MAP = { 1342: '自提', 1348: '上门', 1353: '邮寄' };
+const HA_SLOT_MAP = { 1069: TXT0[542], 1070: TXT0[543], 1071: TXT0[544], 1072: TXT0[545] };
+const HA_CM_MAP = { 1057: 'c001', 1058: 'c002', 1059: 'c003' };
+const ADMIN_TAB_META = {
+  ah: { idx: [2157, 2158, 2159, 2160, 2161], label: { PENDING: '待审核', APPROVED: '已通过', REJECTED: '已驳回', SUSPENDED: '已暂停', ALL: '全部' } },
+  ag: { idx: [2197, 2198, 2199, 2200, 2201], label: { PENDING_REVIEW: '待审核', ON_SALE: '在售', REJECTED: '已驳回', OFF_SHELF: '已下架', ALL: '全部' } },
+  ao: { idx: [2231, 2233, 2234], label: { dispute: '争议订单', recycle: '回收订单', mall: '商城订单' } },
+  as: { idx: [2293, 2294], label: { EXCHANGE: '兑换记录', REFUND: '退款记录' } },
+  au: { idx: [2318, 2319, 2320], label: { user: '用户', group: '群', cert: '认证记录' } }
+};
+/* 后台演示种子数据（非后端接口），每个 Tab 都能筛出结果或有专属空态 */
+const ADMIN_SEED = {
+  ah: [
+    { id: 'H-2401', name: '林知远', status: 'PENDING', statusText: '待审核', idLine: '申请编号 H-2401 · 07-29 18:22', rows: ['服务小区：紫荆苑社区 · 融侨锦江社区', '可上门：工作日白天 / 周末全天', '从业经验：有 · 3 年回收经验'] },
+    { id: 'H-2402', name: '沈牧', status: 'PENDING', statusText: '待审核', idLine: '申请编号 H-2402 · 07-29 16:08', rows: ['服务小区：江畔名邸社区', '可上门：工作日晚间', '从业经验：无'] },
+    { id: 'H-2398', name: '周叙白', status: 'APPROVED', statusText: '已通过', idLine: '申请编号 H-2398 · 07-26 09:41', rows: ['服务小区：紫荆苑社区', '累计接单 42 笔 · 好评率 100%'] },
+    { id: 'H-2391', name: '孙女士', status: 'REJECTED', statusText: '已驳回', idLine: '申请编号 H-2391 · 07-21 14:05', rows: ['驳回原因：材料不完整，请补充身份证明'] }
+  ],
+  ag: [
+    { id: 'G-3102', title: '小白鞋厚底运动鞋 39码', status: 'PENDING_REVIEW', statusText: '待审核', idLine: '商品编号 G-3102 · 07-29 18:22', cost: '¥199.00', sale: '¥258.00', catCond: '鞋靴 · 95新' },
+    { id: 'G-3101', title: '米色单肩包 牛皮', status: 'PENDING_REVIEW', statusText: '待审核', idLine: '商品编号 G-3101 · 07-29 15:30', cost: '¥320.00', sale: '¥416.00', catCond: '箱包 · 99新' },
+    { id: 'G-3098', title: '针织开衫 米白 M', status: 'ON_SALE', statusText: '在售', idLine: '商品编号 G-3098 · 07-28 11:02', cost: '¥128.00', sale: '¥166.00', catCond: '服饰 · 全新未拆' },
+    { id: 'G-3090', title: '香薰蜡烛 礼盒装', status: 'REJECTED', statusText: '已驳回', idLine: '商品编号 G-3090 · 07-25 20:14', cost: '¥96.00', sale: '¥125.00', catCond: '日用家居 · 9成新' }
+  ],
+  ao: [
+    { id: 'GD-AO-0719', title: '定价争议 · 小白鞋', status: 'dispute', statusText: '争议工单', idLine: '工单号 GD-AO-0719 · 07-29 19:05', party: '业主 王女士 / 群主 林知远', evidence: '验货照片 3 张 · 聊天记录 12 条', negotiations: '平台介入中 · 待双方补充凭证' },
+    { id: 'SJ-20260728-0101', title: '回收单 · 针织开衫', status: 'recycle', statusText: '回收订单', idLine: '单号 SJ-20260728-0101 · 07-28 11:02', party: '业主 陈叙 / 群主 林知远', evidence: '成色 95新 · 0.32 克', negotiations: '已接单 · 等待上门验货' },
+    { id: 'SJ-20260727-0098', title: '回收单 · 儿童积木', status: 'recycle', statusText: '回收订单', idLine: '单号 SJ-20260727-0098 · 07-27 16:40', party: '业主 李女士 / 群主 沈牧', evidence: '成色 9成新 · 0.18 克', negotiations: '已完成 · 小金豆已到账' },
+    { id: 'DD-20260729-0143', title: '商城单 · 小白鞋厚底运动鞋', status: 'mall', statusText: '商城订单', idLine: '单号 DD-20260729-0143 · 07-29 18:22', party: '买家 陈叙 / 服务点 紫荆苑 3 号', evidence: '钱包余额支付 ¥199.00', negotiations: '待服务点自提复验' }
+  ],
+  as: [
+    { id: 'EX-20260729-01', user: '陈叙', gram: '0.50', cash: '384.00', time: '07-29 18:22', status: 'EXCHANGE', statusText: '兑换完成' },
+    { id: 'EX-20260726-02', user: '孙女士', gram: '0.32', cash: '245.76', time: '07-26 10:15', status: 'EXCHANGE', statusText: '兑换完成' },
+    { id: 'RF-20260724-01', user: '王女士', gram: '0.18', cash: '138.24', time: '07-24 15:41', status: 'REFUND', statusText: '退款完成' }
+  ],
+  au: [
+    { id: 'U-001', name: '陈叙', phone: '138****6621', community: '紫荆苑社区', gram: '1.87', status: 'user', statusText: '正常', action: '查看' },
+    { id: 'U-002', name: '王女士', phone: '139****3388', community: '融侨锦江社区', gram: '4.21', status: 'user', statusText: '正常', action: '查看' },
+    { id: 'U-003', name: '李女士', phone: '137****9012', community: '江畔名邸社区', gram: '0.96', status: 'user', statusText: '正常', action: '查看' },
+    { id: 'U-004', name: '周叙白', phone: '136****7720', community: '紫荆苑社区', gram: '8.03', status: 'user', statusText: '正常', action: '查看' },
+    { id: 'G-001', name: '紫荆苑社区闲置群', phone: '286 位成员', community: '紫荆苑社区', gram: '—', status: 'group', statusText: '运营中', action: '查看' },
+    { id: 'G-002', name: '江畔名邸闲置群', phone: '655 位成员', community: '江畔名邸社区', gram: '—', status: 'group', statusText: '运营中', action: '查看' },
+    { id: 'C-001', name: '林知远', phone: '138****1203', community: '紫荆苑社区', gram: '—', status: 'cert', statusText: '已认证', action: '查看' },
+    { id: 'C-002', name: '沈牧', phone: '135****4488', community: '江畔名邸社区', gram: '—', status: 'cert', statusText: '待复核', action: '查看' }
+  ]
+};
+
 function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
 function fmt(n) { return Number(n || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function nowZh() { const d = new Date(), p = n => String(n).padStart(2, '0'); return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
@@ -52,7 +117,27 @@ Page({
     toastShow: false, toastMsg: '',
     profile: { name: '陈叙', nickname: '陈叙', phone: '13800136621', avatar: '/images/app-avatar-sq.png', community: '紫荆苑社区闲置群', verified: true, gender: '男', signature: '闲置流转，邻里互助' },
     favorites: [], addresses: [], addrCount: 0, history: [], feedbacks: [], settings: {}, myRecycles: [],
-    editField: '', editLabel: '', editValue: '', addrEdit: {}, isFav: false, myMsgs: [], readNotices: []
+    editField: '', editLabel: '', editValue: '', addrEdit: {}, isFav: false, myMsgs: [], readNotices: [],
+
+    /* ---- v1.7.5：32 项真实功能的语义状态（wxml 条件绑定用） ---- */
+    publishCat: '', publishCond: '', hpCat: '', hpCond: '', afterSaleReason: '',
+    role: '', regAvatar: '',
+    communityId: 'c001', communityLabel: '紫荆苑社区', loc: {}, locText: '',
+    verifyType: '', communityApplyStatus: '',
+    joinApplied: [], joinRequests: [],
+    slotId: '', slotLabel: '', orderTab: 'ALL',
+    hpTrade: '', priceMode: 'A', markup: 30, hpSalePrice: '¥678', hpPriceHint: '', hpOnline: true,
+    formDraft: {}, hostOrderDraft: {}, hostPublishDraft: {}, hostApplyDraft: {},
+    hostOrders: {}, haSyncedAt: '', haSyncing: false,
+    haCmIds: [], haSlots: [], haExp: '', haSubmitted: false,
+    hostNotice: '', orderNotes: {},
+    scrollTarget: '', schedFlash: false,
+    sheetItems: [], menuKind: '', noticeKind: '', noticeDraft: '',
+    pwdVisible: false, captcha: '7YNG',
+    adminNotice: '', adminAvatar: '',
+    ahTab: 'PENDING', agTab: 'PENDING_REVIEW', aoTab: 'dispute', asTab: 'EXCHANGE', auTab: 'user',
+    ahList: [], agList: [], aoList: [], asList: [], auList: [],
+    ahTabText: '', agTabText: '', aoTabText: '', asTabText: '', auTabText: ''
   },
 
   onLoad() {
@@ -112,6 +197,8 @@ Page({
     };
     if (push) this.stack.push(id);
     this.setData(data);
+    // 安全默认：离开后台登录页立即复位密码明文状态
+    if (id !== 'p-admin-login' && this.data.pwdVisible) this.setData({ pwdVisible: false });
     // 同步真机状态栏文字颜色（custom 导航下由 frontColor 控制）
     try {
       // v1.4：橙红页与群聊已统一为白底头部，状态栏跟随深浅自动切换
@@ -205,8 +292,12 @@ Page({
       case 'openHostOrder': case 'openHostPublish': {
         const map = { openRecycleDetail: 'p-recycle-detail', openOrderDetail: 'p-order-detail', openHostOrder: 'p-host-order', openHostPublish: 'p-host-publish' };
         const id = map[fn];
+        const oi = Number(A0) || 0;
+        this._orderIdx = oi;
+        this._curOrderId = (D.MALL_ORDERS || [])[oi] && (D.MALL_ORDERS || [])[oi].id
+          || (D.MALL_ORDERS || [])[0] && (D.MALL_ORDERS || [])[0].id || '';
         this.stack.push(id); this.setPage(id, false);
-        this.toast('已打开第 ' + (Number(A0) + 1) + ' 号单据'); return;
+        this.toast('已打开第 ' + (oi + 1) + ' 号单据'); return;
       }
       case 'openExchange': this.stack.push('p-exchange'); this.setPage('p-exchange', false); return;
       case 'skipRegister': this.goTabStr('home'); return;
@@ -299,11 +390,10 @@ Page({
         this.toast('已全部标为已读 ✓'); return;
       case 'markRead':
         this.markRead(Number(A0)||0); return;
-      case 'submitAftersale': this.toast('售后申请已提交，群主将联系你'); return;
-      case 'sendBargain': this.toast('议价信息已发送给群主'); return;
+      case 'submitAftersale': this.submitAftersale(); return;
+      case 'sendBargain': this.sendBargain(); return;
       case 'createRecycleOrder':
-        this.toast(A0 === 'appointment' ? '已预约上门 ✓' : '已发布回收意向 ✓');
-        this.stack.push('p-my-recycle'); this.setPage('p-my-recycle', false); return;
+        this.createRecycleOrder(A0); return;
       case 'saveProfile': this.saveProfile(); return;
       case 'saveAddress': this.saveAddress(); return;
       case 'submitFeedback': this.submitFeedback(); return;
@@ -319,8 +409,6 @@ Page({
       case 'callHost':
         wx.makePhoneCall({ phoneNumber: '13800136621', fail: () => {} });
         this.logAction('呼叫群主', A0 || ''); return;
-      case 'relocate':
-        this.toast('定位已更新 ✓ 紫荆苑社区'); return;
       case 'upAdd': this.toast('已添加' + (A0 || '材料') + '照片 ✓'); this.logAction('上传照片', A0 || ''); return;
       case 'upDel': this.toast('照片已删除'); return;
       case 'togCheck': this.toast('已选择 ✓'); return;
@@ -336,6 +424,53 @@ Page({
         this.toast('已封禁用户：' + A0); this.logAction('封禁用户', A0 || ''); return;
       case 'submitArbitration':
         this.toast('已提交仲裁，平台将介入处理'); this.logAction('提交仲裁', A0 || ''); return;
+
+      /* ================= v1.7.5 · 32 项真实功能 case ================= */
+      /* --- 用户端 13 项 --- */
+      case 'pick': this.pickChip(n, this.data.cur); return;
+      case 'pickRole': this.pickRole(A0); return;
+      case 'pickAvatar': this.pickAvatar(); return;
+      case 'openCommunityApply': this.openCommunityApply(n); return;
+      case 'relocate': this.openLocSheet(); return;
+      case 'pickCommunity': this.pickCommunity(A0); return;
+      case 'pickVerifyType': this.pickVerifyType(A0); return;
+      case 'applyJoinGroup': this.applyJoinGroup(Number(A0) || 0); return;
+      case 'pickSlot': this.pickSlot(n); return;
+      case 'hpTrade': this.pickHpTrade(n); return;
+      case 'switchPriceMode': this.switchPriceMode(A0); return;
+      case 'quickMarkup': this.quickMarkup(Number(A0) || 0); return;
+      case 'togSwitch': this.togSwitch(); return;
+      /* --- 群主端 9 项 --- */
+      case 'haSync': this.haSync(); return;
+      case 'haCmChip': this.haCmChip(ds.id || HA_CM_MAP[n] || '', n); return;
+      case 'pickMulti': this.pickMulti(n); return;
+      case 'haExp': this.haExp(A0); return;
+      case 'hgMembers': this.openMembers(); return;
+      case 'hgNotice': this.openNoticeEditor('host'); return;
+      case 'hgMore': this.openMoreMenu('group'); return;
+      case 'hostGoSched': this.goSched(); return;
+      case 'hoMore': this.openMoreMenu('order'); return;
+      /* --- 系统能力 / 账号 5 项 --- */
+      case 'alEye': this.togglePwd(); return;
+      case 'refreshCaptcha': this.refreshCaptcha(); return;
+      case 'alForgot': this.openForgot(); return;
+      case 'anAvatar': this.openAdminAvatar(); return;
+      case 'anNotice': this.openNoticeEditor('admin'); return;
+      /* --- 后台 5 组 Tab --- */
+      case 'ahTab': this.switchAdminTab('ah', A0); return;
+      case 'agTab': this.switchAdminTab('ag', A0); return;
+      case 'aoTab': this.switchAdminTab('ao', A0); return;
+      case 'asTab': this.switchAdminTab('as', A0); return;
+      case 'auTab': this.switchAdminTab('au', A0); return;
+      /* --- §9 同根因提交类：真实落库 --- */
+      case 'submitCommunityApply': this.submitCommunityApply(); return;
+      case 'submitHouseVerify': this.submitHouseVerify(); return;
+      case 'submitHostApply': this.submitHostApply(); return;
+      case 'acceptOrder': this.acceptOrder(); return;
+      case 'ignoreOrder': this.ignoreOrder(); return;
+      case 'submitHostPublish': this.submitHostPublish(); return;
+      case 'rdCancel': this.rdCancel(); return;
+      case 'doPhoneLogin': this.doPhoneLogin(); return;
       default: {
         const F = {
           pick: '已选择', pickSlot: '已选择时段', pickMulti: '已更新选择', togCheck: '已切换',
@@ -529,10 +664,13 @@ Page({
     this._sheetAction = o.sheetAction || '';
     this.setData(d);
   },
-  closeSheet() { this.setData({ sheetShow: false }); },
+  closeSheet() { this.setData({ sheetShow: false, sheetItems: [] }); },
+  sheetCancel() { this.closeSheet(); },
   noop() { },
   sheetOk() {
     const t = this.data.sheetType;
+    if (t === 'editor') return this.saveNotice();        // v1.7.5 公告 / 备注编辑
+    if (t === 'menu') { this.closeSheet(); return; }      // v1.7.5 菜单弹层
     if (t === 'buy') return this.confirmBuy();
     if (t === 'exchange') return this.confirmExchange();
     if (t === 'phone') return this.doPhoneLogin();
@@ -543,6 +681,28 @@ Page({
     if (this._sheetAction === 'cancel') {
       const id = this._cancelId; this._sheetAction = ''; this.closeSheet();
       return this.doCancelOrder(id);
+    }
+    if (this._sheetAction === 'role') {
+      const v = this._pendingRole; this._sheetAction = ''; this._pendingRole = '';
+      this.closeSheet();
+      if (v) this.commitRole(v);
+      return;
+    }
+    if (this._sheetAction === 'forgot') {
+      this._sheetAction = ''; this.closeSheet();
+      wx.setClipboardData({ data: '400-800-1234' });
+      this.toast('客服电话已复制'); return;
+    }
+    if (this._sheetAction === 'applyCm') {
+      this._sheetAction = ''; this.closeSheet();
+      if (this.store.communityApplyStatus === 'PENDING') { this.toast('小区申请审核中，请耐心等待'); return; }
+      this.stack.push('p-community-apply'); this.setPage('p-community-apply', false); return;
+    }
+    if (this._sheetAction === 'reVerify') {
+      const v = this._pendingVerify; this._sheetAction = ''; this._pendingVerify = '';
+      this.closeSheet();
+      if (v) this.commitVerify(v);
+      return;
     }
     this.closeSheet();
   },
@@ -624,6 +784,20 @@ Page({
       history: st.history || [],
       feedbacks: st.feedbacks || [],
       settings: st.settings || {}, myMsgs: [], readNotices: st.readNotices || [],
+      /* v1.7.5 持久化字段回显（重进小程序不丢状态） */
+      role: st.role || '', regAvatar: st.regAvatar || '',
+      communityId: st.communityId || 'c001',
+      communityLabel: st.communityLabel || (COMMUNITY_MAP[st.communityId || 'c001'] || {}).label || '紫荆苑社区',
+      verifyType: st.verifyType || '', communityApplyStatus: st.communityApplyStatus || '',
+      joinApplied: st.joinApplied || [], joinRequests: st.joinRequests || [],
+      formDraft: st.formDraft || {}, hostOrderDraft: st.hostOrderDraft || {},
+      hostPublishDraft: st.hostPublishDraft || {}, hostApplyDraft: st.hostApplyDraft || {},
+      hostOrders: st.hostOrders || {}, haSyncedAt: st.haSyncedAt || '',
+      haCmIds: st.hostApplyDraft && st.hostApplyDraft.cmIds || [],
+      haSlots: st.hostApplyDraft && st.hostApplyDraft.slots || [],
+      haExp: st.hostApplyDraft && st.hostApplyDraft.exp || '',
+      hostNotice: st.hostNotice || '', orderNotes: st.orderNotes || {},
+      adminNotice: st.adminNotice || '', adminAvatar: st.adminAvatar || '',
       searchKw: '', searchResult: [], searched: false,
       hotWords: ['小白鞋', '米色包', '针织开衫', '香水', '泰迪熊', '儿童玩具'],
       fbTypes: ['功能问题', '商品问题', '服务建议', '其他'],
@@ -639,6 +813,52 @@ Page({
       ]
     });
     this.applyAssets(st.grams, st.cash);
+    /* v1.7.5 §17：把持久化的语义值反写进 onMap，重启后原有高亮绑定自然回显。
+       无持久值时保持 ONMAP0 默认（不写 0），只有 togSwitch 明确关闭时清高亮。 */
+    const om = Object.assign({}, this.data.onMap);
+    const fd = st.formDraft || {}, hod = st.hostOrderDraft || {};
+    const hpd = st.hostPublishDraft || {}, had = st.hostApplyDraft || {};
+    const PUB_CAT = { '服饰': 631, '箱包': 632, '鞋靴': 633, '美妆': 634, '母婴玩具': 635, '图书文具': 636, '日用家居': 637, '运动户外': 638 };
+    const PUB_COND = { '全新未拆': 643, '99新': 644, '95新': 645, '9成新': 646, '8成新': 647 };
+    const pubCat = fd.publishCat || this.data.publishCat, pubCond = fd.publishCond || this.data.publishCond;
+    if (PUB_CAT[pubCat]) om.p_publish_pick = PUB_CAT[pubCat];
+    else if (PUB_COND[pubCond]) om.p_publish_pick = PUB_COND[pubCond]; // 共用 grp：优先分类
+    const ROLE_N = { owner: 748, host: 754 };
+    if (ROLE_N[st.role]) om.p_register_pickRole = ROLE_N[st.role];
+    if (st.regAvatar) om.p_register_pickAvatar = 763;
+    const CM_N = { c001: 800, c002: 808, c003: 816, c004: 824, c005: 832 };
+    if (CM_N[st.communityId]) om.p_community_pickCommunity = CM_N[st.communityId];
+    const VER_N = { house: 908, rent: 913, gate: 918, prop: 923 };
+    if (VER_N[st.verifyType]) om.p_verify_house_pickVerifyType = VER_N[st.verifyType];
+    const JOIN_N = { c002: 991, c003: 998, c004: 1005 };
+    const joined = (st.joinApplied || []).filter(k => JOIN_N[k])[0];
+    if (joined) om.p_groups_applyJoinGroup = JOIN_N[joined]; // 数组取第一个命中
+    const HACM_N = { c001: 1057, c002: 1058, c003: 1059 };
+    const haCm = (had.cmIds || []).filter(k => HACM_N[k])[0];
+    if (haCm) om.p_host_apply_haCmChip = HACM_N[haCm];
+    const HASLOT_N = { 1069: 1069, 1070: 1070, 1071: 1071, 1072: 1072 };
+    const haSlot = (had.slots || []).filter(k => HASLOT_N[k])[0];
+    if (haSlot) om.p_host_apply_pickMulti = HASLOT_N[haSlot];
+    const HAEXP_N = { '有': 1077, '无': 1078 };
+    if (HAEXP_N[had.exp]) om.p_host_apply_haExp = HAEXP_N[had.exp];
+    const slotId = Number(hod.slotId || this.data.slotId || 0);
+    if (slotId >= 1264 && slotId <= 1268) om.p_host_order_pickSlot = slotId;
+    const HP_CAT = { '服饰': 1322, '箱包': 1323, '鞋靴': 1324, '美妆': 1325, '母婴玩具': 1326, '图书文具': 1327, '日用家居': 1328, '运动户外': 1329 };
+    const HP_COND = { '全新未拆': 1334, '99新': 1335, '95新': 1336, '9成新': 1337, '8成新': 1338 };
+    const hpCat = fd.hpCat || this.data.hpCat, hpCond = fd.hpCond || this.data.hpCond;
+    if (HP_CAT[hpCat]) om.p_host_publish_pick = HP_CAT[hpCat];
+    else if (HP_COND[hpCond]) om.p_host_publish_pick = HP_COND[hpCond]; // 共用 grp：优先分类
+    const TRADE_N = { '自提': 1342, '上门': 1348, '邮寄': 1353 };
+    if (TRADE_N[hpd.trade]) om.p_host_publish_hpTrade = TRADE_N[hpd.trade];
+    const MODE_N = { A: 1362, B: 1363 };
+    if (MODE_N[hpd.priceMode]) om.p_host_publish_switchPriceMode = MODE_N[hpd.priceMode];
+    const MARKUP_N = { 10: 1372, 20: 1373, 30: 1374, 50: 1375 };
+    if (MARKUP_N[hpd.markup]) om.p_host_publish_quickMarkup = MARKUP_N[hpd.markup];
+    if (hpd.online === false) om.p_host_publish_togSwitch = 0;       // 唯一显式清高亮
+    else if (hpd.online === true) om.p_host_publish_togSwitch = 1397;
+    const AFTER_N = { '成色不符': 1792, '配件缺失': 1793, '功能故障': 1794, '其他': 1795 };
+    if (AFTER_N[fd.afterSaleReason]) om.p_order_detail_pick = AFTER_N[fd.afterSaleReason];
+    this.setData({ onMap: om });
   },
   persist() {
     this.store.grams = this.data.grams;
@@ -684,14 +904,26 @@ Page({
     this.store.user = u; this.setData({ profile: u }); this.persist();
     this.toast('性别已改为「' + g + '」');
   },
+  /* 注册页头像：复用 chooseAvatar，仅额外回显 regAvatar */
+  pickAvatar() { this._avatarKind = 'register'; this.chooseAvatar(); },
   chooseAvatar() {
+    const kind = this._avatarKind || 'profile';
+    this._avatarKind = '';
     wx.chooseMedia({
       count: 1, mediaType: ['image'], sourceType: ['album', 'camera'],
       success: (res) => {
-        const src = res.tempFiles[0].tempFilePath;
-        STORE.persistAvatar(src, (path) => {
-          const u = Object.assign({}, this.data.profile, { avatar: path });
-          this.store.user = u; this.setData({ profile: u }); this.persist();
+        const f = res.tempFiles && res.tempFiles[0];
+        if (!f || !f.tempFilePath) return;
+        STORE.persistAvatar(f.tempFilePath, (path) => {
+          if (kind === 'admin') {
+            this.store.adminAvatar = path;
+            this.setData({ adminAvatar: path }); this.persist();
+          } else {
+            const u = Object.assign({}, this.data.profile, { avatar: path });
+            this.store.user = u;
+            const patch = kind === 'register' ? { profile: u, regAvatar: path } : { profile: u };
+            this.setData(patch); this.persist();
+          }
           this.toast('头像已更新 ✓');
         });
       },
@@ -840,7 +1072,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.7.4\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n资料存放在本机，不会上传第三方。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.7.5\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n资料存放在本机，不会上传第三方。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -901,6 +1133,463 @@ Page({
     const i = Number(e.currentTarget.dataset.i) || 0;
     this._pIndex = i;
     this.stack.push('p-detail'); this.setPage('p-detail', false); this.renderDetail(i);
+  },
+
+  /* ===================================================================
+     v1.7.5 · 32 项真实功能方法
+     所有「选中」都同时 setData 语义字段 + 需要跨会话的字段 persist()
+     =================================================================== */
+
+  /* act=43：同一动作跨 3 页 30 节点，按 cur + data-n 区间严格分流 */
+  pickChip(n, page) {
+    const hit = PICK_RANGES.filter(r => r.page === page && n >= r.from && n <= r.to)[0];
+    if (!hit) return;                       // 越界静默，避免误弹「已选择」
+    const label = hit.labels[n - hit.from];
+    if (!label) return;
+    const patch = {}; patch[hit.field] = label;
+    this.setData(patch);
+    const fd = Object.assign({}, this.store.formDraft || {});
+    fd[hit.field] = label;
+    this.store.formDraft = fd; this.persist();
+    this.toast('已选择：' + label);
+  },
+
+  commitRole(v) {
+    const u = Object.assign({}, this.data.profile, { role: v });
+    this.store.user = u; this.store.role = v;
+    this.setData({ role: v, profile: u }); this.persist();
+    this.logAction('选择身份', v === 'owner' ? '我是业主' : '社区回收官');
+    this.toast(v === 'owner' ? '身份已设为「我是业主」' : '身份已设为「社区回收官」');
+  },
+  pickRole(v) {
+    if (v !== 'owner' && v !== 'host') return;
+    if (this.store.roleStatus === 'PENDING') { this.toast('身份申请审核中，暂不可切换'); return; }
+    if (this.data.role && this.data.role !== v && (this.data.profile.name || this.data.profile.community)) {
+      this._pendingRole = v;
+      this.openSheet({ sheetType: 'generic', sheetTitle: '切换身份',
+        sheetText: '切换后需重新确认身份信息，继续吗？',
+        sheetOkText: '继续切换', sheetCancelText: '保持原身份', sheetAction: 'role' });
+      return;
+    }
+    this.commitRole(v);
+  },
+
+  openCommunityApply(n) {
+    if (n === 1123) {
+      this.openSheet({ sheetType: 'generic', sheetTitle: TXT0[570],
+        sheetText: TXT0[571], sheetOkText: '去申请小区', sheetCancelText: '返回', sheetAction: 'applyCm' });
+      return;
+    }
+    if (this.store.communityApplyStatus === 'PENDING') { this.toast('小区申请审核中，请耐心等待'); return; }
+    this.stack.push('p-community-apply'); this.setPage('p-community-apply', false);
+  },
+  openLocSheet() {
+    const items = ['c001', 'c002', 'c003'].map(k => ({
+      t: COMMUNITY_MAP[k].label, v: COMMUNITY_MAP[k].dist, code: k
+    }));
+    this.openMenuSheet('loc', items, '选择定位小区', '关闭');
+  },
+  applyLoc(code, dist) {
+    const c = COMMUNITY_MAP[code] || COMMUNITY_MAP.c001;
+    const d = dist || c.dist;
+    this.setData({ loc: { id: code, label: c.label, dist: d }, communityId: code,
+      communityLabel: c.label, locText: c.label + ' · ' + d });
+    this.store.communityId = code; this.store.communityLabel = c.label;
+    const u = Object.assign({}, this.data.profile, { community: c.label + '闲置群' });
+    this.store.user = u;
+    this.closeSheet(); this.persist();
+    this.toast('定位已更新 ✓ ' + c.label + ' · ' + d);
+  },
+  pickCommunity(id) {
+    const c = COMMUNITY_MAP[id];
+    if (!c) return;
+    if (!c.open) { this.toast('该小区暂未开通，请选择其他小区'); return; }
+    this.setData({ communityId: id, communityLabel: c.label, locText: c.label + ' · ' + c.dist });
+    this.store.communityId = id; this.store.communityLabel = c.label;
+    const u = Object.assign({}, this.data.profile, { community: c.label + '闲置群' });
+    this.store.user = u;
+    this.setData({ profile: u }); this.persist();
+    this.toast('已选择：' + c.label);
+  },
+  commitVerify(v) {
+    this.setData({ verifyType: v });
+    this.store.verifyType = v;
+    this.store.user = Object.assign({}, this.data.profile, { verifyType: v });
+    this.persist();
+    this.toast('认证方式已选择：' + (VERIFY_MAP[v] || v));
+  },
+  pickVerifyType(v) {
+    if (!VERIFY_MAP[v]) return;
+    if (this.data.verifyType && this.data.verifyType !== v && this.data.profile.verified) {
+      this._pendingVerify = v;
+      this.openSheet({ sheetType: 'generic', sheetTitle: '重新认证',
+        sheetText: '重新认证需再次提交材料，确认切换认证方式吗？',
+        sheetOkText: '继续切换', sheetCancelText: '保持原方式', sheetAction: 'reVerify' });
+      return;
+    }
+    this.commitVerify(v);
+  },
+  applyJoinGroup(i) {
+    const id = ['c002', 'c003', 'c004'][i] || 'c002';
+    const group = (COMMUNITY_MAP[id] || {}).label + '闲置群';
+    if (!this.data.profile.phone) { this.toast('请先登录后再申请入群'); this.setPage('p-login', false); return; }
+    const arr = (this.store.joinApplied || []).slice();
+    if (arr.indexOf(id) >= 0) { this.toast('已申请，等待群主审核'); return; }
+    arr.push(id);
+    this.store.joinApplied = arr;
+    this.store.joinRequests = [{ id, group, t: nowZh(), st: 'PENDING' }].concat(this.store.joinRequests || []);
+    this.setData({ joinApplied: arr, joinRequests: this.store.joinRequests });
+    this.persist(); this.logAction('申请入群', group);
+    this.toast('入群申请已提交 ✓ 等待群主审核');
+  },
+  pickSlot(n) {
+    const label = SLOT_MAP[n];
+    if (!label) return;
+    if (/剩0户/.test(label)) { this.toast('该时段已约满'); return; }
+    this.setData({ slotId: n, slotLabel: label });
+    this.store.hostOrderDraft = Object.assign({}, this.store.hostOrderDraft || {}, { slotId: n, slot: label });
+    this.persist();
+    this.toast('已选时段：' + label);
+  },
+  pickHpTrade(n) {
+    const label = TRADE_MAP[n];
+    if (!label) return;
+    this.setData({ hpTrade: label });
+    this.store.hostPublishDraft = Object.assign({}, this.store.hostPublishDraft || {}, { trade: label });
+    this.persist();
+    this.toast(label === '邮寄' ? '交易方式：邮寄 · 顺丰到付，请如实填写运费说明' : '交易方式：' + label);
+  },
+  switchPriceMode(v) {
+    if (v !== 'A' && v !== 'B') return;
+    const patch = { priceMode: v };
+    if (v === 'A') this._recalcSalePrice(this.data.markup || 30); // 切回 A 时恢复加价率售价
+    this.setData(patch);
+    this.store.hostPublishDraft = Object.assign({}, this.store.hostPublishDraft || {}, { priceMode: v });
+    this.persist();
+    this.toast('已切换为「' + (v === 'A' ? '克数成本 + 加价率' : '直接售价') + '」');
+  },
+  _recalcSalePrice(n) {
+    const draft = this.store.hostPublishDraft || {};
+    const gram = Number(draft.costGram) || 0.68;
+    const rate = Number(D.GOLD) || 768;
+    const sale = Math.max(0, Math.floor(gram * rate * (1 + Number(n) / 100)));
+    const price = '¥' + sale;
+    const hint = '= ' + gram + ' 克 × ' + rate.toFixed(2) + ' 元/克 × (1+' + n + '%)，向下取整';
+    this.setData({ hpSalePrice: price, hpPriceHint: hint });
+    this.setTextsOf('hpCalcPrice', [price, hint]);
+    return sale;
+  },
+  quickMarkup(n) {
+    if ([10, 20, 30, 50].indexOf(n) < 0) return;
+    if (this.data.priceMode === 'B') { this.toast('直接售价模式下无需加价率'); return; }
+    this.setData({ markup: n });
+    const sale = this._recalcSalePrice(n);
+    this.store.hostPublishDraft = Object.assign({}, this.store.hostPublishDraft || {},
+      { markup: n, salePrice: '¥' + sale });
+    this.persist();
+    this.toast('已应用加价 ' + n + '% · 售价 ¥' + sale);
+  },
+  togSwitch() {
+    const v = !this.data.hpOnline;
+    this.setData({ hpOnline: v });
+    this.store.hostPublishDraft = Object.assign({}, this.store.hostPublishDraft || {}, { online: v });
+    this.persist();
+    this.toast(v ? '已开启在线预订' : '已关闭在线预订');
+  },
+
+  haSync() {
+    if (this.data.haSyncing) return;
+    const t = nowZh();
+    this.setData({ haSyncing: true });
+    setTimeout(() => this.setData({ haSyncing: false }), 150);
+    this.setData({ haSyncedAt: t });
+    this.store.haSyncedAt = t; this.persist();
+    this.logAction('同步社区资料', '手动刷新');
+    this.toast('资料已同步 ✓ ' + t);
+  },
+  haCmChip(id, n) {
+    id = id || HA_CM_MAP[n] || '';
+    if (!id || !COMMUNITY_MAP[id]) return;
+    const arr = (this.data.haCmIds || []).slice();
+    const k = arr.indexOf(id);
+    if (k >= 0) arr.splice(k, 1);
+    else {
+      if (arr.length >= 3) { this.toast('最多选择 3 个服务小区'); return; }
+      arr.push(id);
+    }
+    this.setData({ haCmIds: arr });
+    this.store.hostApplyDraft = Object.assign({}, this.store.hostApplyDraft || {}, { cmIds: arr });
+    this.persist();
+    this.toast(k >= 0 ? '已取消该小区 · 已选 ' + arr.length + '/3 个小区' : '已选 ' + arr.length + '/3 个小区');
+  },
+  pickMulti(n) {
+    if (!HA_SLOT_MAP[n]) return;
+    const arr = (this.data.haSlots || []).slice();
+    const k = arr.indexOf(n);
+    if (k >= 0) arr.splice(k, 1); else arr.push(n);
+    this.setData({ haSlots: arr });
+    this.store.hostApplyDraft = Object.assign({}, this.store.hostApplyDraft || {}, { slots: arr });
+    this.persist();
+    this.toast(k >= 0 ? '已取消该时段 · 已选 ' + arr.length + ' 个时段' : '已选 ' + arr.length + ' 个时段');
+  },
+  haExp(v) {
+    if (v !== '有' && v !== '无') return;
+    this.setData({ haExp: v });
+    this.store.hostApplyDraft = Object.assign({}, this.store.hostApplyDraft || {}, { exp: v });
+    this.persist();
+    this.toast('已选择：' + v);
+  },
+
+  openMenuSheet(kind, items, title, okText) {
+    this.setData({ menuKind: kind });
+    this.openSheet({ sheetType: 'menu', sheetTitle: title || '操作',
+      sheetItems: items || [], sheetOkText: okText || '关闭', sheetCancelText: '返回' });
+  },
+  openMembers() {
+    this.openMenuSheet('members', [
+      { t: '陈叙（群主）', v: '已认证 · 累计回收 128 件', code: 'owner' },
+      { t: '孙女士（业主）', v: '紫荆苑 3 栋 · 已实名', code: 'member' },
+      { t: '待处理入群申请', v: '3 人 · 点击查看', code: 'apply' }
+    ], '群成员 · 286 人', '关闭');
+  },
+  openMoreMenu(kind) {
+    if (kind === 'order') {
+      this.openMenuSheet('order', [
+        { t: '查看全部回收单', v: '切换到全部订单', code: 'all' },
+        { t: '订单备注', v: '编辑当前单据备注', code: 'note' },
+        { t: '联系业主', v: '拨打业主电话', code: 'call' },
+        { t: '帮助与规则', v: '查看社区公约', code: 'rules' }
+      ], '更多操作', '关闭');
+      return;
+    }
+    this.openMenuSheet('group', [
+      { t: '群公告', v: '查看 / 编辑群公告', code: 'notice' },
+      { t: '成员管理', v: '286 位成员 · 3 条待处理申请', code: 'members' },
+      { t: '社区规则', v: '查看社区公约', code: 'rules' },
+      { t: '联系平台客服', v: '400-800-1234', code: 'service' }
+    ], '更多操作', '关闭');
+  },
+  sheetMenuItem(e) {
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
+    const kind = this.data.menuKind || '';
+    const code = ds.code || ds.actcode || '';
+    const item = (this.data.sheetItems || [])[Number(ds.i)] || {};
+    if (!code) return;
+    if (kind === 'loc') { this.applyLoc(code, item.v); return; }
+    if (kind === 'members') {
+      if (code === 'apply') {
+        this.closeSheet(); this.stack.push('p-host-order'); this.setPage('p-host-order', false);
+        this.toast('已打开待处理入群申请');
+      } else this.toast('成员详情：' + item.t);
+      return;
+    }
+    if (kind === 'group') {
+      if (code === 'notice') this.openNoticeEditor('host');
+      else if (code === 'members') this.openMembers();
+      else if (code === 'rules') { this.closeSheet(); this.stack.push('p-rules'); this.setPage('p-rules', false); }
+      else if (code === 'service') { this.closeSheet(); wx.makePhoneCall({ phoneNumber: '400-800-1234', fail: () => {} }); }
+      return;
+    }
+    if (kind === 'order') {
+      if (code === 'all') {
+        this.closeSheet(); this.setData({ orderTab: 'ALL' }); this.toast('已切换：全部回收单');
+      } else if (code === 'note') this.openNoticeEditor('order');
+      else if (code === 'call') { this.closeSheet(); wx.makePhoneCall({ phoneNumber: '13800136621', fail: () => {} }); }
+      else if (code === 'rules') { this.closeSheet(); this.stack.push('p-rules'); this.setPage('p-rules', false); }
+      return;
+    }
+    if (kind === 'adminAvatar') {
+      if (code === 'info') {
+        this.openMenuSheet('adminInfo', [
+          { t: '账号', v: 'admin', code: 'account' },
+          { t: '角色', v: '运营管理员', code: 'role' },
+          { t: '最近登录', v: nowZh(), code: 'last' }
+        ], '账号信息', '知道了');
+      } else if (code === 'avatar') {
+        this.closeSheet(); this._avatarKind = 'admin'; this.chooseAvatar();
+      } else if (code === 'logout') {
+        this.closeSheet(); this.setData({ pwdVisible: false });
+        this.setPage('p-admin-login', false); this.toast('已退出登录');
+      }
+      return;
+    }
+    this.closeSheet();
+    this.toast('已选择：' + (item.t || code));
+  },
+  openNoticeEditor(kind) {
+    let draft = '';
+    if (kind === 'admin') draft = this.store.adminNotice || TXT0[1097];
+    else if (kind === 'order') {
+      const id = this._curOrderId || ((D.MALL_ORDERS || [])[0] || {}).id || 'default';
+      draft = (this.store.orderNotes || {})[id] || '';
+    } else draft = this.store.hostNotice || TXT0[554];
+    const title = kind === 'admin' ? '编辑平台公告' : kind === 'order' ? '订单备注' : '编辑群公告';
+    this.setData({ noticeKind: kind, noticeDraft: draft });
+    this.openSheet({ sheetType: 'editor', sheetTitle: title, noticeDraft: draft, noticeKind: kind,
+      sheetOkText: '保存', sheetCancelText: '取消' });
+  },
+  onNoticeInput(e) { this.setData({ noticeDraft: e.detail.value }); },
+  saveNotice() {
+    const v = (this.data.noticeDraft || '').trim();
+    if (!v) { this.toast('公告内容不能为空'); return; }
+    const kind = this.data.noticeKind || '';
+    let name = '群公告';
+    if (kind === 'admin') {
+      this.store.adminNotice = v; this.setData({ adminNotice: v }); name = '平台公告';
+    } else if (kind === 'order') {
+      const id = this._curOrderId || ((D.MALL_ORDERS || [])[0] || {}).id || 'default';
+      const notes = Object.assign({}, this.store.orderNotes || {});
+      notes[id] = v;
+      this.store.orderNotes = notes; this.setData({ orderNotes: notes }); name = '订单备注';
+    } else {
+      this.store.hostNotice = v; this.setData({ hostNotice: v });
+    }
+    this.closeSheet(); this.persist();
+    this.logAction('保存' + name, v.slice(0, 30));
+    this.toast(name + '已保存 ✓');
+  },
+  goSched() {
+    if (this.data.cur !== 'p-host') { this.toast('暂无今日排期'); return; }
+    this.setData({ scrollTarget: '', schedFlash: true });
+    const jump = () => this.setData({ scrollTarget: 'hostSchedWrap' });
+    if (wx.nextTick) wx.nextTick(jump); else setTimeout(jump, 0);
+    setTimeout(() => this.setData({ schedFlash: false }), 1200);
+    this.toast('已定位到今日排期 · 3 单待处理');
+  },
+
+  togglePwd() {
+    const v = !this.data.pwdVisible;
+    this.setData({ pwdVisible: v });
+    this.toast(v ? '密码已显示' : '密码已隐藏');
+  },
+  refreshCaptcha() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let v = '';
+    for (let i = 0; i < 4; i++) v += chars.charAt(Math.floor(Math.random() * chars.length));
+    this.setData({ captcha: v });          // 不清空用户已输入的验证码
+    this.toast('验证码已刷新');
+  },
+  openForgot() {
+    this.openSheet({ sheetType: 'generic', sheetTitle: '忘记密码',
+      sheetText: '演示版不提供密码重置。请联系平台管理员处理，或拨打客服 400-800-1234。',
+      sheetOkText: '复制客服电话', sheetCancelText: '返回', sheetAction: 'forgot' });
+  },
+  openAdminAvatar() {
+    this.openMenuSheet('adminAvatar', [
+      { t: '账号信息', v: 'admin · 运营管理员', code: 'info' },
+      { t: '更换头像', v: this.data.adminAvatar ? '已设置本地头像' : '点击选择图片', code: 'avatar' },
+      { t: '退出登录', v: '返回后台登录页', code: 'logout' }
+    ], '运营账号', '关闭');
+  },
+
+  /* 后台 5 组 Tab：统一清洗硬编码 on + 筛种子数据 + 专属空态 */
+  switchAdminTab(group, key) {
+    const meta = ADMIN_TAB_META[group];
+    if (!meta || !(key in meta.label)) return;
+    if (!this._clsStripped) {
+      const cls = this.data.cls.slice();
+      Object.keys(ADMIN_TAB_META).forEach(g => ADMIN_TAB_META[g].idx.forEach(i => {
+        if (typeof cls[i] === 'string') cls[i] = cls[i].replace(/\bon\b/g, '').trim();
+      }));
+      this.setData({ cls });
+      this._clsStripped = true;
+    }
+    const list = (ADMIN_SEED[group] || []).filter(r => key === 'ALL' || r.status === key);
+    const label = meta.label[key];
+    const patch = {};
+    patch[group + 'Tab'] = key;
+    patch[group + 'List'] = list;
+    patch[group + 'TabText'] = label;
+    this.setData(patch);
+    if (!list.length) this.toast('暂无' + label + '记录 · 可切换其他标签查看');
+    else this.toast('已切换：' + label + ' · ' + list.length + ' 条');
+  },
+
+  /* ---- §9 同根因提交类：真实落库 ---- */
+  submitCommunityApply() {
+    if (this.store.communityApplyStatus === 'PENDING') { this.toast('小区申请审核中，请耐心等待'); return; }
+    this.store.communityApplyStatus = 'PENDING';
+    this.setData({ communityApplyStatus: 'PENDING' });
+    this.persist(); this.logAction('提交小区创建申请', this.data.communityLabel);
+    this.toast('小区申请已提交，等待审核');
+    this.stack.push('p-community'); this.setPage('p-community', false);
+    this.setData({ dockMain: '审核中 ✓' }); // setPage 会重置 dockMain，故放在跳页之后
+  },
+  submitHouseVerify() {
+    const v = this.data.verifyType || (this.store.user || {}).verifyType;
+    if (!v) { this.toast('请先选择认证方式'); return; }
+    const u = Object.assign({}, this.data.profile, { verifyType: v, verified: true });
+    this.store.user = u; this.setData({ profile: u, verifyType: v }); this.persist();
+    this.logAction('提交房屋认证', VERIFY_MAP[v] || v);
+    this.toast('房屋认证已提交 ✓');
+  },
+  submitHostApply() {
+    const cm = this.data.haCmIds || [], slots = this.data.haSlots || [], exp = this.data.haExp || '';
+    if (!cm.length) { this.toast('请至少选择 1 个服务小区'); return; }
+    if (!slots.length) { this.toast('请至少选择 1 个可上门时段'); return; }
+    if (!exp) { this.toast('请选择是否有从业经验'); return; }
+    const draft = Object.assign({}, this.store.hostApplyDraft || {}, { cmIds: cm, slots, exp, at: nowZh() });
+    this.store.hostApplyDraft = draft;
+    this.setData({ hostApplyDraft: draft, haSubmitted: true });
+    this.persist();     this.logAction('提交群主入驻申请', cm.length + ' 个小区 / ' + slots.length + ' 个时段');
+    this.toast('群主申请已提交审核 ✓');
+    this.setData({ dockMain: '已提交 ✓' });
+  },
+  _setHostOrderStatus(st) {
+    const id = this._curOrderId || ((D.MALL_ORDERS || [])[0] || {}).id || '';
+    if (!id) { this.toast('请先选择一张回收单'); return; }
+    const map = Object.assign({}, this.store.hostOrders || {});
+    map[id] = st;
+    this.store.hostOrders = map;
+    this.setData({ hostOrders: map }); this.persist();
+    this.logAction(st === 'ACCEPTED' ? '接单' : '忽略订单', id);
+    this.toast(st === 'ACCEPTED' ? '已接单 ✓ 正在安排上门' : '已忽略该回收单');
+  },
+  acceptOrder() { this._setHostOrderStatus('ACCEPTED'); },
+  ignoreOrder() { this._setHostOrderStatus('IGNORED'); },
+  submitHostPublish() {
+    const d = this.data;
+    if (!d.hpCat) { this.toast('请先选择宝贝分类'); return; }
+    if (!d.hpCond) { this.toast('请先选择宝贝成色'); return; }
+    if (!d.hpTrade) { this.toast('请先选择交易方式'); return; }
+    const draft = Object.assign({}, this.store.hostPublishDraft || {}, {
+      cat: d.hpCat, cond: d.hpCond, trade: d.hpTrade, priceMode: d.priceMode,
+      markup: d.markup, salePrice: d.hpSalePrice,
+      online: d.hpOnline, at: nowZh()
+    });
+    this.store.hostPublishDraft = draft;
+    this.setData({ hostPublishDraft: draft }); this.persist();
+    this.logAction('提交上架审核', d.hpCat + ' · ' + d.hpCond + ' · ' + d.hpTrade);
+    this.toast('已提交上架审核 ✓');
+    this.setData({ dockMain: '已提交审核 ✓' });
+  },
+  rdCancel() {
+    const list = (this.store.recycles || []).slice();
+    if (list.length) list[0] = Object.assign({}, list[0], { st: 'CANCELLED', note: '已取消' });
+    this.store.recycles = list;
+    this.setData({ myRecycles: list }); this.persist();
+    this.logAction('取消回收单', (list[0] || {}).id || '');
+    this.toast('回收单已取消');
+    this.stack.push('p-my-recycle'); this.setPage('p-my-recycle', false);
+  },
+  submitAftersale() {
+    const reason = this.data.afterSaleReason || '其他';
+    this.store.formDraft = Object.assign({}, this.store.formDraft || {},
+      { afterSaleReason: reason, aftersaleAt: nowZh() });
+    this.persist(); this.logAction('提交售后申请', reason);
+    this.toast('售后申请已提交，群主将联系你');
+  },
+  sendBargain() {
+    this.logAction('发送议价', this._curOrderId || '');
+    this.persist(); this.toast('议价信息已发送给群主');
+  },
+  createRecycleOrder(a0) {
+    const type = a0 === 'appointment' ? '预约上门' : '回收意向';
+    const rec = { id: 'SJ-' + Date.now(), type, at: nowZh(), st: 'PUBLISHED' };
+    this.store.formDraft = Object.assign({}, this.store.formDraft || {}, { lastRecycle: rec });
+    this.persist(); this.logAction('创建回收单', type);
+    this.toast(a0 === 'appointment' ? '已预约上门 ✓' : '已发布回收意向 ✓');
+    this.stack.push('p-my-recycle'); this.setPage('p-my-recycle', false);
   },
 
   toast(msg) {
