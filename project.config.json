@@ -1,7 +1,24 @@
 {
   "description": "金豆小集 · 社区闲置回收平台（网页设计稿转换的微信小程序工程）",
   "packOptions": {
-    "ignore": [],
+    "ignore": [
+      {
+        "type": "folder",
+        "value": "tools"
+      },
+      {
+        "type": "suffix",
+        "value": ".md"
+      },
+      {
+        "type": "suffix",
+        "value": ".xmind"
+      },
+      {
+        "type": "suffix",
+        "value": ".genie"
+      }
+    ],
     "include": []
   },
   "setting": {
