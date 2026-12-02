@@ -579,6 +579,10 @@ Page({
     const phone = (e && e.currentTarget && e.currentTarget.dataset.phone) || '400-800-1234';
     wx.makePhoneCall({ phoneNumber: phone, fail: () => {} });
   },
+  callHost(e) {
+    this.callPhone(e);
+    this.logAction('呼叫群主', '群聊内拨号');
+  },
   copyOrder(e) {
     const id = (e && e.currentTarget && e.currentTarget.dataset.id) || '';
     const text = String(id || '');
