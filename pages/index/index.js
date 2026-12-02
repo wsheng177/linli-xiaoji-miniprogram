@@ -406,6 +406,14 @@ Page({
     this.setTextsOf('dOwner', [p.owner + ' · 社区回收官']);
     this.setTextsOf('dFrom', [p.from + ' · 上门验货']);
     this.setData({ isFav: (this.store.favorites || []).indexOf(p.id) >= 0 });
+    /* 浏览足迹：同一商品只留最新一条，最多 20 条 */
+    const d0 = new Date(), z = n => String(n).padStart(2, '0');
+    const fp = { id: p.id, name: p.name, price: p.price, cond: p.cond, art: p.art, from: p.from,
+      dt: z(d0.getMonth() + 1) + '-' + z(d0.getDate()) + ' ' + z(d0.getHours()) + ':' + z(d0.getMinutes()) };
+    const fps = [fp].concat((this.store.footprints || []).filter(x => x.id !== p.id)).slice(0, 20);
+    this.store.footprints = fps; this.persist();
+    const artName = { bag: '包', shoes: '鞋', knit: '衣', perfume: '妆', bear: '熊', mug: '杯', blocks: '积木', makeup: '彩' };
+    this.setData({ footprints: fps.map(x => Object.assign({}, x, { artName: artName[x.art] || '物' })) });
     this.toast(p.name + ' · ¥' + fmt(p.price));
   },
   setExGram(g, syncInput) {
@@ -606,6 +614,7 @@ Page({
       profile: u,
       grams: st.grams, cash: st.cash,
       favorites: favs, myRecycles: st.recycles || [],
+      footprints: (st.footprints || []).map(x => Object.assign({}, x, { artName: artName[x.art] || '物' })),
       addresses: st.addresses || [],
       addrCount: (st.addresses || []).length,
       history: st.history || [],
@@ -702,6 +711,27 @@ Page({
     this.toast('发布成功 ✓\n群主将联系你上门验货');
     this.stack.push('p-my-recycle'); this.setPage('p-my-recycle', false);
   },
+  /* ================= 浏览足迹 ================= */
+  openFootprintDetail(e) {
+    const fp = this.data.footprints[Number(e.currentTarget.dataset.i)];
+    if (!fp) return;
+    const i = PRODUCTS.map(x => x.id).indexOf(fp.id);
+    if (i < 0) { this.toast('该宝贝已下架'); return; }
+    this._pIndex = i;
+    this.stack.push('p-detail'); this.setPage('p-detail', false); this.renderDetail(i);
+  },
+  delFootprint(e) {
+    const fps = (this.data.footprints || []).filter((_, k) => k !== Number(e.currentTarget.dataset.i));
+    this.store.footprints = fps; this.persist();
+    this.setData({ footprints: fps });
+    this.toast('已移除足迹');
+  },
+  clearFootprints() {
+    this.store.footprints = []; this.persist();
+    this.setData({ footprints: [] });
+    this.toast('浏览足迹已清空');
+  },
+
   /* ================= 收藏 ================= */
   refreshFavorites() {
     const st = this.store;
@@ -806,7 +836,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.7.0\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n资料存放在本机，不会上传第三方。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.7.1\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n资料存放在本机，不会上传第三方。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 

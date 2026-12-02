@@ -26,7 +26,8 @@ const DEFAULT = {
   readNotices: [],         // 已读通知 id
   settings: { notify: true, sound: true, shake: true },
   orders: [],              // 新建的订单
-  recycles: []             // 新建的回收单
+  recycles: [],            // 新建的回收单
+  footprints: []           // 浏览过的商品足迹
 };
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
