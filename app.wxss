@@ -1226,3 +1226,21 @@ image[catchtap="goBack"]{cursor:pointer}
 /* 4) 说明条：黄底 -> 浅灰底 */
 .note-bar{background:#F7F7F7!important;border-color:#ECECEC!important;color:#777!important}
 .note-bar::before{background:linear-gradient(135deg,#D9D9D9,#B5B5B5)!important;box-shadow:none!important}
+
+/* ===== v1.7.7 头部压缩 + 全局黑块白简化（可整段删除回退） ===== */
+/* 1) 群主工作台：orange-head 已占胶囊留白，m-head 再留 44px 导致一片白 —— 去掉重复留白 */
+#hostBody .m-head{padding-top:8px!important;padding-bottom:14px!important;background:#F7F8FA!important;border-radius:0 0 14px 14px!important;border-bottom:none!important;box-shadow:none!important}
+#hostBody .m-head .av{width:48px!important;height:48px!important}
+#hostBody .m-head .av-img{width:48px!important;height:48px!important}
+/* 2) 收益统计黑卡 -> 白底红字描边（去金色渐变字 + 黑底） */
+.black-card{background:#fff!important;border:1px solid #EDEDED!important;box-shadow:0 1px 3px rgba(20,20,20,.04)!important;color:#141414!important}
+.black-card::after{display:none!important}
+.black-card .bk-t{color:#8A8A8A!important}
+.black-card .bk-big{background:none!important;-webkit-text-fill-color:#E1251B!important;color:#E1251B!important}
+.black-card .bk-big .mp-i{-webkit-text-fill-color:#E1251B!important;color:#E1251B!important;font-size:15px!important}
+.black-card .bk-sub{color:#777!important}
+#hiBody [style*="color:#A8760F"]{color:#E1251B!important;-webkit-text-fill-color:#E1251B!important}
+/* 3) 群主收益页顶部重复胶囊留白：w-head 已 inline padding 38px，够了，去掉 44px 覆盖 */
+#hiBody .w-head{padding-top:38px!important}
+/* 5) 群主申请页半透明深色小卡 -> 白底 */
+#haBody [style*="rgba(255,255,255,.07)"],.np-state-badge[style*="rgba(255,255,255,.07)"]{background:#F7F7F7!important;border-color:#EDEDED!important;color:#555!important}
