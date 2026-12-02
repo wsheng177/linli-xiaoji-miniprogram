@@ -1178,3 +1178,17 @@ page{background:#F6F4F1}
 /* 群主收益页头部内右侧金色文字按钮改深金，白底可见 */
 .w-head:not(.wh-wallet) .mp-span[style*="F0C14B"],.w-head:not(.wh-wallet) view[style*="color:#F0C14B"]{color:#8B6514!important}
 /* 状态栏配色：白底头部需深色状态栏文字（配合 index.js 的 DARK_HEAD 调整） */
+
+/* ==================== v1.7.4 群主登录页白色简约化 + 返回箭头可点 ==================== */
+/* p-admin-login 原为整页深色 admin-page（深色输入框/白字），是唯一没统一的登录页。
+   改为白底简约：只在本页 .al-page 内覆盖，后台控制台其他页保持深色不变。 */
+.al-page.admin-page{background:#fff!important}
+.al-page .admin-in{background:#FAFAFA!important;color:#141414!important;border:1px solid #E6E6E6!important}
+.al-page .admin-in::placeholder{color:#B0B0B0!important}
+.al-page .admin-in:focus{border-color:#D9A441!important}
+.al-page .admin-in:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #FAFAFA inset!important;-webkit-text-fill-color:#141414!important}
+.al-page .admin-card{background:#FFFCF5!important;border:1px solid #EFE6D2!important}
+/* 返回箭头可点热区：老头部左侧图片点击区偏小，扩大触控范围 */
+.white-head .wh-side.left,.orange-head .hd-loc,.admin-head .ah-side.left{min-width:40px;min-height:34px}
+/* 返回箭头按压反馈，提示可点 */
+image[catchtap="goBack"]{cursor:pointer}
