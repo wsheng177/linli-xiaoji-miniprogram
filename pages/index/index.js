@@ -111,7 +111,8 @@ Page({
     try {
       // v1.4：橙红页与群聊已统一为白底头部，状态栏跟随深浅自动切换
       // 深色头部的页面：我的(品牌渐变) / 钱包·群主收入·兑换(黑金) / 后台(黑)
-      const DARK_HEAD = { 'p-mine': 1, 'p-wallet': 1, 'p-host-income': 1, 'p-exchange': 1 };
+      // v1.5：钱包 / 我的 头部也改为浅色，深色头部只剩黑金页与后台
+      const DARK_HEAD = { 'p-host-income': 1, 'p-exchange': 1 };
       const isDarkHead = !!DARK_HEAD[id] || meta.head === 'admin';
       wx.setNavigationBarColor({
         frontColor: isDarkHead ? '#ffffff' : '#000000',

@@ -803,3 +803,117 @@ page{background:#F6F4F1}
 .dock .btn2{border-radius:16px!important;font-weight:700!important;letter-spacing:.2px}
 /* 吸顶头下方的筛选栏要停在头部下沿，而不是钻进头部后面 */
 .sortbar{top:calc(var(--cap,44px) + 46px)!important;z-index:38!important;border-bottom:1px solid rgba(20,20,20,.05)!important;padding:0 14px!important}
+
+/* ==================== 钱包 / 我的 头部重做 v1.5.0 ==================== */
+/* 问题：全站已统一为「白底轻量」，这两页仍是满屏深色/橙红渐变头，视觉断层且压顶。
+   方案：钱包 → 白底 + 淡金资产卡（金色只做点缀，数字用深色保对比）；
+        我的 → 奶油白渐变 + 品牌头像，深色只落在姓名与 ID。
+   注意：.w-head / .m-head 被兑换、群主收入等黑金页共用，因此全部规则用
+        页面标记 .wh-wallet / .mh-mine 隔离，不影响深色页。 */
+
+/* ---------------- 一、钱包头部 ---------------- */
+.wh-wallet.w-head{
+  background:#fff!important;
+  color:#141414!important;
+  padding:calc(var(--cap,44px)) 14px 10px!important;
+  box-shadow:0 1px 0 rgba(20,20,20,.055)!important;
+  overflow:visible!important;
+}
+.wh-wallet.w-head::after{display:none!important}
+/* 标题行：标题深色，右侧「资产明细 ›」降为次要信息；行高 46px 与其它页头部对齐 */
+.wh-wallet .t{color:#141414!important;opacity:1!important;font-weight:700!important}
+.wh-wallet .t>view{height:46px;align-items:center;font-size:16px!important;font-weight:700!important;color:#141414!important;letter-spacing:.2px}
+.wh-wallet .w-title-link{font-size:12px!important;font-weight:400!important;color:#A3A3A8!important;letter-spacing:.2px}
+.wh-wallet .w-title-link:active{opacity:.55}
+
+/* 资产卡：淡金底 + 细金边，随页面滚动，不再常驻吸顶 */
+.w-assets{padding:12px 14px 0!important}
+.w-assets .w-duo{
+  margin:0!important;
+  padding:15px 14px 11px!important;
+  background:linear-gradient(135deg,#FDF9F0 0%,#FBF3E3 58%,#F8EDD8 100%)!important;
+  border:1px solid #F1E4CB!important;
+  border-radius:18px!important;
+  box-shadow:0 2px 10px rgba(170,125,40,.07)!important;
+  align-items:flex-start!important;
+}
+.w-assets .w-col{padding:0 13px!important}
+.w-assets .w-col:first-child{padding-left:3px!important}
+.w-assets .w-col+.w-col{border-left:1px solid rgba(178,148,96,.24)!important}
+.w-assets .w-col .lb{color:#9A8C74!important;font-size:11px!important;margin-bottom:7px!important;letter-spacing:.3px}
+.w-assets .w-num{font-size:29px!important;font-weight:700!important;color:#1E1A12!important;letter-spacing:-.9px!important;line-height:1.15}
+.w-assets .w-num.gold{background:none!important;color:#8B6514!important;-webkit-text-fill-color:#8B6514!important}
+.w-assets .w-num.cash{color:#1E1A12!important}
+.w-assets .w-num .mp-i{font-size:12px!important;font-weight:600!important;margin-left:3px!important;color:#9A8C74!important;-webkit-text-fill-color:#9A8C74!important}
+.w-assets .w-col .sub{color:#A89A80!important;font-size:10.5px!important;margin-top:6px!important}
+.w-assets .w-total{
+  display:flex!important;align-items:baseline!important;gap:4px;
+  border-top:1px dashed rgba(178,148,96,.42)!important;
+  margin-top:13px!important;padding-top:10px!important;
+  color:#9A8C74!important;font-size:11.5px!important;letter-spacing:.2px;
+}
+.w-assets .w-total .mp-b{color:#B0351D!important;font-weight:800!important;font-size:16px!important;letter-spacing:-.3px}
+
+/* 头部下方的内容卡：统一 14px 边距 / 16px 圆角 / 双层柔投影 */
+#wMainCard{margin:12px 14px 10px!important;padding:13px 14px 12px!important;border-radius:16px!important;box-shadow:0 1px 2px rgba(20,20,20,.03),0 6px 18px rgba(20,20,20,.05)!important}
+#wMainCard .w-main-btn{border-radius:13px!important;padding:12px 0!important;font-size:14px!important;letter-spacing:.4px;box-shadow:0 4px 14px rgba(226,37,27,.22)!important}
+#wMainCard .w-sub-tip{margin-top:8px!important;color:#A3A3A8!important}
+#wInfoCard{margin:0 14px 10px!important;padding:12px 14px!important;border-radius:16px!important;box-shadow:0 1px 2px rgba(20,20,20,.03),0 6px 18px rgba(20,20,20,.05)!important}
+#wSeg{margin:14px 14px 10px!important;background:#EFEDE8!important;border-radius:12px!important;padding:3px!important}
+#wSeg .chip{border-radius:9px!important;font-size:11.5px!important;padding:6px 0!important}
+#wSeg .chip.on{background:#fff!important;color:#C0301F!important;font-weight:800!important;box-shadow:0 1px 4px rgba(20,20,20,.10)!important}
+#walletBill{margin:0 14px!important;border-radius:16px!important;overflow:hidden;box-shadow:0 1px 2px rgba(20,20,20,.03),0 6px 18px rgba(20,20,20,.05)!important}
+#walletBill .b{padding:13px 14px!important;border-bottom:1px solid rgba(20,20,20,.05)!important}
+#walletBill .b:active{background:#FBFAF8}
+
+/* ---------------- 二、我的页头部 ---------------- */
+.mh-mine.m-head{
+  background:linear-gradient(168deg,#FFF5E9 0%,#FFFCF7 44%,#FFFFFF 100%)!important;
+  color:#141414!important;
+  padding:calc(var(--cap,44px) + 6px) 16px 18px!important;
+  align-items:center!important;
+  gap:13px!important;
+  box-shadow:0 1px 0 rgba(20,20,20,.05)!important;
+}
+/* 右上角一抹极淡金光，替代原来的实心红圆 */
+.mh-mine.m-head::after{
+  content:""!important;display:block!important;
+  right:-56px!important;top:-70px!important;bottom:auto!important;
+  width:184px!important;height:184px!important;border-radius:50%!important;
+  background:radial-gradient(circle,rgba(232,178,58,.20),rgba(232,178,58,0) 72%)!important;
+}
+/* 头像：方圆角徽章，白描边 + 暖阴影 */
+.mh-mine .av-img,.mh-mine .av{
+  width:60px!important;height:60px!important;border-radius:19px!important;
+  border:2px solid #fff!important;background:#FDF6E9!important;
+  box-shadow:0 4px 14px rgba(176,128,44,.20)!important;
+}
+.mh-mine .nm{
+  display:flex!important;align-items:center!important;gap:7px;
+  font-size:19px!important;font-weight:700!important;color:#141414!important;letter-spacing:.3px;
+}
+.mh-mine .tag{
+  background:#FFF3DE!important;border:1px solid #F3DFB9!important;
+  color:#8A5A22!important;font-size:10px!important;font-weight:700!important;
+  border-radius:8px!important;padding:2px 7px!important;margin-left:0!important;
+  box-shadow:none!important;
+}
+.mh-mine .id{color:#A3A3A8!important;opacity:1!important;font-size:11.5px!important;margin-top:6px!important;letter-spacing:.2px}
+.mh-mine>view{min-width:0}
+
+/* 群主工作台：深金黑卡 → 浅金卡，与白底头部同重量 */
+#mHostEntry{margin:12px 14px 0!important}
+#mHostEntry .host-card{
+  margin:0!important;
+  background:linear-gradient(135deg,#FFF9EE 0%,#FDF1DC 100%)!important;
+  border:1px solid #F2E0BE!important;
+  border-radius:16px!important;
+  padding:13px 14px!important;
+  box-shadow:0 2px 10px rgba(180,132,40,.08)!important;
+  transition:transform .14s ease,opacity .14s ease;
+}
+#mHostEntry .host-card:active{transform:scale(.985);opacity:.95}
+#mHostEntry .host-title{color:#8A5A22!important;letter-spacing:.2px}
+/* 我的页卡片与头部保持同一节奏 */
+#mOrders{margin:12px 14px 0!important;border-radius:16px!important;padding:14px 6px 12px!important;box-shadow:0 1px 2px rgba(20,20,20,.03),0 6px 18px rgba(20,20,20,.05)!important}
+#mCells{margin:12px 14px 0!important;border-radius:16px!important;box-shadow:0 1px 2px rgba(20,20,20,.03),0 6px 18px rgba(20,20,20,.05)!important}
