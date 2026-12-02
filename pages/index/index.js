@@ -132,6 +132,9 @@ Page({
     haCmIds: [], haSlots: [], haExp: '', haSubmitted: false,
     hostNotice: '', orderNotes: {},
     scrollTarget: '', schedFlash: false,
+    /* v1.7.6 群主工作台真联动状态 */
+    hgdFilter: 'ALL', hiCycle: 'month', hostQueueSel: 'PUBLISHED', hgdShow: [1, 1, 1],
+    hgdPrices: {}, hgdOffIds: [], hostPickRecycle: '',
     sheetItems: [], menuKind: '', noticeKind: '', noticeDraft: '',
     pwdVisible: false, captcha: '7YNG',
     adminNotice: '', adminAvatar: '',
@@ -399,11 +402,17 @@ Page({
       case 'submitFeedback': this.submitFeedback(); return;
       case 'closeSheet': case 'maskClose': this.closeSheet(); return;
       case 'toast': this.toast(A0); return;
-      case 'openMaterialPreview': this.toast('材料预览 · ' + (A0 || '') + '（演示环境不加载大图）'); return;
+      case 'openMaterialPreview':
+        if (this.data.cur === 'p-host-order') { this.previewHoPhoto(args[1]); return; }
+        this.toast('材料预览 · ' + (A0 || '') + '（演示环境不加载大图）'); return;
 
       /* ---- 各类状态切换（选中态由 onMap 自动处理） ---- */
+      case 'hostQueueTab': this.hostQueueTab(A0); return;
+      case 'hgdTab': this.hgdTab(A0); return;
+      case 'switchCycle': this.switchCycle(A0); return;
+      case 'hiFlow': this.hiFlow(A0); return;
       case 'walletSeg': case 'orTab': case 'mrTab': case 'ruTab': case 'ntTab':
-      case 'hgdTab': case 'hostQueueTab': case 'acTab': case 'switchCycle': case 'hiFlow':
+      case 'acTab':
         this.toast('已切换：' + (A0 || '全部')); return;
 
       case 'callHost':
@@ -412,10 +421,8 @@ Page({
       case 'upAdd': this.toast('已添加' + (A0 || '材料') + '照片 ✓'); this.logAction('上传照片', A0 || ''); return;
       case 'upDel': this.toast('照片已删除'); return;
       case 'togCheck': this.toast('已选择 ✓'); return;
-      case 'hgdPrice':
-        this.toast('改价已提交 ✓'); this.logAction('商品改价', A0 || ''); return;
-      case 'hgdOff':
-        this.toast('商品已下架'); this.logAction('商品下架', A0 || ''); return;
+      case 'hgdPrice': this.hgdPrice(A0); return;
+      case 'hgdOff': this.hgdOff(A0); return;
       case 'adminApprove':
         this.toast('审核已通过 ✓'); this.logAction('审核通过', A0 || ''); return;
       case 'adminReject':
@@ -469,6 +476,7 @@ Page({
       case 'acceptOrder': this.acceptOrder(); return;
       case 'ignoreOrder': this.ignoreOrder(); return;
       case 'submitHostPublish': this.submitHostPublish(); return;
+      case 'hpPickRecycle': this.hpPickRecycle(); return;
       case 'rdCancel': this.rdCancel(); return;
       case 'doPhoneLogin': this.doPhoneLogin(); return;
       default: {
@@ -797,6 +805,7 @@ Page({
       haSlots: st.hostApplyDraft && st.hostApplyDraft.slots || [],
       haExp: st.hostApplyDraft && st.hostApplyDraft.exp || '',
       hostNotice: st.hostNotice || '', orderNotes: st.orderNotes || {},
+      hgdPrices: st.hgdPrices || {}, hgdOffIds: st.hgdOffIds || {},
       adminNotice: st.adminNotice || '', adminAvatar: st.adminAvatar || '',
       searchKw: '', searchResult: [], searched: false,
       hotWords: ['小白鞋', '米色包', '针织开衫', '香水', '泰迪熊', '儿童玩具'],
@@ -858,7 +867,14 @@ Page({
     else if (hpd.online === true) om.p_host_publish_togSwitch = 1397;
     const AFTER_N = { '成色不符': 1792, '配件缺失': 1793, '功能故障': 1794, '其他': 1795 };
     if (AFTER_N[fd.afterSaleReason]) om.p_order_detail_pick = AFTER_N[fd.afterSaleReason];
-    this.setData({ onMap: om });
+    /* v1.7.6：商品改价 / 下架 持久化回写 */
+    const txtPatch = {};
+    const hpr = st.hgdPrices || {}, hpo = st.hgdOffIds || {};
+    const PRICE_I = { 'GD-20260730-0003': 729, 'GD-20260729-0019': 738, 'GD-20260728-0007': 747 };
+    const BADGE_I = { 'GD-20260730-0003': 726, 'GD-20260729-0019': 735, 'GD-20260728-0007': 744 };
+    Object.keys(hpr).forEach(k => { if (PRICE_I[k]) txtPatch['txt[' + PRICE_I[k] + ']'] = String(hpr[k]); });
+    Object.keys(hpo).forEach(k => { if (hpo[k] && BADGE_I[k]) txtPatch['txt[' + BADGE_I[k] + ']'] = '已下架'; });
+    this.setData(Object.assign({ onMap: om }, txtPatch));
   },
   persist() {
     this.store.grams = this.data.grams;
@@ -1352,6 +1368,15 @@ Page({
       { t: '待处理入群申请', v: '3 人 · 点击查看', code: 'apply' }
     ], '群成员 · 286 人', '关闭');
   },
+  /* 待处理入群申请：真实列表 + 批准/驳回闭环 */
+  openJoinApplySheet() {
+    this.setData({ joinApprove: 'ok' });
+    this.openMenuSheet('joinApplyList', [
+      { t: '刘先生', v: '紫荆苑 6 栋 · 已实名', code: 'A1' },
+      { t: '吴女士', v: '紫荆苑 8 栋 · 想参与回收', code: 'A2' },
+      { t: '赵先生', v: '紫荆苑 2 栋 · 邻居邀请', code: 'A3' }
+    ], '待处理入群申请 · 3 人', '关闭');
+  },
   openMoreMenu(kind) {
     if (kind === 'order') {
       this.openMenuSheet('order', [
@@ -1376,11 +1401,54 @@ Page({
     const item = (this.data.sheetItems || [])[Number(ds.i)] || {};
     if (!code) return;
     if (kind === 'loc') { this.applyLoc(code, item.v); return; }
+    if (kind === 'hpRecycle') {
+      const SRC = {
+        R1: { t: '九成新米色单肩小皮包 95新', v: '回收款 ¥520 · 发放 0.68 克 · 已验货' },
+        R2: { t: '淡米色针织开衫 均码', v: '回收款 ¥128 · 发放 0.17 克 · 已验货' },
+        R3: { t: '小白鞋厚底运动鞋 39码', v: '回收款 ¥199 · 发放 0.26 克 · 已验货' }
+      };
+      const s = SRC[code] || SRC.R1;
+      this.setData({ hostPickRecycle: code, 'txt[656]': s.t, 'txt[657]': s.v });
+      this.closeSheet();
+      this.logAction('选择来源回收单', code);
+      this.toast('已选择：' + s.t);
+      return;
+    }
     if (kind === 'members') {
       if (code === 'apply') {
-        this.closeSheet(); this.stack.push('p-host-order'); this.setPage('p-host-order', false);
-        this.toast('已打开待处理入群申请');
+        this.openJoinApplySheet();
       } else this.toast('成员详情：' + item.t);
+      return;
+    }
+    if (kind === 'joinApplyList') {
+      const APPS = {
+        A1: { n: '刘先生', d: '紫荆苑 6 栋 · 已实名 · 推荐入群' },
+        A2: { n: '吴女士', d: '紫荆苑 8 栋 · 已实名 · 想参与回收' },
+        A3: { n: '赵先生', d: '紫荆苑 2 栋 · 已实名 · 邻居邀请' }
+      };
+      const a = APPS[code] || item;
+      this._joinApplyId = code;
+      this.setData({ joinApprove: 'ok' });
+      this.openMenuSheet('joinApply', [
+        { t: '✓ 批准入群', v: '同意该邻居加入社区群', code: code },
+        { t: '✕ 驳回申请', v: '不同意并通知申请人', code: code }
+      ], (a.n || '申请人') + ' · ' + (a.d || ''), '取消');
+      return;
+    }
+    if (kind === 'joinApply') {
+      const APPS = {
+        A1: { n: '刘先生', id: 'J1' }, A2: { n: '吴女士', id: 'J2' }, A3: { n: '赵先生', id: 'J3' }
+      };
+      const jid = this._joinApplyId || code;
+      const a = APPS[jid] || { n: '申请人', id: jid };
+      const ok = (item.t || '').indexOf('批准') >= 0;
+      const reqs = (this.store.joinRequests || []).map(r =>
+        (r && r.id === a.id) ? Object.assign({}, r, { st: ok ? 'APPROVED' : 'REJECTED' }) : r);
+      this.store.joinRequests = reqs;
+      this.setData({ joinRequests: reqs }); this.persist();
+      this.logAction(ok ? '通过入群申请' : '驳回入群申请', a.n);
+      this.closeSheet();
+      this.toast(a.n + (ok ? ' 已通过入群 ✓' : ' 已驳回'));
       return;
     }
     if (kind === 'group') {
@@ -1392,7 +1460,8 @@ Page({
     }
     if (kind === 'order') {
       if (code === 'all') {
-        this.closeSheet(); this.setData({ orderTab: 'ALL' }); this.toast('已切换：全部回收单');
+        this.closeSheet(); this.setData({ orderTab: 'ALL' });
+        this.stack.push('p-orders'); this.setPage('p-orders', false);
       } else if (code === 'note') this.openNoticeEditor('order');
       else if (code === 'call') { this.closeSheet(); wx.makePhoneCall({ phoneNumber: '13800136621', fail: () => {} }); }
       else if (code === 'rules') { this.closeSheet(); this.stack.push('p-rules'); this.setPage('p-rules', false); }
@@ -1434,6 +1503,18 @@ Page({
     if (!v) { this.toast('公告内容不能为空'); return; }
     const kind = this.data.noticeKind || '';
     let name = '群公告';
+    if (kind === 'price') {
+      const price = Number(v);
+      if (!price || price <= 0) { this.toast('请输入有效价格'); return; }
+      const id = this._priceSku || '';
+      const prices = Object.assign({}, this.data.hgdPrices || {}, {});
+      prices[id] = price;
+      this.setData({ hgdPrices: prices });
+      this.store.hgdPrices = prices; this.persist();
+      this.logAction('商品改价', id + ' → ¥' + price);
+      this.toast('已改价为 ¥' + price + ' ✓');
+      return;
+    }
     if (kind === 'admin') {
       this.store.adminNotice = v; this.setData({ adminNotice: v }); name = '平台公告';
     } else if (kind === 'order') {
@@ -1562,6 +1643,106 @@ Page({
     this.logAction('提交上架审核', d.hpCat + ' · ' + d.hpCond + ' · ' + d.hpTrade);
     this.toast('已提交上架审核 ✓');
     this.setData({ dockMain: '已提交审核 ✓' });
+  },
+  /* ===== v1.7.6 群主工作台：真联动（数据驱动 txt，杜绝假功能） ===== */
+  /* 回收队列 tab：切换后真实改写列表标题 / 业主 / 状态 */
+  hostQueueTab(tab) {
+    const MAP = {
+      PUBLISHED: { i: 612, v: '九成新米色单肩小皮包', s: 613, sv: '王女士 · 紫荆苑 3 栋 1602 · 期望 ¥520', st: 614, stv: '待接单', d: 0 },
+      SCHEDULED: { i: 612, v: '淡米色针织开衫 均码', s: 613, sv: '李先生 · 紫荆苑 7 栋 901 · 已约 14:00', st: 614, stv: '待上门', d: 1 },
+      INSPECTING: { i: 612, v: '一柜子春夏衣服和几双鞋', s: 613, sv: '张阿姨 · 紫荆苑 5 栋 502 · 验货中', st: 614, stv: '验货中', d: 2 },
+      PRICED: { i: 612, v: '陶瓷马克杯+香薰蜡烛组', s: 613, sv: '周女士 · 紫荆苑 2 栋 301 · 待发放', st: 614, stv: '待发放', d: 3 },
+      CREDITED: { i: 612, v: '米色单肩小皮包 95新', s: 613, sv: '王女士 · 已发放 0.68 克 · 待上架', st: 614, stv: '克数到账', d: 1 }
+    };
+    const m = MAP[tab] || MAP.PUBLISHED;
+    const patch = {};
+    patch['txt[' + m.i + ']'] = m.v; patch['txt[' + m.s + ']'] = m.sv; patch['txt[' + m.st + ']'] = m.stv;
+    this.setData(patch);
+    this.data.hostQueueSel = tab; this._hostQueueIdx = m.d;
+    this.toast('已切换：' + (m.stv || '全部') + ' · 1 单');
+    this.logAction('切换回收队列', tab);
+  },
+  /* 我的商品 tab：切换后按状态过滤卡片显示（wx:if 驱动） */
+  hgdTab(tab) {
+    const map = {
+      ALL: [1, 1, 1], ON_SALE: [1, 0, 0], PENDING_REVIEW: [0, 0, 1],
+      SOLD: [0, 0, 0], OFF_SHELF: [0, 0, 0]
+    };
+    const show = map[tab] || map.ALL;
+    this.setData({ hgdFilter: tab, hgdShow: show });
+    this.toast('已切换：' + ({ ALL: '全部', ON_SALE: '在售', PENDING_REVIEW: '待审核', SOLD: '已售', OFF_SHELF: '已下架' }[tab] || '全部'));
+    this.logAction('切换商品筛选', tab);
+  },
+  /* 收益周期：切换后真实改写收益构成数字 */
+  switchCycle(cycle) {
+    const MAP = {
+      today: ['0.18 克', '¥660.00', '¥120.00'],
+      week: ['2.40 克', '¥3,200.00', '¥560.00'],
+      month: ['8.60 克', '¥19,860.00', '¥3,200.00'],
+      all: ['26.80 克', '¥52,400.00', '¥8,600.00']
+    };
+    const v = MAP[cycle] || MAP.month;
+    this.setData({ hiCycle: cycle, 'txt[767]': v[0], 'txt[769]': v[1], 'txt[771]': v[2] });
+    this.toast('已切换：' + ({ today: '今日', week: '本周', month: '本月', all: '全部' }[cycle] || '本月'));
+    this.logAction('切换收益周期', cycle);
+  },
+  /* 收益流水：点流水项弹出详情，不再是空 toast */
+  hiFlow(n) {
+    const FLOWS = [
+      { t: '上门回收服务费', d: '紫荆苑社区群 · 07-30 16:40', a: '+0.18 克', x: '来自王女士的米色单肩包回收，验货通过后按当日 Au99.99 金价折算入账。' },
+      { t: '商品销售分成', d: '米色单肩小皮包 · 07-29 12:10', a: '+¥660.00', x: '商城订单 DD-20260724-0087 已完成线下交付，分成即时到账。' },
+      { t: '补贴分成', d: '平台活动 · 07-28 09:00', a: '+¥120.00', x: '社区回收官本月活跃补贴，活动结束统一结算。' },
+      { t: '上门回收服务费', d: '紫荆苑社区群 · 07-27 17:02', a: '+0.31 克', x: '张阿姨春夏衣物批量回收，验货通过后折算入账。' },
+      { t: '小金豆兑换', d: '0.50 克 × 768.00 元/克 · 07-15 16:02', a: '−0.50 克 · +¥384.00', x: '小金豆单向兑换为钱包余额，余额仅可在商城消费。' }
+    ];
+    const f = FLOWS[Number(n) || 0] || FLOWS[0];
+    this.openSheet({ sheetType: 'generic', sheetTitle: f.t + ' · 明细',
+      sheetText: f.d + '\n金额：' + f.a + '\n\n' + f.x, sheetOkText: '知道了', sheetCancelText: '关闭' });
+  },
+  /* 商品改价：复用 editor 弹层输入真实价格并落库 */
+  hgdPrice(id) {
+    this._priceSku = id;
+    const cur = (this.data.hgdPrices || {})[id] || this._skuPriceById(id) || '';
+    this.setData({ noticeKind: 'price', noticeDraft: String(cur) });
+    this.openSheet({ sheetType: 'editor', sheetTitle: '修改商品价格',
+      noticeDraft: String(cur), noticeKind: 'price',
+      sheetOkText: '确认改价', sheetCancelText: '取消' });
+  },
+  _skuPriceById(id) {
+    const map = {
+      'GD-20260730-0003': '520', 'GD-20260729-0019': '128', 'GD-20260728-0007': '199'
+    };
+    return map[id];
+  },
+  /* 商品下架：真实改状态并落库 */
+  hgdOff(id) {
+    const off = Object.assign({}, this.data.hgdOffIds || {});
+    off[id] = true;
+    const patch = { hgdOffIds: off };
+    const BADGE = {
+      'GD-20260730-0003': 726, 'GD-20260729-0019': 735, 'GD-20260728-0007': 744
+    };
+    if (BADGE[id]) patch['txt[' + BADGE[id] + ']'] = '已下架';
+    this.setData(patch);
+    if (this.store) { this.store.hgdOffIds = off; this.persist(); }
+    this.logAction('商品下架', id);
+    this.toast('已下架，商品不再在售 ✓');
+  },
+  /* 上架页「重新选择回收单」：弹列表选择并回填来源 */
+  hpPickRecycle() {
+    this.openMenuSheet('hpRecycle', [
+      { t: '九成新米色单肩小皮包', v: '回收款 ¥520 · 0.68 克 · 已验货', code: 'R1' },
+      { t: '淡米色针织开衫 均码', v: '回收款 ¥128 · 0.17 克 · 已验货', code: 'R2' },
+      { t: '小白鞋厚底运动鞋 39码', v: '回收款 ¥199 · 0.26 克 · 已验货', code: 'R3' }
+    ], '选择来源回收单', '取消');
+  },
+  /* 材料预览：用图片预览替代空 toast */
+  previewHoPhoto(i) {
+    const imgs = ['/images/i_89d194797a93dd.jpg', '/images/i_8d430fbfc0b37f.jpg', '/images/i_c7dc8bc823c3e8.jpg'];
+    wx.previewImage({ current: imgs[Number(i) || 0], urls: imgs, fail: () => {
+      this.openSheet({ sheetType: 'generic', sheetTitle: '验货照片 ' + ((Number(i) || 0) + 1) + '/3',
+        sheetText: '图片材料：业主上传的验货实拍 · 群主现场复核照。演示环境不加载原图。', sheetOkText: '知道了', sheetCancelText: '关闭' });
+    } });
   },
   rdCancel() {
     const list = (this.store.recycles || []).slice();

@@ -1209,3 +1209,20 @@ image[catchtap="goBack"]{cursor:pointer}
 
 /* 后台深色页预留（本批 3 处不使用；若未来复用请单独加此类） */
 .admin-state-badge{display:inline-flex;align-items:center;margin:10px 14px 0;padding:8px 12px;border-radius:8px;background:#2A2415;color:#F0C14B;font-size:12px;line-height:1.4;font-weight:600}
+
+/* ===== v1.7.6 群主工作台白简专项（可整段删除回退） ===== */
+/* 1) 个人信息卡：橙红渐变 -> 白底深字（我的页 + 群主工作台统一） */
+.m-head{background:#fff!important;color:#141414!important;box-shadow:0 1px 0 rgba(20,20,20,.06)!important;border-bottom:1px solid #F2F2F2}
+.m-head::after{display:none!important}
+.m-head .av{background:#F5F2EE!important;border:1px solid #E8E2DA!important;color:#E1251B!important}
+.m-head .av-img{border-color:#E8E2DA!important}
+.m-head .nm{color:#141414!important}
+.m-head .id{color:#8A8A8A!important;opacity:1!important}
+.m-head .tag{background:#FFF1EA!important;border-color:#FFD9CC!important;color:#E1251B!important;box-shadow:none!important}
+/* 2) 选中态胶囊：红渐变 -> 白底红字描边（去大面积红） */
+.chip.on{background:#FFF1EA!important;color:#E1251B!important;border-color:#F3CCC5!important;font-weight:700!important;box-shadow:none!important}
+/* 3) 状态标签金色：金渐变 -> 浅底金边（去大面积黄） */
+.st-gold{color:#A8760F!important;background:#FFF9EC!important;border:1px solid #F0DFB8!important}
+/* 4) 说明条：黄底 -> 浅灰底 */
+.note-bar{background:#F7F7F7!important;border-color:#ECECEC!important;color:#777!important}
+.note-bar::before{background:linear-gradient(135deg,#D9D9D9,#B5B5B5)!important;box-shadow:none!important}
