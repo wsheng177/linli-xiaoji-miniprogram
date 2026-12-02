@@ -967,3 +967,25 @@ page{background:#F6F4F1}
 .gp-info .av{background:#F3F1EE!important;color:#8A8A8A!important}
 .gp-info .nm{color:#141414!important}
 .gp-info .mt{color:#9A9A9A!important;opacity:1!important}
+
+/* ==================== 底部白条修复 v1.6.1 ==================== */
+/* 原因：.page 固定 padding-bottom:96px，而 .tabbar 用 height:auto + env(safe-area)
+   动态算高，两个值不一致；滚到底部时多出来的空隙就露成一条白边。
+   方案：在 .screen 上定义统一变量 --tabbar-h，页面留白与导航条高度都用它，
+   无论机型安全区是多少都精确相等。dock 页同步统一到同一高度。 */
+.screen{--tabbar-h:calc(50px + env(safe-area-inset-bottom))!important}
+.page{padding-bottom:var(--tabbar-h)!important}
+.tabbar{
+  height:var(--tabbar-h)!important;
+  min-height:0!important;
+  padding:0 0 env(safe-area-inset-bottom)!important;
+  align-items:center!important;
+}
+.dock{padding:5px 14px calc(5px + env(safe-area-inset-bottom))!important}
+.dock .ico{min-height:40px!important}
+/* 管理页导航同样改为统一高度 */
+.admin-nav{
+  height:var(--tabbar-h)!important;
+  padding-bottom:env(safe-area-inset-bottom)!important;
+  box-sizing:border-box!important;
+}
