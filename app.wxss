@@ -917,3 +917,53 @@ page{background:#F6F4F1}
 /* 我的页卡片与头部保持同一节奏 */
 #mOrders{margin:12px 14px 0!important;border-radius:16px!important;padding:14px 6px 12px!important;box-shadow:0 1px 2px rgba(20,20,20,.03),0 6px 18px rgba(20,20,20,.05)!important}
 #mCells{margin:12px 14px 0!important;border-radius:16px!important;box-shadow:0 1px 2px rgba(20,20,20,.03),0 6px 18px rgba(20,20,20,.05)!important}
+
+/* ==================== 首页白底简洁化 v1.6.0 ==================== */
+/* 目标：用户偏好「白色简洁款」。banner 换浅色商品图、去深色遮罩；
+   小集补贴栏由深金黑卡改白卡；四宫格/社区卡彩色块降为浅底 + 深色图标。
+   全部用 .ph-home 隔离，不影响其它页共用类名。 */
+.ph-home .banner{box-shadow:0 1px 2px rgba(20,20,20,.03),0 6px 18px rgba(20,20,20,.05)!important}
+.ph-home .banner .b-item{color:#1A1714!important}
+.ph-home .banner .b-txt{text-shadow:none!important}
+.ph-home .banner .bt{font-size:18px!important;letter-spacing:.2px!important;line-height:1.3}
+.ph-home .banner .bs{color:#6E6E73!important;opacity:1!important;margin-top:5px!important}
+.ph-home .banner .btn2{background:#fff!important;color:#C0392B!important;box-shadow:0 1px 4px rgba(20,20,20,.08)!important}
+.ph-home .banner .btn2.gold{background:#FBF1DC!important;color:#8A5A22!important;-webkit-text-fill-color:#8A5A22!important}
+.ph-home .banner .b-corner{background:rgba(255,255,255,.72)!important;color:#9A9A9A!important}
+/* 小集补贴：深金黑 → 白卡 + 细边；金色文字降级为深金/深红 */
+.ph-home .subsidy{background:#fff!important;border:1px solid #F0EDE8!important;box-shadow:0 1px 2px rgba(20,20,20,.03),0 6px 18px rgba(20,20,20,.05)!important}
+.ph-home .subsidy::after{background:radial-gradient(circle,rgba(232,178,58,.10),transparent 70%)!important}
+.ph-home .sb-logo{background:none!important;color:#8A5A22!important;-webkit-text-fill-color:#8A5A22!important}
+.ph-home .sb-logo::after{background:linear-gradient(90deg,rgba(138,90,34,.35),transparent)!important}
+.ph-home .sb-sub{color:#A3A3A8!important;border-left-color:#EDEAE5!important}
+.ph-home .sb-more{color:#A3A3A8!important}
+.ph-home .sb-item .n{color:#4A4A4A!important}
+.ph-home .sb-item .pr{background:none!important;color:#C0392B!important;-webkit-text-fill-color:#C0392B!important}
+.ph-home .sb-item .pr .mp-s{color:#A3A3A8!important;-webkit-text-fill-color:#A3A3A8!important}
+.ph-home .sb-item .im::after{box-shadow:inset 0 0 0 1px rgba(20,20,20,.05)!important}
+.ph-home .sb-item .hot{background:#FDEDE8!important;color:#C0392B!important}
+/* 四宫格：浅底图标 + 深色描边，去掉原来彩色块的高光和投影 */
+.ph-home .big-card .ci{border:1px solid #F0EDE8!important;box-shadow:none!important}
+.ph-home .big-card .ci::after{display:none!important}
+/* 社区卡：彩色渐变头 → 浅底深字 */
+.ph-home .comm-card .ch{color:#1A1714!important}
+.ph-home .comm-card .av{background:rgba(20,20,20,.06)!important;color:#6E6E73!important}
+.ph-home .comm-card .mt{color:#9A9A9A!important}
+
+/* ---------------- v1.6 全站主色降级：橙红渐变按钮 → 浅橙底深红字 ---------------- */
+/* 保留价格红与状态红作为信息层级；只把大面积的橙红渐变主色块降饱和。
+   浅底深字在白底页与深色页上都清楚，不会造成不可读。 */
+.sk-left,.sched-card .f .b,.step .n,.msg.me .bubble,.rec-card .ft .b,
+.chat-input .send,.gcard .im .badge,.chip.on,.d-shop .av,.dock .btn2,
+.dock .solid,.w-card .btn,.sheet .full,.scan-fab,.switch.on,.mini-send,
+.hsteps .hs.cur .d,.tl-item.cur .tl-dot,.sc-card .b,.empty-btn,.w-main-btn{
+  background:#FFF1EA!important;color:#C0392B!important;
+  box-shadow:0 1px 4px rgba(20,20,20,.08)!important;
+}
+.sortbar .s.on::after{background:#C0392B!important}
+/* 群主页头部：橙红渐变 → 白底，头像与文字同步改深色 */
+.gp-head{background:#fff!important;color:#141414!important;box-shadow:0 1px 0 rgba(20,20,20,.06)!important}
+.gp-nav .t{color:#141414!important}
+.gp-info .av{background:#F3F1EE!important;color:#8A8A8A!important}
+.gp-info .nm{color:#141414!important}
+.gp-info .mt{color:#9A9A9A!important;opacity:1!important}
