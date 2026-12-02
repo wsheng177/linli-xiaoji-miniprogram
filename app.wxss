@@ -1130,3 +1130,51 @@ page{background:#F6F4F1}
 .np-doc-h{font-size:14px;font-weight:700;color:#1E1A12;margin:18px 0 8px;padding-left:9px;border-left:3px solid #C0392B}
 .np-doc-p{font-size:12.5px;line-height:1.85;color:#5A5650;margin:6px 0;text-align:justify}
 .np-doc-end{text-align:center;font-size:11px;color:#C8C8C8;margin-top:26px}
+
+/* ==================== v1.7.3 老页面头部全站统一为白色简约 ==================== */
+/* 问题：网页转小程序遗留的 old-head（white/orange/chat-nav/hd-row）+ 黑金 w-head(群主收益/兑换)，
+   底色虽在 v1.4 改过，但度量/字体/箭头/阴影仍是老式，且黑金两页完全没改，与 np-head 断层。
+   目标：把用户端所有老头部对齐 np-head（白底 + 细分割线 + 胶囊安全区 + 32px 返回位）；
+   后台 admin-head 是刻意深色控制台，整页深色体系，予以保留，不在本段范围。 */
+
+/* ---- 1. 白底老头部统一度量（对齐 .np-head：cap + 46px 内容行） ---- */
+.white-head,.orange-head,.chat-nav{
+  background:#fff!important;
+  color:#141414!important;
+  box-shadow:0 1px 0 rgba(20,20,20,.05)!important;
+  padding:calc(var(--cap,44px)) 14px 10px!important;
+  min-height:calc(var(--cap,44px) + 46px)!important;
+  box-sizing:border-box!important;
+}
+/* orange-head / chat-nav 内层行高对齐 */
+.orange-head .hd-row,.chat-nav{min-height:46px}
+.white-head .wh-title,.orange-head .hd-t,.chat-nav .t .n{
+  font-size:16px!important;font-weight:700!important;color:#141414!important;
+  letter-spacing:.2px!important;
+}
+/* 老头部返回箭头：统一深色、按压反馈 */
+.white-head .mp-img,.orange-head .mp-img,.chat-nav .mp-img{opacity:.8;transition:opacity .12s ease}
+.white-head .mp-img:active,.orange-head .mp-img:active,.chat-nav .mp-img:active{opacity:.45}
+
+/* ---- 2. 黑金头部（群主收益 / 兑换）改白底简约 ---- */
+/* 这两页 w-head 原为深色黑金 + 白色箭头 + 金色数字；钱包已用 .wh-wallet 隔离改白，此处处理剩余两页。
+   注意：.w-head 被钱包共用，用 :not(.wh-wallet) 精确排除，避免覆盖 v1.5 钱包样式。 */
+.w-head:not(.wh-wallet){
+  background:#fff!important;
+  color:#141414!important;
+  padding:calc(var(--cap,44px)) 14px 10px!important;
+  min-height:calc(var(--cap,44px) + 46px)!important;
+  box-sizing:border-box!important;
+  box-shadow:0 1px 0 rgba(20,20,20,.05)!important;
+}
+.w-head:not(.wh-wallet)::after{display:none!important}
+.w-head:not(.wh-wallet) .t{color:#141414!important;opacity:1!important;font-size:16px!important;font-weight:700!important}
+.w-head:not(.wh-wallet) .cny{color:#8A6540!important;opacity:1!important}
+/* 兑换页资产卡：黑金字改深金，白底可见 */
+.w-head:not(.wh-wallet) .ex-asset .lb,.w-head:not(.wh-wallet) .ex-asset .sub{color:#8A6540!important;opacity:1!important}
+.w-head:not(.wh-wallet) .ex-asset .w-num.gold{background:none!important;color:#8B6514!important;-webkit-text-fill-color:#8B6514!important}
+.w-head:not(.wh-wallet) .ex-asset .w-num.gold .mp-i{-webkit-text-fill-color:#9A8C74!important;color:#9A8C74!important}
+.w-head:not(.wh-wallet) .ex-pill{background:#FFF4EA!important;color:#A8760F!important}
+/* 群主收益页头部内右侧金色文字按钮改深金，白底可见 */
+.w-head:not(.wh-wallet) .mp-span[style*="F0C14B"],.w-head:not(.wh-wallet) view[style*="color:#F0C14B"]{color:#8B6514!important}
+/* 状态栏配色：白底头部需深色状态栏文字（配合 index.js 的 DARK_HEAD 调整） */

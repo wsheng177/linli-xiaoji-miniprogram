@@ -115,9 +115,9 @@ Page({
     // 同步真机状态栏文字颜色（custom 导航下由 frontColor 控制）
     try {
       // v1.4：橙红页与群聊已统一为白底头部，状态栏跟随深浅自动切换
-      // 深色头部的页面：我的(品牌渐变) / 钱包·群主收入·兑换(黑金) / 后台(黑)
-      // v1.5：钱包 / 我的 头部也改为浅色，深色头部只剩黑金页与后台
-      const DARK_HEAD = { 'p-host-income': 1, 'p-exchange': 1 };
+      // v1.7.3：群主收益 / 兑换 头部已改白色简约，从深色头部列表移除；
+      // 至此用户端全部浅色头部，深色只剩后台 admin（刻意深色控制台）
+      const DARK_HEAD = {};
       const isDarkHead = !!DARK_HEAD[id] || meta.head === 'admin';
       wx.setNavigationBarColor({
         frontColor: isDarkHead ? '#ffffff' : '#000000',
@@ -840,7 +840,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.7.2\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n资料存放在本机，不会上传第三方。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.7.3\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n资料存放在本机，不会上传第三方。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
