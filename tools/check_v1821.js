@@ -24,10 +24,15 @@ const pkg = JSON.parse(read('package.json'));
 const cm = require(path.join(BASE, 'utils/communities.js'));
 
 console.log('\n[1] 版本与文档一致性');
-assert(js.includes('版本 v1.8.21'), '关于弹层版本已更新到 v1.8.21');
-assert(txt.includes('当前版本 v1.8.21'), '文案表版本已更新到 v1.8.21');
-assert(wxml.includes('<text class="np-row-r">v1.8.21</text>'), '设置页版本已更新到 v1.8.21');
-assert(pkg.version === '1.8.21', 'package.json 版本一致');
+/* 版本允许 v1.8.21 及后续修订版（如 v1.8.22），但各用户可见处必须一致 */
+const verRe = /v1\.8\.(2[1-9]|[3-9]\d)/;
+const aboutVer = (js.match(/版本 (v1\.8\.\d+)/) || [])[1] || '';
+const txtVer = (txt.match(/当前版本 (v1\.8\.\d+)/) || [])[1] || '';
+const setVer = (wxml.match(/np-row-r">(v1\.8\.\d+)<\/text>/) || [])[1] || '';
+assert(verRe.test(aboutVer), '关于弹层版本为 v1.8.21+ （当前 ' + aboutVer + '）');
+assert(verRe.test(txtVer) && txtVer === aboutVer, '文案表版本与关于弹层一致（' + txtVer + '）');
+assert(verRe.test(setVer) && setVer === aboutVer, '设置页版本与关于弹层一致（' + setVer + '）');
+assert('v' + pkg.version === aboutVer, 'package.json 版本与用户可见处一致');
 assert(!js.includes('v1.8.20') && !wxml.includes('v1.8.20') && !txt.includes('v1.8.20'), '用户可见处无旧版本号');
 
 console.log('\n[2] 真实定位与距离');
