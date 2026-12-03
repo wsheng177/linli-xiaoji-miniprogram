@@ -10,6 +10,8 @@ const IDS = require('../../utils/ids.js');
 const IDR = require('../../utils/idrange.js');
 const D = require('../../utils/data.js');
 const STORE = require('../../utils/store.js');
+/* v1.8.7 包头真实小区：数据独立成文件，页面改为数据驱动渲染 */
+const COMMUNITIES = require('../../utils/communities.js');
 
 const GOLD = Number(D.GOLD) || 768;
 const PRODUCTS = D.PRODUCTS || [];
@@ -89,13 +91,9 @@ const PICK_RANGES = [
   { page: 'p-host-publish', field: 'hpCond', from: 1334, to: 1338, labels: TXT0.slice(682, 687) },
   { page: 'p-order-detail', field: 'afterSaleReason', from: 1792, to: 1795, labels: TXT0.slice(928, 932) }
 ];
-const COMMUNITY_MAP = {
-  c001: { label: '紫荆苑社区', dist: '2.1km', open: true },
-  c002: { label: '融侨锦江社区', dist: '2.8km', open: true },
-  c003: { label: '江畔名邸社区', dist: '3.2km', open: true },
-  c004: { label: '和风家园社区', dist: '3.6km', open: false },
-  c005: { label: '梧桐语小区', dist: '3.9km', open: false }
-};
+/* v1.8.7：40 个包头公开公示新建小区 + 5 个原演示小区，统一由 communities.js 提供 */
+const COMMUNITY_MAP = COMMUNITIES.MAP;
+const COMMUNITY_LIST = COMMUNITIES.LIST;
 const VERIFY_MAP = { house: '本人房产', rent: '本人租住', gate: '门禁住户', prop: '物业证明' };
 const SLOT_MAP = { 1264: TXT0[639], 1265: TXT0[640], 1266: TXT0[641], 1267: TXT0[642], 1268: TXT0[643] };
 const TRADE_MAP = { 1342: '自提', 1348: '上门', 1353: '邮寄' };
@@ -197,6 +195,8 @@ Page({
     publishCat: '', publishCond: '', hpCat: '', hpCond: '', afterSaleReason: '',
     role: '', regAvatar: '',
     communityId: 'c001', communityLabel: '紫荆苑社区', loc: {}, locText: '',
+    /* v1.8.7 小区页：全量清单 + 搜索过滤结果 */
+    communityAll: COMMUNITY_LIST, communityList: COMMUNITY_LIST, communityKw: '', communityTotal: COMMUNITY_LIST.length,
     verifyType: '', communityApplyStatus: '',
     joinApplied: [], joinRequests: [],
     slotId: '', slotLabel: '', orderTab: 'ALL',
@@ -1601,7 +1601,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.6\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.7\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -1713,7 +1713,7 @@ Page({
   },
   applyLoc(code, dist) {
     const c = COMMUNITY_MAP[code] || COMMUNITY_MAP.c001;
-    const d = dist || c.dist;
+    const d = dist || c.area || c.dist || '';
     this.setData({ loc: { id: code, label: c.label, dist: d }, communityId: code,
       communityLabel: c.label, locText: c.label + ' · ' + d });
     this.store.communityId = code; this.store.communityLabel = c.label;
@@ -1722,16 +1722,30 @@ Page({
     this.closeSheet(); this.persist();
     this.toast('定位已更新 ✓ ' + c.label + ' · ' + d);
   },
-  pickCommunity(id) {
+  pickCommunity(e) {
+    /* v1.8.7：既兼容旧 act57-61 传字符串，也兼容新卡片直接传事件 */
+    const id = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || e;
     const c = COMMUNITY_MAP[id];
     if (!c) return;
     if (!c.open) { this.toast('该小区暂未开通，请选择其他小区'); return; }
-    this.setData({ communityId: id, communityLabel: c.label, locText: c.label + ' · ' + c.dist, regCommunityPicked: true });
+    const CM_N = { c001: 800, c002: 808, c003: 816, c004: 824, c005: 832 };
+    const patch = { communityId: id, communityLabel: c.label,
+      locText: c.label + ' · ' + (c.area || c.dist || ''), regCommunityPicked: true };
+    if (CM_N[id]) patch['onMap.p_community_pickCommunity'] = CM_N[id];
+    this.setData(patch);
     this.store.communityId = id; this.store.communityLabel = c.label; this.store.regCommunityPicked = true;
     const u = Object.assign({}, this.data.profile, { community: c.label + '闲置群' });
     this.store.user = u;
     this.setData({ profile: u }); this.persist();
     this.toast('已选择：' + c.label);
+  },
+  /* v1.8.7 小区搜索：名称 / 区域 / 类型 / 交付年份真过滤 */
+  filterCommunities(v) {
+    const kw = String(v == null ? '' : v).trim().toLowerCase();
+    const list = kw ? COMMUNITY_LIST.filter(c =>
+      (c.label + ' ' + c.area + ' ' + c.kind + ' ' + c.year).toLowerCase().indexOf(kw) >= 0
+    ) : COMMUNITY_LIST;
+    this.setData({ communityKw: kw, communityList: list, communityTotal: list.length });
   },
   commitVerify(v) {
     this.setData({ verifyType: v });
@@ -2446,6 +2460,7 @@ Page({
     const fn = e.currentTarget.dataset.iact;
     if (fn === 'calc') this.calc();
     else if (fn === 'mallSearchInput') this.mallSearch(v);
+    else if (fn === 'searchCommunity') this.filterCommunities(v);
     else if (fn === 'exInput') this.setExGram(r2(Number(v) || 0), false);
   }
 });
