@@ -13,8 +13,8 @@ const TXT = require(path.join(BASE, 'utils/txt.js'));
 console.log('=== v1.8.10 同小区门禁 + 群主管理校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.17', '版本号未同步');
-assert(js.includes('版本 v1.8.17') && wxml.includes('v1.8.17'), '页面版本号未同步');
+assert.strictEqual(TXT[280], '当前版本 v1.8.18', '版本号未同步');
+assert(js.includes('版本 v1.8.18') && wxml.includes('v1.8.18'), '页面版本号未同步');
 assert(js.includes("id === 'p-group' && !this.canEnterGroup"), 'navTo 未统一拦截进群');
 assert(js.includes("view === 'p-group'") && js.includes('wx.redirectTo'), '冷启动进群无兜底');
 assert(wxml.includes('catchtap="openGroupAdmin"') && wxml.includes('wx:if="{{isGroupOwner}}"'), '群聊页无群主管理入口');

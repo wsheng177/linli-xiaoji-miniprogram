@@ -13,8 +13,8 @@ const CM = require(path.join(BASE, 'utils/communities.js'));
 console.log('=== v1.8.14 小区封面图 / 群主改图校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.17', '版本号文案未同步');
-assert(js.includes('版本 v1.8.17') && wxml.includes('v1.8.17'), '页面版本号未同步');
+assert.strictEqual(TXT[280], '当前版本 v1.8.18', '版本号文案未同步');
+assert(js.includes('版本 v1.8.18') && wxml.includes('v1.8.18'), '页面版本号未同步');
 ['community-highrise.jpg', 'community-garden.jpg', 'community-block.jpg'].forEach(f =>
   assert(fs.existsSync(path.join(BASE, 'images', f)), '缺封面图 ' + f));
 assert(CM.COVER && CM.LIST.every(c => c.img), '小区默认封面映射缺失');

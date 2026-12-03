@@ -13,8 +13,8 @@ const TAGS = require(path.join(BASE, 'utils/tags.js')).TAGS;
 console.log('=== v1.8.13 用户画像 / 手机号 / 电话隐私校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.17', '版本号文案未同步');
-assert(js.includes('版本 v1.8.17') && wxml.includes('v1.8.17'), '页面版本号未同步');
+assert.strictEqual(TXT[280], '当前版本 v1.8.18', '版本号文案未同步');
+assert(js.includes('版本 v1.8.18') && wxml.includes('v1.8.18'), '页面版本号未同步');
 assert(Array.isArray(store.DEFAULT.user.tags), 'store 缺画像标签字段');
 assert.strictEqual(store.DEFAULT.phoneShared, false, 'store 缺电话授权字段');
 assert(Array.isArray(TAGS) && TAGS.length >= 8, '画像标签清单过小');

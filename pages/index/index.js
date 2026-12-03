@@ -1445,6 +1445,22 @@ Page({
   /* ============ v1.8.16 小区中心真页面：定位 / 搜索 / 附近 / 注册切换 / 申请开通 ============ */
   openCommunityHub() { this.navTo('p-community-hub'); },
   onHubSearchInput(e) { this.filterCommunities(e.detail && e.detail.value); },
+  /* v1.8.18 当前定位刷新：重新读取本机小区/地区，重算封面、人数与在线，修正定位不准 */
+  refreshHubLocation() {
+    const st = STORE.load();
+    this.store = st;
+    const cid = st.communityId || 'c001';
+    const c = COMMUNITY_MAP[cid] || COMMUNITY_MAP.c001;
+    const p = st.regProvince || DEF_PROVINCE, city = st.regCity || DEF_CITY;
+    this.applyRegionState(p, city);
+    this.setData({ communityId: cid, communityLabel: c.label,
+      locText: c.label + ' · ' + (c.area || c.dist || '') });
+    this.buildCommunityImageMap();
+    this.buildCommunityCountMap();
+    this.persist();
+    this.toast('定位已刷新 ✓ ' + c.label);
+    this.logAction('刷新小区定位', c.label);
+  },
   hubRegister(e) {
     const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
     const c = COMMUNITY_MAP[id];
@@ -2320,7 +2336,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.17\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.18\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 

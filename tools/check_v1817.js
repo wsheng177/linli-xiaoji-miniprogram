@@ -52,9 +52,9 @@ assert(!wxss.includes('.np-rc-hd{'), '旧充值页头部样式已清理');
 console.log('\n[4] 扫码充值逻辑与版本');
 assert(js.includes('scanForRecharge() {'), '扫码入口方法存在');
 assert(js.includes('navTo(\'p-host-recharge\''), '扫码后跳转充值页');
-assert(js.includes("版本 v1.8.17\\n\\n以社区为单位的闲置回收与邻里交易平台。"), '关于弹层版本 v1.8.17');
-assert(txt.includes('"当前版本 v1.8.17"'), '文案表版本 v1.8.17');
-assert(wxml.includes('<text class="np-row-r">v1.8.17</text>'), '设置页版本 v1.8.17');
+assert(js.includes("版本 v1.8.18\\n\\n以社区为单位的闲置回收与邻里交易平台。"), '关于弹层版本 v1.8.18');
+assert(txt.includes('"当前版本 v1.8.18"'), '文案表版本 v1.8.18');
+assert(wxml.includes('<text class="np-row-r">v1.8.18</text>'), '设置页版本 v1.8.18');
 
 console.log('\n[5] 结构与页面数');
 const pages = wxml.match(/cur==='p-[\w-]+'/g) || [];
