@@ -14,8 +14,8 @@ const TXT = require(path.join(BASE, 'utils/txt.js'));
 console.log('=== v1.8.5 本地账号闭环校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.5', '版本号文案未同步');
-assert(js.includes('版本 v1.8.5') && wxml.includes('v1.8.5'), '页面版本号未同步');
+assert.strictEqual(TXT[280], '当前版本 v1.8.6', '版本号文案未同步');
+assert(js.includes('版本 v1.8.6') && wxml.includes('v1.8.6'), '页面版本号未同步');
 assert.strictEqual(store.DEFAULT.loggedIn, true, 'store 缺登录态字段');
 assert(js.includes('finishLogin(') && js.includes('finishRegister('), '缺登录/注册落地方法');
 assert(js.includes('logoutUser(') && js.includes('reallyCancelAccount('), '缺退出/注销方法');
@@ -164,4 +164,21 @@ const ok2 = ctx.requireLogin(() => { ran = true; });
 assert.strictEqual(ok2, true && ran, '登录后受保护动作未执行');
 console.log('OK 游客态：受保护动作拦截 + 引导登录');
 
-console.log('\nALL PASS — v1.8.5 本地账号闭环校验通过');
+console.log('\n=== v1.8.6 小区回显修复校验 ===');
+assert(wxml.includes('{{regCommunityPicked && communityLabel ? communityLabel : txt[402]}}'), '注册页小区仍写死未选择');
+assert(js.includes('v1.8.6：从小区选择页返回时'), 'onShow 未同步已选小区');
+ctx.data.regCommunityPicked = false;
+ctx.data.communityLabel = '紫荆苑社区';
+ctx.pickCommunity('c002');
+assert.strictEqual(ctx.data.communityLabel, '融侨锦江社区', '选小区未更新显示');
+assert.strictEqual(ctx.data.regCommunityPicked, true, '选小区未标记已选');
+ctx.data.regCommunityPicked = false;
+ctx.store.regCommunityPicked = true;
+ctx.store.communityLabel = '江畔名邸社区';
+ctx.onShow();
+assert.strictEqual(ctx.data.communityLabel, '江畔名邸社区', '返回注册页未回显已选小区');
+console.log('OK 小区回显：选中即更新 + 跨页返回从 store 回显');
+
+console.log('\nALL PASS — v1.8.6 校验通过（含 v1.8.5 账号闭环回归）');
+if (ctx._codeTimer) { clearInterval(ctx._codeTimer); }
+process.exit(0);

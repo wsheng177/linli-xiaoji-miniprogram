@@ -1324,6 +1324,14 @@ Page({
     this.refreshWalletBills();
     this.refreshHomePicks();
     this.setData({ myOrders: (this.store.orders || []).slice() });
+    /* v1.8.6：从小区选择页返回时，把已选小区同步回当前实例，修复注册页「未选择」不回显 */
+    if (this.store.regCommunityPicked) {
+      this.setData({
+        communityId: this.store.communityId || this.data.communityId,
+        communityLabel: this.store.communityLabel || this.data.communityLabel,
+        regCommunityPicked: true
+      });
+    }
   },
   onUnload() {
     this.stopBanner();
@@ -1593,7 +1601,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.5\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.6\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
