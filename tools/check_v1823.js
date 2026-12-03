@@ -24,7 +24,7 @@ console.log('\n[1] 演示小区从可见列表移除，MAP 保留兼容');
 assert(C.LIST.every(c => !c.demo), '可见 LIST 无演示小区');
 assert(C.DEMO_LIST.length === 5 && C.DEMO_LIST.every(c => c.demo), '5 个演示小区仍在 DEMO_LIST 兼容');
 assert(['c001', 'c002', 'c003', 'c004', 'c005'].every(k => !!C.MAP[k]), '演示小区 MAP 兼容索引可用');
-assert(C.LIST.length === 92, '可见小区 92 个（包头76+呼市16）');
+assert(C.LIST.length === 94, '可见小区 94 个（包头78+呼市16）');
 
 console.log('\n[2] 呼和浩特小区数据');
 assert(C.HH_LIST.length === 16, '呼市真实小区 16 个');
@@ -53,10 +53,11 @@ assert(wxml.includes('距你 {{hubNearOpen.dist}}'), '有开通小区时显示�
 assert(wxss.includes('.np-hub-noopen-apply{'), '申请入口样式存在');
 assert(wxml.includes('{{locCoordText}} · {{locReal ?'), 'GPS 坐标与实时/参考标注保留');
 
-console.log('\n[5] 版本同步');
-assert(pkg.version === '1.8.23', 'package.json 版本 v1.8.23');
-assert(txt.includes('当前版本 v1.8.23'), '文案表版本 v1.8.23');
-assert(wxml.includes('v1.8.23') || js.includes('版本 v1.8.23'), '页面版本 v1.8.23');
+console.log('\n[5] 版本同步（v1.8.23+ 且各处一致）');
+const vm = pkg.version.match(/^1\.8\.(\d+)$/);
+assert(vm && Number(vm[1]) >= 23, 'package.json 版本 v1.8.23+');
+assert(txt.includes('当前版本 v' + pkg.version), '文案表版本与 package 一致');
+assert(wxml.includes('v' + pkg.version) || js.includes('版本 v' + pkg.version), '页面版本与 package 一致');
 
 console.log('\nALL PASS — v1.8.23 演示小区清理 / 呼市小区导入 / 3km 定位校验通过（' + pass + ' 项）');
 process.exit(0);

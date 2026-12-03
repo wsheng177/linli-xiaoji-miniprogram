@@ -95,7 +95,10 @@ const REAL_LIST = [
   { id: 'bt073', label: '恒大名都', area: '昆都仑区 · 校园路', kind: '住宅', year: '2020 建造', initial: '名', open: true },
   { id: 'bt074', label: '恒大天玺', area: '昆都仑区 · 黄河大街', kind: '住宅', year: '2018 建造', initial: '玺', open: true },
   { id: 'bt075', label: '九合·米兰春天', area: '昆都仑区 · 团结大街', kind: '住宅', year: '2018 建造', initial: '米', open: true },
-  { id: 'bt076', label: '钢院学府', area: '昆都仑区 · 学府道', kind: '商住', year: '2022 建造', initial: '钢', open: true }
+  { id: 'bt076', label: '钢院学府', area: '昆都仑区 · 学府道', kind: '商住', year: '2022 建造', initial: '钢', open: true },
+  /* —— v1.8.24 补充：东河区富力院士廷（分期项目，建造年份不同，按公开资料分期收录） —— */
+  { id: 'bt077', label: '富力院士廷一期', area: '东河区 · 西脑包青山路', kind: '高层 20 层', year: '2019 建造', initial: '院', open: true },
+  { id: 'bt078', label: '富力院士廷二期', area: '东河区 · 西脑包青山路', kind: '高层 18-20 层', year: '2021 竣工', initial: '院', open: true }
 ];
 
 /* —— v1.8.23 呼和浩特市：2015 年后新建 / 交付住宅小区（公开楼盘资料整理） ——

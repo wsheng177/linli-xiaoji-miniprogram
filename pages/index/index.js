@@ -1682,27 +1682,17 @@ Page({
     });
     return best;
   },
-  /* 用用户真实经纬度重算每个小区距离，并按距离由近到远排序附近小区列表 */
+  /* v1.8.24 用用户真实经纬度重算距离：附近列表与搜索统一走 filterCommunities 一个入口，
+     不再缓存跨城全量列表，避免「附近只显示一段距离 / 搜索却能找到」的不一致。 */
   recalcDistances(lat, lng) {
-    const me = { lat: lat, lng: lng };
-    const list = COMMUNITY_LIST.map(c => {
-      const km = GEO.distanceKm(me, GEO.coordOf(c));
-      return Object.assign({}, c, { distKm: km, dist: GEO.fmtDist(km) });
-    });
-    this._distList = list;
-    this.setData({ communityList: list, communityTotal: list.length });
-    if (this.data.communityKw) this.filterCommunities(this.data.communityKw);
-    else this.sortCommunityByDist();
+    this._myLoc = { lat: lat, lng: lng };
+    this.filterCommunities(this.data.communityKw || '');
   },
-  /* 按真实距离升序排列附近小区；无定位数据时保持原顺序 */
+  /* v1.8.24 按真实距离升序排列附近小区；统一从全量重建，保证 10 公里外的小区也列出（同城内） */
   sortCommunityByDist() {
     const me = this._myLoc;
     if (!me) return;
-    const list = (this.data.communityList || []).slice().map(c => {
-      const km = GEO.distanceKm(me, GEO.coordOf(c));
-      return Object.assign({}, c, { distKm: km, dist: GEO.fmtDist(km) });
-    }).sort((a, b) => (a.distKm == null ? 1e9 : a.distKm) - (b.distKm == null ? 1e9 : b.distKm));
-    this.setData({ communityList: list });
+    this.filterCommunities(this.data.communityKw || '');
   },
   hubRegister(e) {
     const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
@@ -2641,7 +2631,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.23\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.24\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -2840,23 +2830,25 @@ Page({
     this.refreshCommunityCount(id);
     this.toast('已选择：' + c.label);
   },
-  /* v1.8.7 / v1.8.11 小区搜索：先按省/市过滤，再按名称 / 区域 / 类型 / 交付年份真过滤 */
+  /* v1.8.24 附近列表 + 搜索统一入口：先按省/市过滤同城全部小区（不设距离上限，
+     10 公里外的小区同样列出），再按名称/区域/类型/年份真过滤，最后按真实距离升序。
+     定位与搜索共用此入口，杜绝「附近只显示一段、搜索却能找到」的不一致。 */
   filterCommunities(v) {
     const kw = String(v == null ? this.data.communityKw : v).trim().toLowerCase();
     const p = this.data.regProvince || DEF_PROVINCE;
     const city = this.data.regCity || DEF_CITY;
-    const src = this._distList || COMMUNITY_LIST;
     const me = this._myLoc;
-    const list = src.filter(c => {
+    const list = COMMUNITY_LIST.filter(c => {
       if ((c.province || DEF_PROVINCE) !== p || (c.city || DEF_CITY) !== city) return false;
       if (!kw) return true;
       return (c.label + ' ' + c.area + ' ' + c.kind + ' ' + c.year + ' ' + c.province + ' ' + c.city)
         .toLowerCase().indexOf(kw) >= 0;
     }).map(c => {
-      if (!me || c.distKm != null) return c;
+      if (!me) return c; /* 未定位：保留小区基准 dist，不冒充真实距离 */
       const km = GEO.distanceKm(me, GEO.coordOf(c));
       return Object.assign({}, c, { distKm: km, dist: GEO.fmtDist(km) });
     });
+    if (me) list.sort((a, b) => (a.distKm == null ? 1e9 : a.distKm) - (b.distKm == null ? 1e9 : b.distKm));
     this.setData({ communityKw: kw, communityList: list, communityTotal: list.length });
   },
   /* ============ v1.8.12 楼栋号 + 固定用户名 ============ */

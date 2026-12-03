@@ -14,10 +14,10 @@ const txt = fs.readFileSync(path.join(BASE, 'utils/txt.js'), 'utf8');
 const wxml = fs.readFileSync(path.join(BASE, 'pages/index/index.wxml'), 'utf8');
 
 console.log('\n[1] 数据规模与去重');
-assert(cm.REAL_LIST.length === 76, '包头真实小区 76 个（原 40 + 新增 36）');
-/* v1.8.23：新增呼和浩特 16 个，演示小区从 LIST 移除，总数 92 */
+assert(cm.REAL_LIST.length === 78, '包头真实小区 78 个（含 v1.8.24 富力院士廷一期/二期）');
+/* v1.8.23：新增呼和浩特 16 个；v1.8.24：包头补 2 个分期小区，总数 94 */
 assert(cm.HH_LIST.length === 16, '呼和浩特真实小区 16 个');
-assert(cm.LIST.length === 92, '可见小区 92 个（包头 76 + 呼市 16，无演示）');
+assert(cm.LIST.length === 94, '可见小区 94 个（包头 78 + 呼市 16，无演示）');
 assert(cm.LIST.every(c => !c.demo), '用户可见列表不含演示小区');
 assert(new Set(cm.LIST.map(c => c.id)).size === cm.LIST.length, 'ID 无重复');
 assert(new Set(cm.REAL_LIST.map(c => c.label)).size === cm.REAL_LIST.length, '名称无重复');

@@ -43,7 +43,7 @@ assert(js.includes('locReal') && js.includes('locCoordText'), '定位来源与�
 assert(js.includes('recalcDistances(lat, lng)') && js.includes('sortCommunityByDist()'), '定位后按真实距离重排');
 assert(appJson.permission && appJson.permission['scope.userLocation'], 'app.json 声明位置权限');
 assert((appJson.requiredPrivateInfos || []).includes('getLocation'), 'app.json 声明 getLocation 隐私接口');
-assert(cm.LIST.length === 92 && cm.LIST.every(c => typeof c.lat === 'number' && typeof c.lng === 'number'), '92 个小区均有经纬度');
+assert(cm.LIST.length === 94 && cm.LIST.every(c => typeof c.lat === 'number' && typeof c.lng === 'number'), '94 个小区均有经纬度');
 assert(cm.LIST.every(c => /^\d+\.\d{1,2}km$/.test(c.dist)), '每个小区距离格式有效');
 
 console.log('\n[3] 云服务地基');
