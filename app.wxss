@@ -1359,3 +1359,11 @@ image[catchtap="goBack"]{cursor:pointer}
 .ac-guest-title{font-size:15px;font-weight:700;color:#141414}
 .ac-guest-sub{font-size:11.5px;color:#9A9A9A;margin-top:5px;line-height:1.5}
 .np-row.np-danger .np-row-l{color:#E1251B!important}
+
+/* ===== v1.8.8 群聊功能闭环：表情面板 / 语音气泡 / 商品卡（可整段删除回退） ===== */
+.np-emoji-grid{display:flex;flex-wrap:wrap;gap:6px;padding:4px 2px}
+.np-emoji{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:24px;background:#F7F8FA;border-radius:10px}
+.np-emoji:active{background:#FFE9C8}
+.np-voice{min-width:74px;text-align:center;color:#E1251B;font-weight:600}
+.np-chat-img{padding:3px!important;background:#FAF7F2!important}
+.np-chat-img-el{width:110px;height:110px;border-radius:8px;display:block}

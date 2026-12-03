@@ -55,14 +55,17 @@ const DEFAULT = {
   /* v1.8.5 本地账号闭环：默认已登录演示账号；改 false 即可让首启进入游客态 */
   loggedIn: true,
   regDone: false,              // 是否已完成注册
-  regCommunityPicked: false    // 注册流程中是否真实选过小区（必填校验用）
+  regCommunityPicked: false,   // 注册流程中是否真实选过小区（必填校验用）
+  /* v1.8.8 群聊：本机聊天消息（文字/语音/图片）与免打扰开关 */
+  chatMsgs: [],
+  chatMute: false
 };
 
 /* 新增字段做类型兜底，避免旧版本写入的 null / 非数组导致页面报错 */
 const OBJ_KEYS = ['settings', 'formDraft', 'hostOrderDraft', 'hostPublishDraft',
   'hostApplyDraft', 'orderNotes', 'hostOrders', 'materials'];
 const ARR_KEYS = ['favorites', 'addresses', 'history', 'feedbacks', 'readNotices',
-  'orders', 'recycles', 'footprints', 'joinApplied', 'joinRequests', 'walletFlow', 'exRecords'];
+  'orders', 'recycles', 'footprints', 'joinApplied', 'joinRequests', 'walletFlow', 'exRecords', 'chatMsgs'];
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 

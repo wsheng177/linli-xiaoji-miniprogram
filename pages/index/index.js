@@ -190,6 +190,9 @@ Page({
     profile: { name: '陈叙', nickname: '陈叙', phone: '13800136621', avatar: '/images/app-avatar-sq.png', community: '紫荆苑社区闲置群', verified: true, gender: '男', signature: '闲置流转，邻里互助' },
     favorites: [], addresses: [], addrCount: 0, history: [], feedbacks: [], settings: {}, myRecycles: [],
     editField: '', editLabel: '', editValue: '', addrEdit: {}, isFav: false, myMsgs: [], readNotices: [],
+    /* v1.8.8 群聊闭环：表情面板 / 录音中状态 / 消息类型 */
+    emojiList: ['😀','😂','🥰','😍','🤔','😭','😅','🙌','👍','👏','🙏','💪','❤️','🔥','✨','🎉','🌸','🍀','☕','🎁','🐱','🐶','🌈','⭐','💯','🤝','👋','😎','🥳','😊'],
+    voiceRecording: false, voiceSec: 0,
 
     /* ---- v1.7.5：32 项真实功能的语义状态（wxml 条件绑定用） ---- */
     publishCat: '', publishCond: '', hpCat: '', hpCond: '', afterSaleReason: '',
@@ -235,6 +238,8 @@ Page({
     this._myMsgs = [];
     this.initSafeArea();
     this.loadStore();
+    /* v1.8.8 群聊：恢复本机持久化消息到发送缓存 */
+    this._myMsgs = (this.data.myMsgs || []).slice();
     /* v1.8.0 真实页面栈：恢复上一页通过 navTo 透传的临时状态 */
     let patch = null;
     try {
@@ -603,6 +608,8 @@ Page({
       case 'mallSearchInput': this.mallSearch(A0); return;
       case 'searchCommunity': case 'calcSalePrice': case 'syncPriceB': return;
       case 'sendMsg': this.sendMsg(); return;
+      case 'openVoiceSheet': this.voiceTap(); return;
+      case 'openEmojiSheet': this.openEmojiSheet(); return;
       case 'copyText':
         wx.setClipboardData({ data: String(A0 || '') });
         this.toast('已复制：' + A0); return;
@@ -1124,17 +1131,151 @@ Page({
     this.closeSheet();
     this.finishLogin('phone');
   },
+  /* ================= v1.8.8 群聊功能闭环 ================= */
+  chatTime() {
+    const p = n => String(n).padStart(2, '0');
+    const d = new Date();
+    return p(d.getHours()) + ':' + p(d.getMinutes());
+  },
+  pushChatMsg(msg) {
+    this._myMsgs = (this._myMsgs || []).concat([Object.assign({ t: 'me', time: this.chatTime() }, msg)]);
+    this.setData({ myMsgs: this._myMsgs });
+    if (this.store) { this.store.chatMsgs = this._myMsgs.slice(-100); this.persist(); }
+    this.scrollChatBottom();
+  },
+  scrollChatBottom() {
+    this.setData({ chatScroll: 'chatBottom' }, () => {
+      this.setData({ chatScroll: '' });
+    });
+  },
+  onChatInput(e) {
+    this.setVal('chatInput', (e && e.detail && e.detail.value) || '');
+  },
   sendMsg() {
     const v = (this.getVal('chatInput') || '').trim();
     if (!v) { this.toast('说点什么吧～'); return; }
     this.setVal('chatInput', '');
-    const p = n => String(n).padStart(2, '0');
-    const d = new Date();
-    const msg = { t: 'me', time: p(d.getHours()) + ':' + p(d.getMinutes()), text: v };
-    this._myMsgs = (this._myMsgs || []).concat([msg]);
-    this.setData({ myMsgs: this._myMsgs });
-    this.toast('已发送到群聊 ✓');
+    this.pushChatMsg({ type: 'text', text: v });
+    if (!this.data.chatMute) this.toast('已发送到群聊 ✓');
   },
+  /* 表情面板：点选后插入输入框，可连续选 */
+  openEmojiSheet() {
+    this.openSheet({ sheetType: 'emoji', sheetTitle: '选择表情',
+      sheetOkText: '完成', sheetCancelText: '关闭' });
+  },
+  pickEmoji(e) {
+    const em = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.e) || '';
+    if (!em) return;
+    this.setVal('chatInput', (this.getVal('chatInput') || '') + em);
+  },
+  /* 语音：点一下开始录音，再点一下结束并作为语音消息发送；无录音能力时降级为文字提示 */
+  voiceTap() {
+    if (this.data.voiceRecording) { this.stopVoice(); return; }
+    this.startVoice();
+  },
+  startVoice() {
+    if (!wx.getRecorderManager) { this.toast('当前环境不支持录音，请用文字或表情'); return; }
+    this.setData({ voiceRecording: true, voiceSec: 0 });
+    this._voiceStart = Date.now();
+    this._voiceTimer = setInterval(() => {
+      this.setData({ voiceSec: Math.floor((Date.now() - this._voiceStart) / 1000) });
+    }, 500);
+    try {
+      if (!this._rec) {
+        this._rec = wx.getRecorderManager();
+        this._rec.onStop(res => {
+          if (this._voiceAbort) { this._voiceAbort = false; return; }
+          const dur = Math.max(1, Math.round((res && res.duration ? res.duration : 0) / 1000) || this.data.voiceSec || 1);
+          const path = res && res.tempFilePath;
+          this.pushChatMsg(path ? { type: 'voice', dur, path } : { type: 'voice', dur });
+        });
+        this._rec.onError(() => {
+          this.abortVoice();
+          this.toast('录音失败，请检查麦克风权限');
+        });
+      }
+      this._rec.start({ duration: 60000, format: 'mp3' });
+      this.toast('录音中…再点一次发送');
+    } catch (e) {
+      this.abortVoice();
+      this.toast('当前环境不支持录音，请用文字或表情');
+    }
+  },
+  stopVoice() {
+    this.abortTimer();
+    const sec = Math.max(1, this.data.voiceSec || 1);
+    this.setData({ voiceRecording: false, voiceSec: 0 });
+    try {
+      if (this._rec) this._rec.stop();
+      else this.pushChatMsg({ type: 'voice', dur: sec });
+    } catch (e) {
+      this.pushChatMsg({ type: 'voice', dur: sec });
+    }
+  },
+  abortTimer() {
+    if (this._voiceTimer) { clearInterval(this._voiceTimer); this._voiceTimer = null; }
+  },
+  abortVoice() {
+    this._voiceAbort = true;
+    this.abortTimer();
+    this.setData({ voiceRecording: false, voiceSec: 0 });
+  },
+  playVoice(e) {
+    const i = Number((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.i) || 0);
+    const m = (this.data.myMsgs || [])[i];
+    if (!m || !m.path) { this.toast('演示语音 ' + (m ? m.dur : 0) + '″（本机录音未生成文件）'); return; }
+    try {
+      if (!this._audio) this._audio = wx.createInnerAudioContext();
+      this._audio.src = m.path;
+      this._audio.play();
+    } catch (e) { this.toast('当前环境不支持语音播放'); }
+  },
+  /* 表情/图片消息：表情为纯文本；图片走选图并回显 */
+  chooseChatImage() {
+    if (!wx.chooseMedia) { this.toast('当前环境不支持选图'); return; }
+    wx.chooseMedia({ count: 1, mediaType: ['image'], success: res => {
+      const path = res && res.tempFiles && res.tempFiles[0] && res.tempFiles[0].tempFilePath;
+      if (path) this.pushChatMsg({ type: 'image', path });
+    }, fail: () => {} });
+  },
+  previewChatImg(e) {
+    const i = Number((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.i) || 0);
+    const m = (this.data.myMsgs || [])[i];
+    if (m && m.path && wx.previewImage) wx.previewImage({ current: m.path, urls: [m.path] });
+  },
+  /* 群设置：免打扰开关 + 清空本机聊天记录 */
+  openGroupSetting() {
+    this.openMenuSheet('chatSetting', [
+      { t: this.data.chatMute ? '关闭消息免打扰' : '消息免打扰', v: this.data.chatMute ? '当前已开启，点此关闭' : '开启后本群消息不再提示', code: 'mute' },
+      { t: '发送图片', v: '从本机相册选择图片发到群里', code: 'image' },
+      { t: '清空聊天记录', v: '仅清除本机发送的消息', code: 'clear' }
+    ], '群聊设置', '关闭');
+  },
+  toggleChatMute() {
+    const v = !this.data.chatMute;
+    this.setData({ chatMute: v });
+    if (this.store) { this.store.chatMute = v; this.persist(); }
+    this.closeSheet();
+    this.toast(v ? '已开启消息免打扰' : '已关闭消息免打扰');
+  },
+  clearChatMsgs() {
+    this._myMsgs = [];
+    this.setData({ myMsgs: [] });
+    if (this.store) { this.store.chatMsgs = []; this.persist(); }
+    this.closeSheet();
+    this.toast('本机聊天记录已清空');
+  },
+  openGroupNotice() {
+    const txt = (this.store && this.store.hostNotice) || '本周六 10:00-12:00 群主统一上门回收，请提前在群里发布并标注意向价格，验货后按当日金价折算克数发放至钱包。';
+    this.openSheet({ sheetType: 'generic', sheetTitle: '群公告',
+      sheetText: '紫荆苑社区闲置群 · 群公告\n\n' + txt,
+      sheetOkText: '知道了', sheetCancelText: '关闭' });
+  },
+  openChatGood() {
+    /* 打开群内分享的闲置商品详情：复用商城第 0 件演示商品 */
+    this.exec("openDetail('0')");
+  },
+  /* ================= 通用能力：电话 / 复制 / 操作日志 ================= */
   /* ================= 通用能力：电话 / 复制 / 操作日志 ================= */
   callPhone(e) {
     const phone = (e && e.currentTarget && e.currentTarget.dataset.phone) || '400-800-1234';
@@ -1188,7 +1329,10 @@ Page({
       addrCount: (st.addresses || []).length,
       history: st.history || [],
       feedbacks: st.feedbacks || [],
-      settings: st.settings || {}, myMsgs: [], readNotices: st.readNotices || [],
+      settings: st.settings || {},
+      myMsgs: Array.isArray(st.chatMsgs) ? st.chatMsgs.slice() : [],
+      chatMute: st.chatMute === true,
+      readNotices: st.readNotices || [],
       /* v1.7.5 持久化字段回显（重进小程序不丢状态） */
       role: st.role || '', regAvatar: st.regAvatar || '',
       communityId: st.communityId || 'c001',
@@ -1601,7 +1745,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.7\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.8\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -1983,6 +2127,12 @@ Page({
       else if (code === 'members') this.openMembers();
       else if (code === 'rules') { this.closeSheet(); this.navTo('p-rules'); }
       else if (code === 'service') { this.closeSheet(); wx.makePhoneCall({ phoneNumber: '400-800-1234', fail: () => {} }); }
+      return;
+    }
+    if (kind === 'chatSetting') {
+      if (code === 'mute') this.toggleChatMute();
+      else if (code === 'image') { this.closeSheet(); this.chooseChatImage(); }
+      else if (code === 'clear') this.clearChatMsgs();
       return;
     }
     if (kind === 'order') {
