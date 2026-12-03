@@ -15,8 +15,8 @@ const REGIONS = require(path.join(BASE, 'utils/regions.js'));
 console.log('=== v1.8.11 注册选地区（省 / 市）校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.14', '版本号文案未同步');
-assert(js.includes('版本 v1.8.14') && wxml.includes('v1.8.14'), '页面版本号未同步');
+assert.strictEqual(TXT[280], '当前版本 v1.8.15', '版本号文案未同步');
+assert(js.includes('版本 v1.8.15') && wxml.includes('v1.8.15'), '页面版本号未同步');
 assert.strictEqual(REGIONS.DEFAULT_PROVINCE, '内蒙古自治区', '默认省份错误');
 assert.strictEqual(REGIONS.DEFAULT_CITY, '包头市', '默认城市错误');
 assert(REGIONS.PROVINCES.includes('内蒙古自治区') && REGIONS.PROVINCES.includes('广东省'), '省份表缺项');

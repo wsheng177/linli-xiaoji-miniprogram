@@ -73,12 +73,14 @@ const DEFAULT = {
   groupRules: { needApprove: true, muteAll: false },
   groupMembers: [],
   /* v1.8.14 小区封面图：{ 小区id: 本机图片路径 }，仅群主可改，改后全站同步 */
-  communityImages: {}
+  communityImages: {},
+  /* v1.8.15 注册人数：{ 小区id: 本机新增注册数 }，与 communities.js 的基准数相加展示 */
+  communityRegCounts: {}
 };
 
 /* 新增字段做类型兜底，避免旧版本写入的 null / 非数组导致页面报错 */
 const OBJ_KEYS = ['settings', 'formDraft', 'hostOrderDraft', 'hostPublishDraft',
-  'hostApplyDraft', 'orderNotes', 'hostOrders', 'materials', 'groupRules', 'communityImages'];
+  'hostApplyDraft', 'orderNotes', 'hostOrders', 'materials', 'groupRules', 'communityImages', 'communityRegCounts'];
 const ARR_KEYS = ['favorites', 'addresses', 'history', 'feedbacks', 'readNotices',
   'orders', 'recycles', 'footprints', 'joinApplied', 'joinRequests', 'walletFlow', 'exRecords', 'chatMsgs', 'sharedGoods', 'groupMembers', 'renameAppeals'];
 

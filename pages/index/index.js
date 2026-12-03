@@ -237,7 +237,8 @@ Page({
     /* v1.8.7 小区页：全量清单 + 搜索过滤结果 */
     communityAll: COMMUNITY_LIST, communityList: COMMUNITY_LIST, communityKw: '', communityTotal: COMMUNITY_LIST.length,
     /* v1.8.14 小区封面图：全部小区图片映射 + 当前小区封面，群主改图后全站同步 */
-    communityImageMap: {}, communityImage: '',
+    /* v1.8.15 小区注册人数：全小区人数映射 + 当前小区人数，注册完成后全站同步 */
+    communityImageMap: {}, communityImage: '', communityCountMap: {}, communityRegCount: 0,
     verifyType: '', communityApplyStatus: '',
     joinApplied: [], joinRequests: [],
     slotId: '', slotLabel: '', orderTab: 'ALL',
@@ -1404,6 +1405,7 @@ Page({
     COMMUNITY_LIST.forEach(c => { map[c.id] = custom[c.id] || c.img || COMMUNITY_COVER.garden; });
     const cid = (st && st.communityId) || this.data.communityId || 'c001';
     this.setData({ communityImageMap: map, communityImage: map[cid] || '' });
+    this.buildCommunityCountMap();
     return map;
   },
   refreshCommunityImage(cid) {
@@ -1413,6 +1415,26 @@ Page({
     const map = Object.assign({}, this.data.communityImageMap || {});
     map[id] = img;
     this.setData({ communityImageMap: map, communityImage: img });
+  },
+  /* v1.8.15 注册人数：小区演示基准人数 + 本机注册增量，注册 / 切换小区后同步 */
+  buildCommunityCountMap() {
+    const st = this.store || STORE.load();
+    const inc = (st && st.communityRegCounts) || {};
+    const map = {};
+    COMMUNITY_LIST.forEach(c => { map[c.id] = (Number(c.members) || 0) + (Number(inc[c.id]) || 0); });
+    const cid = (st && st.communityId) || this.data.communityId || 'c001';
+    this.setData({ communityCountMap: map, communityRegCount: map[cid] || 0 });
+    return map;
+  },
+  refreshCommunityCount(cid) {
+    const id = cid || (this.store && this.store.communityId) || this.data.communityId || 'c001';
+    const c = COMMUNITY_MAP[id] || {};
+    const inc = ((this.store && this.store.communityRegCounts) || {})[id] || 0;
+    const n = (Number(c.members) || 0) + (Number(inc) || 0);
+    const map = Object.assign({}, this.data.communityCountMap || {});
+    map[id] = n;
+    this.setData({ communityCountMap: map, communityRegCount: n });
+    return n;
   },
   openCommunityPhoto() {
     if (!this.data.isGroupOwner) { this.toast('仅群主可修改小区封面图'); return; }
@@ -2224,7 +2246,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.14\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.15\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -2415,6 +2437,7 @@ Page({
     this.setData({ profile: u }); this.persist();
     this.refreshGeneratedName();
     this.refreshCommunityImage(id);
+    this.refreshCommunityCount(id);
     this.toast('已选择：' + c.label);
   },
   /* v1.8.7 / v1.8.11 小区搜索：先按省/市过滤，再按名称 / 区域 / 类型 / 交付年份真过滤 */
@@ -3200,6 +3223,14 @@ Page({
     if (!/^1[3-9]\d{9}$/.test(phone)) { this.toast('请填写正确的 11 位手机号'); return; }
     if (!tags.length) { this.toast('请至少选择 1 个用户画像标签'); return; }
     const serial = this.ensureSerial();
+    /* v1.8.15：注册成功后，当前小区注册人数 +1 并同步列表 / 注册页 */
+    const cid = this.data.communityId || (this.store && this.store.communityId) || 'c001';
+    const inc = Object.assign({}, (this.store && this.store.communityRegCounts) || {});
+    inc[cid] = (Number(inc[cid]) || 0) + 1;
+    if (this.store) this.store.communityRegCounts = inc;
+    const cmMap = Object.assign({}, this.data.communityCountMap || {});
+    cmMap[cid] = (Number((COMMUNITY_MAP[cid] || {}).members) || 0) + inc[cid];
+    this.setData({ communityCountMap: cmMap, communityRegCount: cmMap[cid] });
     const nick = this.buildUserName(this.data.regCity || DEF_CITY, cm, building, serial);
     const u = Object.assign({}, this.data.profile || {}, {
       nickname: nick, name: nick, role: role,
@@ -3294,6 +3325,9 @@ Page({
       profile: { name: '', nickname: '', phone: '', avatar: '', community: '', verified: false },
       userTags: [], tagDraft: [], regPhone: '', phoneShared: false, contactBuyerPhone: ''
     });
+    /* v1.8.15：注销后注册人数回到演示基准，不再累计 */
+    this.store.communityRegCounts = {};
+    this.buildCommunityCountMap();
     this.goTabStr('home');
     this.toast('账号已注销，本机资料已清空');
   },

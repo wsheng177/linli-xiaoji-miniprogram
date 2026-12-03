@@ -85,6 +85,14 @@ function coverOf(c) {
   return n % 2 === 0 ? COVER.garden : COVER.highrise;
 }
 LIST.forEach(c => { c.img = coverOf(c); });
+/* v1.8.15 小区注册人数：演示基准数（本机展示）+ 本机新注册增量（store.communityRegCounts）。
+   演示小区沿用首页既有邻居数；真实小区按 id 稳定生成，保证每次打开数字一致。
+   这是本机演示数据，不代表真实平台注册量。 */
+const BASE_MEMBERS = { c001: 286, c002: 412, c003: 655, c004: 198, c005: 120 };
+LIST.forEach(c => {
+  const n = parseInt((c.id || '').replace(/\D/g, ''), 10) || 0;
+  c.members = BASE_MEMBERS[c.id] || (60 + (n * 37) % 520);
+});
 const MAP = {};
 LIST.forEach(c => { MAP[c.id] = c; });
 
