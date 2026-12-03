@@ -28,6 +28,15 @@ const WALLET_ICONS = {
 const WALLET_TABS = { '全部': 'ALL', '入账': 'RECYCLE', '兑换': 'EXCHANGE', '消费': 'CONSUME', '退款': 'REFUND' };
 const ADMIN_TABS = D.ADMIN_TABS || { home: 'p-admin', community: 'p-admin-community', host: 'p-admin-host', order: 'p-admin-order', mine: 'p-admin-user' };
 const CATS = ['全部', '服饰', '箱包', '鞋靴', '美妆', '母婴', '日用'];
+/* v1.8.2 商城页：商品图与商品索引绑定，详情页不再永远显示第一张图 */
+const MALL_IMGS = [
+  '/images/i_89d194797a93dd.jpg', '/images/i_c7dc8bc823c3e8.jpg',
+  '/images/i_8d430fbfc0b37f.jpg', '/images/i_58075065f28eeb.jpg',
+  '/images/i_e600b1631f8645.jpg', '/images/i_b167a2f330e519.jpg',
+  '/images/i_5e81cd6f06075a.jpg', '/images/i_a0706d07ed88b6.jpg'
+];
+const SORT_BY_N = { 185: '综合', 186: '销量', 187: '价格' };
+const ORDER_ST_LABEL = { PENDING_HOST: '待群主确认', TO_DELIVER: '待线下交付', DONE: '已完成', AFTER_SALE: '售后' };
 
 /* ================= v1.7.5：32 项真实功能所需的静态映射 ================= */
 /* act=43 跨 3 页 30 节点：按 cur + data-n 区间分流，避免字段互相污染 */
@@ -116,12 +125,17 @@ Page({
     cashTxt: '680.00', goldPrice: '768.00',
     mallShow: PRODUCTS.map(() => true),
     mallOrder: PRODUCTS.map((_, i) => i),
+    /* v1.8.2：可见位置 → 真实商品动作，排序后点卡片不再打开错商品 */
+    mallAct: PRODUCTS.map((_, i) => 17 + i), mallEmpty: false,
+    detailImg: MALL_IMGS[0] || '', detailIdx: 0, orderImg: MALL_IMGS[0] || '',
     cats: CATS, filterCat: '全部', mallKeyword: '', mallSort: '综合',
     sheetShow: false, sheetTitle: '', sheetType: 'generic', sheetText: '',
     sheetOkText: '确定', sheetCancelText: '取消',
     buyName: '', buyPrice: '', exGram: '0.10', exCash: '76.80',
     phone: '', code: '', codeBtn: '获取验证码', exRecords: [],
     newOrder: null, newFlow: null,
+    /* v1.8.2 商城下单：新订单持久化并在订单页可见 */
+    myOrders: [], _pendingToast: '',
     /* v1.8.1 钱包页真联动：筛选 / 流水 / 规则 / 笔数 */
     walletTab: 'ALL', walletBills: [], walletAllCount: 0,
     walletCountText: '全部 0 笔 ›',
@@ -159,6 +173,7 @@ Page({
     this.stack = [];
     this._lastTab = 'home';
     this._pIndex = 0;
+    this._curOrder = null;
     this._buy = null;
     this._exGram = 0.10;
     this._cancelId = '';
@@ -174,7 +189,7 @@ Page({
       if (app.globalData) app.globalData.navPatch = null;
     } catch (e) {}
     if (patch && typeof patch === 'object') {
-      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel'].forEach(k => {
+      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder'].forEach(k => {
         if (patch[k] !== undefined) this[k] = patch[k];
       });
       if (patch.data && typeof patch.data === 'object') this.setData(patch.data);
@@ -185,8 +200,16 @@ Page({
     this.setPage(view, false);
     if (this._orderTab) this.setData({ orderTab: this._orderTab });
     this.refreshWalletBills();
+    /* v1.8.2：新下单订单从本地存储恢复，重启后订单页仍可见 */
+    if (this.store) this.setData({ myOrders: (this.store.orders || []).slice() });
     /* 详情页在新实例里需重新渲染一次（原逻辑在同页 setPage 后立即 renderDetail） */
     if (view === 'p-detail' && this.store) this.renderDetail(this._pIndex || 0);
+    if (view === 'p-order-detail') this.renderOrderDetail(this._curOrder || (D.MALL_ORDERS || [])[0]);
+    if (this.data._pendingToast) {
+      const msg = this.data._pendingToast;
+      this.setData({ _pendingToast: '' });
+      setTimeout(() => this.toast(msg), 260);
+    }
   },
 
   /* 读取真机状态栏高度与胶囊位置，供顶部安全区适配 */
@@ -263,7 +286,7 @@ Page({
       const app = getApp();
       app.globalData = app.globalData || {};
       const p = {};
-      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel'].forEach(k => {
+      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder'].forEach(k => {
         if (this[k] !== undefined) p[k] = this[k];
       });
       Object.assign(p, patch || {}); /* 显式参数优先于自动透传的旧值 */
@@ -271,7 +294,8 @@ Page({
       ['addrEdit', 'editField', 'editLabel', 'editValue', 'walletTab'].forEach(k => {
         if (this.data && this.data[k] !== undefined) d[k] = this.data[k];
       });
-      if (Object.keys(d).length) p.data = d;
+      const merged = Object.assign({}, d, (patch && patch.data) || {});
+      if (Object.keys(merged).length) p.data = merged;
       app.globalData.navPatch = p;
     } catch (e) {}
     const fallback = () => {
@@ -279,6 +303,7 @@ Page({
       this.stack.push(id);
       this.setPage(id, false);
       if (patch && patch._pIndex !== undefined) this.renderDetail(patch._pIndex);
+      if (patch && patch.data) this.setData(patch.data);
     };
     try {
       wx.navigateTo({
@@ -371,9 +396,33 @@ Page({
       }
       case 'openDetail':
         this.navTo('p-detail', { _pIndex: Number(A0) || 0 }); return;
-      case 'openRecycleDetail': case 'openOrderDetail':
+      case 'openOrderDetail': {
+        /* v1.8.2：支持静态演示订单 + 本机新下单订单，详情不再永远显示同一张单 */
+        const oi = Number(A0) || 0;
+        const mine = (this.store && this.store.orders) || [];
+        const o = (D.MALL_ORDERS || [])[oi] || mine[oi - (D.MALL_ORDERS || []).length] || (D.MALL_ORDERS || [])[0] || {};
+        this._orderIdx = oi;
+        this._curOrderId = o.id || '';
+        this._curOrder = o;
+        this.navTo('p-order-detail', { _curOrder: o });
+        this.renderOrderDetail(o);
+        return;
+      }
+      case 'openMyOrder': {
+        /* v1.8.2：新订单卡片点击 → 打开对应详情 */
+        const i = Number(ds.i) || 0;
+        const o = ((this.store && this.store.orders) || [])[i];
+        if (!o) return;
+        this._orderIdx = (D.MALL_ORDERS || []).length + i;
+        this._curOrderId = o.id || '';
+        this._curOrder = o;
+        this.navTo('p-order-detail', { _curOrder: o });
+        this.renderOrderDetail(o);
+        return;
+      }
+      case 'openRecycleDetail':
       case 'openHostOrder': case 'openHostPublish': {
-        const map = { openRecycleDetail: 'p-recycle-detail', openOrderDetail: 'p-order-detail', openHostOrder: 'p-host-order', openHostPublish: 'p-host-publish' };
+        const map = { openRecycleDetail: 'p-recycle-detail', openHostOrder: 'p-host-order', openHostPublish: 'p-host-publish' };
         const id = map[fn];
         const oi = Number(A0) || 0;
         this._orderIdx = oi;
@@ -449,7 +498,7 @@ Page({
         this.openSheet({ sheetType: 'filter', sheetTitle: '筛选分类',
           sheetOkText: '查看结果', sheetCancelText: '取消' }); return;
       case 'mallCatPick': this.pickCat(A0); return;
-      case 'sortBy': this.sortMall(); return;
+      case 'sortBy': this.sortMall(n); return;
       case 'refreshMall': this.applyMall(); return;
 
       /* ---- 表单与提交 ---- */
@@ -486,7 +535,11 @@ Page({
       case 'hgdTab': this.hgdTab(A0); return;
       case 'switchCycle': this.switchCycle(A0); return;
       case 'hiFlow': this.hiFlow(A0); return;
-      case 'orTab': case 'mrTab': case 'ruTab': case 'ntTab':
+      case 'orTab':
+        this.setData({ orderTab: A0 || 'ALL' });
+        this.toast('已切换：' + (ORDER_ST_LABEL[A0] || '全部'));
+        return;
+      case 'mrTab': case 'ruTab': case 'ntTab':
       case 'acTab':
         this.toast('已切换：' + (A0 || '全部')); return;
 
@@ -673,13 +726,20 @@ Page({
   renderDetail(i) {
     const p = PRODUCTS[i] || PRODUCTS[0];
     if (!p) return;
-    this.setTextsOf('dPrice', ['¥', String(p.price)]);
-    this.setTextsOf('dName', [p.name]);
-    this.setTextsOf('dCond', [p.cond]);
-    this.setTextsOf('dCat', [p.cat]);
-    this.setTextsOf('dOwner', [p.owner + ' · 社区回收官']);
-    this.setTextsOf('dFrom', [p.from + ' · 上门验货']);
-    this.setData({ isFav: (this.store.favorites || []).indexOf(p.id) >= 0 });
+    /* v1.8.2：商品图、原价、头像首字、验货说明全部跟着商品走 */
+    this.setData({
+      detailImg: MALL_IMGS[i] || MALL_IMGS[0] || '', detailIdx: i,
+      'txt[359]': String(p.price),
+      'txt[360]': p.old ? '¥' + String(p.old) : '',
+      'txt[361]': p.name,
+      'txt[362]': (p.owner || '群').slice(0, 1),
+      'txt[363]': (p.owner || '群主') + ' · 社区回收官',
+      'txt[364]': (p.from || '社区群') + ' · 上门验货',
+      'txt[368]': p.cond || '',
+      'txt[370]': p.cat || '',
+      'txt[374]': p.badge ? '群主已验货 · ' + p.badge : '群主已验货，配件齐全',
+      isFav: (this.store.favorites || []).indexOf(p.id) >= 0
+    });
     /* 浏览足迹：同一商品只留最新一条，最多 20 条 */
     const d0 = new Date(), z = n => String(n).padStart(2, '0');
     const fp = { id: p.id, name: p.name, price: p.price, cond: p.cond, art: p.art, from: p.from,
@@ -689,6 +749,28 @@ Page({
     const artName = { bag: '包', shoes: '鞋', knit: '衣', perfume: '妆', bear: '熊', mug: '杯', blocks: '积木', makeup: '彩' };
     this.setData({ footprints: fps.map(x => Object.assign({}, x, { artName: artName[x.art] || '物' })) });
     this.toast(p.name + ' · ¥' + fmt(p.price));
+  },
+  /* v1.8.2 订单详情：按订单对象真实渲染，不再永远显示同一张单 */
+  renderOrderDetail(o) {
+    if (!o) return;
+    const price = '¥' + fmt(Number(o.price) || 0);
+    const imgIdx = Math.max(0, (Number(o.gid) || 1) - 1);
+    const st = o.st || 'PENDING_HOST';
+    this.setData({
+      orderImg: MALL_IMGS[imgIdx] || MALL_IMGS[0] || '',
+      'txt[901]': o.title || o.name || '',
+      'txt[902]': '订单号 ' + (o.id || ''),
+      'txt[903]': price,
+      'txt[906]': price,
+      'txt[908]': '- ' + price,
+      'txt[912]': price,
+      'txt[917]': o.pickup || '紫荆苑 3 号架空层 · 服务点',
+      'txt[919]': o.dt || '',
+      'txt[922]': o.hostIni || (o.host || '群').slice(0, 1),
+      'txt[923]': o.host || '社区回收官',
+      'txt[896]': st === 'DONE' ? '已完成' : st === 'TO_DELIVER' ? '待线下交付'
+        : st === 'AFTER_SALE' ? '售后中' : '待群主确认'
+    });
   },
   setExGram(g, syncInput) {
     g = r2(Math.max(0, Math.min(Number(g) || 0, this.data.grams)));
@@ -740,23 +822,40 @@ Page({
     }
     const newCash = r2(this.data.cash - p.price);
     const stamp = nowZh();
+    /* v1.8.2：下单必须生成真实订单并落库，否则订单页永远看不到新单 */
+    const order = {
+      id: 'DD-' + Date.now(), gid: p.id, title: p.name, price: Number(p.price),
+      st: 'PENDING_HOST', dt: stamp, payFrom: 'balance',
+      pickup: '紫荆苑 3 号架空层 · 服务点', host: p.owner || '社区回收官',
+      hostIni: (p.owner || '群').slice(0, 1), art: p.art
+    };
+    this.store.orders = [order].concat(this.store.orders || []);
     this.store.walletFlow = [{
       id: 'C-' + Date.now(), type: 'CONSUME', nm: p.name, dt: stamp,
-      cash: -Number(p.price), note: '商城下单 · 钱包余额支付'
+      cash: -Number(p.price), note: order.id + ' · 商城下单 · 钱包余额支付'
     }].concat(this.store.walletFlow || []);
+    this.persist();
     this.setData({
       newOrder: { name: p.name, price: fmt(p.price), time: stamp },
+      myOrders: this.store.orders,
       newFlow: { title: '商城下单 · −¥' + fmt(p.price), desc: stamp + ' · ' + p.name + ' · 钱包余额支付' }
     });
     this.applyAssets(this.data.grams, newCash);
     this.refreshWalletBills();
     this.closeSheet();
-    this.toast('预订成功 ✓\n已用钱包余额支付 ¥' + fmt(p.price));
-    this.navTo('p-orders');
+    this.navTo('p-orders', { data: { _pendingToast: '预订成功 ✓\n已用钱包余额支付 ¥' + fmt(p.price) } });
   },
   doCancelOrder(id) {
-    const o = (D.MALL_ORDERS || []).filter(x => x.id === id)[0] || (D.MALL_ORDERS || [])[0] || {};
+    /* v1.8.2：本机新下单的订单同样支持取消退款，并同步状态 */
+    const mine = (this.store && this.store.orders) || [];
+    const o = (D.MALL_ORDERS || []).concat(mine).filter(x => x.id === id)[0]
+      || mine[0] || (D.MALL_ORDERS || [])[0] || {};
     const amount = Number(o.price) || 158;
+    if (mine.length) {
+      this.store.orders = mine.map(x => x.id === o.id ? Object.assign({}, x, { st: 'CANCELLED' }) : x);
+      this.setData({ myOrders: this.store.orders });
+      this.persist();
+    }
     const newCash = r2(this.data.cash + amount);
     const stamp = nowZh();
     this.store.walletFlow = [{
@@ -772,18 +871,26 @@ Page({
 
   /* ================= 商城 ================= */
   pickCat(cat) {
-    this.setData({ filterCat: cat });
+    const idx = CATS.indexOf(cat);
+    const patch = { filterCat: cat };
+    if (idx >= 0) patch['onMap.p_mall_mallCatPick'] = 190 + idx;
+    this.setData(patch);
     this.applyMall();
     this.toast('已筛选：' + cat + ' · 共 ' + this.data.mallShow.filter(Boolean).length + ' 件');
   },
   mallSearch(kw) { this.setData({ mallKeyword: String(kw || '') }); this.applyMall(); },
-  sortMall() {
-    const cur = this.data.mallSort;
-    const next = cur === '综合' ? '销量' : cur === '销量' ? '价格从低到高'
-      : cur === '价格从低到高' ? '价格从高到低' : '综合';
-    this.setData({ mallSort: next });
+  sortMall(n) {
+    /* v1.8.2：点哪个排序按钮就用哪种排序，价格按钮在升序/降序间切换 */
+    let next = SORT_BY_N[Number(n)] || '综合';
+    if (next === '价格') {
+      const cur = this.data.mallSort;
+      next = (cur === '价格从低到高') ? '价格从高到低' : '价格从低到高';
+    }
+    const patch = { mallSort: next };
+    patch['txt[97]'] = next === '价格从低到高' ? '价格↑' : next === '价格从高到低' ? '价格↓' : '价格';
+    this.setData(patch);
     this.applyMall();
-    this.toast('已按「' + next + '」排序');
+    this.toast('已按「' + next + '」排序 · 共 ' + this.data.mallShow.filter(Boolean).length + ' 件');
   },
   applyMall() {
     const cat = this.data.filterCat, kw = (this.data.mallKeyword || '').trim();
@@ -797,10 +904,20 @@ Page({
     else if (s === '价格从高到低') list.sort((a, b) => b.price - a.price);
     const show = PRODUCTS.map(() => false);
     const order = PRODUCTS.map((_, i) => 99);
+    const act = PRODUCTS.map((_, i) => 17 + i);
     list.forEach((p, k) => { show[p._i] = true; order[p._i] = k; });
-    this.setData({ mallShow: show, mallOrder: order });
+    /* 可见位置 k 上的卡片，必须跳到它真实对应的商品动作 */
+    order.forEach((k, real) => { if (k < PRODUCTS.length) act[k] = 17 + real; });
+    this.setData({ mallShow: show, mallOrder: order, mallAct: act, mallEmpty: list.length === 0 });
   },
-  pickFilterCat(e) { this.setData({ filterCat: e.currentTarget.dataset.c }); this.applyMall(); },
+  pickFilterCat(e) {
+    const cat = e.currentTarget.dataset.c;
+    const idx = CATS.indexOf(cat);
+    const patch = { filterCat: cat };
+    if (idx >= 0) patch['onMap.p_mall_mallCatPick'] = 190 + idx;
+    this.setData(patch);
+    this.applyMall();
+  },
 
   /* ================= 弹层 / 提示 ================= */
   openSheet(o) {
@@ -1137,7 +1254,9 @@ Page({
     this.setData({ favorites: favs });
   },
   toggleFavorite(e) {
-    const i = Number(e.currentTarget.dataset.i) || 0;
+    /* v1.8.2：收藏按钮用当前详情页商品索引，避免永远收藏第 1 件 */
+    const di = e.currentTarget.dataset.i;
+    const i = (di === undefined || di === null || di === '') ? (this.data.detailIdx || 0) : (Number(di) || 0);
     const p = PRODUCTS[i]; if (!p) return;
     const favs = (this.store.favorites || []).slice();
     const k = favs.indexOf(p.id);
