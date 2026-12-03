@@ -51,11 +51,11 @@ const HOME_GROUPS = {
 };
 /* v1.8.10 群主管理：本群成员清单（真实操作对象，禁言/移出写入本机 store） */
 const GROUP_MEMBERS = [
-  { id: 'u1', name: '陈叙', role: '群主', tag: '已认证业主 · 紫荆苑 3 栋' },
-  { id: 'u2', name: '王女士', role: '成员', tag: '已认证业主 · 紫荆苑 3 栋' },
-  { id: 'u3', name: '李女士', role: '成员', tag: '已认证业主 · 紫荆苑 7 栋' },
-  { id: 'u4', name: '周叙白', role: '成员', tag: '已认证业主 · 紫荆苑 5 栋' },
-  { id: 'u5', name: '孙女士', role: '成员', tag: '已认证业主 · 紫荆苑 2 栋' }
+  { id: 'u1', name: '陈叙', role: '群主', community: '紫荆苑社区', building: '3栋', serial: 1, tag: '紫荆苑社区 · 3栋 · 第1位用户' },
+  { id: 'u2', name: '包头市·紫荆苑社区·3栋·第2位用户', role: '成员', community: '紫荆苑社区', building: '3栋', serial: 2, tag: '紫荆苑社区 · 3栋 · 第2位用户' },
+  { id: 'u3', name: '包头市·紫荆苑社区·7栋·第3位用户', role: '成员', community: '紫荆苑社区', building: '7栋', serial: 3, tag: '紫荆苑社区 · 7栋 · 第3位用户' },
+  { id: 'u4', name: '包头市·紫荆苑社区·5栋·第4位用户', role: '成员', community: '紫荆苑社区', building: '5栋', serial: 4, tag: '紫荆苑社区 · 5栋 · 第4位用户' },
+  { id: 'u5', name: '包头市·紫荆苑社区·2栋·第5位用户', role: '成员', community: '紫荆苑社区', building: '2栋', serial: 5, tag: '紫荆苑社区 · 2栋 · 第5位用户' }
 ];
 /* v1.8.3 规则页 5 类规则内容 */
 const RULES_DATA = {
@@ -106,6 +106,10 @@ const COMMUNITY_MAP = COMMUNITIES.MAP;
 const COMMUNITY_LIST = COMMUNITIES.LIST;
 const DEF_PROVINCE = REGIONS.DEFAULT_PROVINCE;
 const DEF_CITY = REGIONS.DEFAULT_CITY;
+/* v1.8.12 注册楼栋号：用户名固定格式的第三段 */
+const DEF_BUILDING = '3栋';
+const BUILDINGS = [];
+for (let i = 1; i <= 30; i++) BUILDINGS.push(i + '栋');
 const VERIFY_MAP = { house: '本人房产', rent: '本人租住', gate: '门禁住户', prop: '物业证明' };
 const SLOT_MAP = { 1264: TXT0[639], 1265: TXT0[640], 1266: TXT0[641], 1267: TXT0[642], 1268: TXT0[643] };
 const TRADE_MAP = { 1342: '自提', 1348: '上门', 1353: '邮寄' };
@@ -217,6 +221,11 @@ Page({
     provinceList: REGIONS.PROVINCES, cityList: REGIONS.citiesOf(DEF_PROVINCE),
     provinceIdx: Math.max(0, REGIONS.PROVINCES.indexOf(DEF_PROVINCE)),
     cityIdx: REGIONS.indexOfCity(DEF_PROVINCE, DEF_CITY),
+    /* v1.8.12 楼栋号 + 固定用户名 + 改名审核 */
+    regBuilding: DEF_BUILDING, buildingList: BUILDINGS,
+    buildingIdx: Math.max(0, BUILDINGS.indexOf(DEF_BUILDING)),
+    regSerial: 0, generatedName: '', renameAppeals: [], pendingRename: null,
+    renameReason: '', appealBuildingIdx: Math.max(0, BUILDINGS.indexOf(DEF_BUILDING)),
     /* v1.8.7 小区页：全量清单 + 搜索过滤结果 */
     communityAll: COMMUNITY_LIST, communityList: COMMUNITY_LIST, communityKw: '', communityTotal: COMMUNITY_LIST.length,
     verifyType: '', communityApplyStatus: '',
@@ -1088,6 +1097,7 @@ Page({
   noop() { },
   sheetOk() {
     const t = this.data.sheetType;
+    if (t === 'renameAppeal') return this.submitRenameAppeal(); // v1.8.12 改名申诉
     if (t === 'editor') return this.saveNotice();        // v1.7.5 公告 / 备注编辑
     if (t === 'menu') { this.closeSheet(); return; }      // v1.7.5 菜单弹层
     if (t === 'buy') return this.confirmBuy();
@@ -1174,7 +1184,13 @@ Page({
     return p(d.getHours()) + ':' + p(d.getMinutes());
   },
   pushChatMsg(msg) {
-    this._myMsgs = (this._myMsgs || []).concat([Object.assign({ t: 'me', time: this.chatTime() }, msg)]);
+    const u = this.data.profile || {};
+    this._myMsgs = (this._myMsgs || []).concat([Object.assign({
+      t: 'me', time: this.chatTime(),
+      senderName: u.nickname || u.name || '我',
+      community: this.data.communityLabel || u.community || '',
+      building: this.data.regBuilding || u.building || ''
+    }, msg)]);
     this.setData({ myMsgs: this._myMsgs });
     if (this.store) { this.store.chatMsgs = this._myMsgs.slice(-100); this.persist(); }
     this.scrollChatBottom();
@@ -1340,12 +1356,26 @@ Page({
   groupMemberList() {
     const list = Array.isArray(this.data.groupMembers) && this.data.groupMembers.length
       ? this.data.groupMembers : GROUP_MEMBERS;
-    return list.map(m => Object.assign({}, m));
+    const u = this.data.profile || {};
+    return list.map(m => {
+      const o = Object.assign({}, m);
+      if (o.id === 'u1') {
+        o.name = u.nickname || u.name || o.name;
+        o.community = this.data.communityLabel || o.community;
+        o.building = this.data.regBuilding || o.building;
+        o.serial = Number(this.data.regSerial) || o.serial;
+      }
+      o.tag = (o.community || '') + ' · ' + (o.building || '') +
+        (o.serial ? ' · 第' + Number(o.serial) + '位用户' : '');
+      return o;
+    });
   },
   openGroupAdmin() {
     if (!this.data.isGroupOwner) { this.toast('仅群主可管理群聊'); return; }
     const r = this.data.groupRules || {};
+    const pending = (this.data.renameAppeals || []).filter(x => x && x.status === 'PENDING').length;
     this.openMenuSheet('groupAdmin', [
+      { t: '改名审核', v: pending ? '有 ' + pending + ' 条待审核改名申请' : '暂无待审核改名申请', code: 'rename' },
       { t: '编辑群公告', v: '保存后群聊顶部公告同步更新', code: 'notice' },
       { t: '成员管理', v: '禁言 / 移出本小区成员', code: 'members' },
       { t: '入群审核', v: r.needApprove ? '当前：新成员需群主审核（点此关闭）' : '当前：认证业主可直接入群（点此开启）', code: 'approve' },
@@ -1398,6 +1428,100 @@ Page({
     this.toast(key === 'approve'
       ? (r.needApprove ? '已开启：新成员需群主审核' : '已关闭：认证业主可直接入群')
       : (r.muteAll ? '已开启全员禁言，仅群主可发言' : '已关闭全员禁言'));
+  },
+  /* ============ v1.8.12 改名申诉：个人只提交，群主审核通过后才显示新名 ============ */
+  openRenameRule() {
+    const p = this.data.pendingRename;
+    this.openMenuSheet('renameRule', [
+      { t: '提交改名申诉', v: p ? '已有待审核申请，暂不能重复提交' : '选择楼栋并说明原因，群主审核通过后才会显示新名', code: 'apply' },
+      { t: '查看用户名规则', v: '城市·小区·楼栋·第N位用户，注册后个人不可修改', code: 'rule' }
+    ], '用户名规则', '关闭');
+  },
+  showRenameRule() {
+    this.openSheet({ sheetType: 'generic', sheetTitle: '用户名规则',
+      sheetText: '用户名按「城市·小区·楼栋·第N位用户」自动生成，注册后个人不能修改，也不能使用微信昵称或其他自定义格式。\n\n确需改名（例如楼栋填错），请提交改名申诉并写明原因，由群主审核；审核通过后才会显示新名称，审核前仍显示原名称。',
+      sheetOkText: '知道了', sheetCancelText: '关闭' });
+  },
+  openRenameAppeal() {
+    if (this.data.pendingRename) { this.toast('已有待审核改名申请，请等待群主处理'); return; }
+    this.setData({ renameReason: '',
+      appealBuildingIdx: Math.max(0, BUILDINGS.indexOf(this.data.regBuilding || DEF_BUILDING)) });
+    this.openSheet({ sheetType: 'renameAppeal', sheetTitle: '提交改名申诉',
+      sheetText: '当前用户名：' + ((this.data.profile || {}).nickname || '—'),
+      sheetOkText: '提交申诉', sheetCancelText: '取消' });
+  },
+  onAppealBuildingPick(e) {
+    const idx = Number(e && e.detail && e.detail.value) || 0;
+    this.setData({ appealBuildingIdx: idx });
+  },
+  onRenameReasonInput(e) { this.setData({ renameReason: e.detail.value || '' }); },
+  submitRenameAppeal() {
+    const reason = (this.data.renameReason || '').trim();
+    if (!reason) { this.toast('请填写改名原因'); return; }
+    if (this.data.pendingRename) { this.toast('已有待审核改名申请，请等待群主处理'); return; }
+    const b = BUILDINGS[this.data.appealBuildingIdx] || this.data.regBuilding || DEF_BUILDING;
+    const serial = this.ensureSerial();
+    const u = this.data.profile || {};
+    const city = u.city || this.data.regCity || DEF_CITY;
+    const cm = this.data.communityLabel || u.community || '';
+    const to = this.buildUserName(city, cm, b, serial);
+    const a = { id: 'rn' + Date.now(), from: u.nickname || u.name || '', to: to,
+      building: b, serial: serial, reason: reason, status: 'PENDING', dt: nowZh() };
+    const list = [a].concat((this.data.renameAppeals || []).filter(x => x && x.status === 'PENDING')).slice(0, 20);
+    if (this.store) { this.store.renameAppeals = list; this.persist(); }
+    this.setData({ renameAppeals: list, pendingRename: a, renameReason: '' });
+    this.closeSheet();
+    this.logAction('提交改名申诉', a.from + ' → ' + a.to);
+    this.toast('改名申诉已提交，等待群主审核');
+  },
+  openRenameReview() {
+    if (!this.data.isGroupOwner) { this.toast('仅群主可审核改名申请'); return; }
+    const pending = (this.data.renameAppeals || []).filter(x => x && x.status === 'PENDING');
+    if (!pending.length) {
+      this.openSheet({ sheetType: 'generic', sheetTitle: '改名审核',
+        sheetText: '当前没有待审核的改名申请。', sheetOkText: '知道了', sheetCancelText: '关闭' });
+      return;
+    }
+    this.openMenuSheet('renameReview', pending.map((a, i) => ({
+      t: a.to, v: (a.from || '') + ' · ' + (a.building || '') + ' · ' + (a.reason || '') + ' · ' + (a.dt || ''), code: 'a' + i
+    })), '改名审核 · ' + pending.length + ' 条', '关闭');
+  },
+  openRenameDecision() {
+    const i = Number(this._appealIdx);
+    const a = (this.data.renameAppeals || []).filter(x => x && x.status === 'PENDING')[i];
+    if (!a) { this.toast('申请已处理'); return; }
+    this.openMenuSheet('renameDecision', [
+      { t: '通过改名', v: '显示名更新为 ' + a.to, code: 'approve' },
+      { t: '驳回申请', v: '保留原显示名 ' + (a.from || '—'), code: 'reject' }
+    ], '改名审核 · ' + (a.from || ''), '取消');
+  },
+  reviewRename(ok) {
+    if (!this.data.isGroupOwner) { this.toast('仅群主可审核改名申请'); return; }
+    const i = Number(this._appealIdx);
+    if (!Number.isFinite(i)) return;
+    const list = (this.data.renameAppeals || []).slice();
+    const pendingIdx = list.map((x, k) => x && x.status === 'PENDING' ? k : -1).filter(k => k >= 0)[i];
+    const a = pendingIdx === undefined ? null : list[pendingIdx];
+    if (!a) { this.toast('申请已处理'); return; }
+    a.status = ok ? 'APPROVED' : 'REJECTED'; a.reviewedAt = nowZh();
+    let patch = {};
+    if (ok) {
+      const u = Object.assign({}, this.data.profile || {}, {
+        nickname: a.to, name: a.to, building: a.building,
+        serial: Number(a.serial) || Number(this.data.regSerial) || 1
+      });
+      if (this.store) {
+        this.store.user = u; this.store.regBuilding = a.building; this.store.regSerial = u.serial;
+      }
+      patch = { profile: u, regBuilding: a.building, regSerial: u.serial, generatedName: a.to };
+      this.logAction('通过改名申诉', a.from + ' → ' + a.to);
+    } else this.logAction('驳回改名申诉', a.from + ' → ' + a.to);
+    const nextPending = list.filter(x => x && x.status === 'PENDING')[0] || null;
+    if (this.store) { this.store.renameAppeals = list; this.persist(); }
+    this.setData(Object.assign({ renameAppeals: list, pendingRename: nextPending }, patch));
+    this._appealIdx = null;
+    this.closeSheet();
+    this.toast(ok ? ('已通过 ✓ 显示名更新为 ' + a.to) : '已驳回改名申请');
   },
   openGroupMsgAdmin() {
     this.openMenuSheet('groupMsgs', [
@@ -1509,7 +1633,12 @@ Page({
     if (st.loggedIn === undefined) st.loggedIn = true;
     this.setData({ loggedIn: st.loggedIn !== false, regDone: st.regDone === true,
       regCommunityPicked: st.regCommunityPicked === true,
-      regProvince: st.regProvince || DEF_PROVINCE, regCity: st.regCity || DEF_CITY });
+      regProvince: st.regProvince || DEF_PROVINCE, regCity: st.regCity || DEF_CITY,
+      regBuilding: st.regBuilding || DEF_BUILDING,
+      regSerial: Number(st.regSerial) || 0,
+      buildingIdx: Math.max(0, BUILDINGS.indexOf(st.regBuilding || DEF_BUILDING)),
+      renameAppeals: Array.isArray(st.renameAppeals) ? st.renameAppeals : [],
+      pendingRename: (Array.isArray(st.renameAppeals) ? st.renameAppeals : []).filter(a => a && a.status === 'PENDING')[0] || null });
     const u = st.user;
     const artName = { bag: '包', shoes: '鞋', knit: '衣', perfume: '妆', bear: '熊', mug: '杯', blocks: '积木', makeup: '彩' };
     const favs = (st.favorites || []).map(id => {
@@ -1572,6 +1701,7 @@ Page({
     });
     /* v1.8.11：按本机地区重算小区列表，重启后省/市选择与过滤结果一致 */
     this.applyRegionState(st.regProvince || DEF_PROVINCE, st.regCity || DEF_CITY);
+    this.refreshGeneratedName();
     this.applyAssets(st.grams, st.cash);
     this.refreshWalletBills();
     this.refreshCacheSize();
@@ -1635,6 +1765,8 @@ Page({
     /* v1.8.11：省/市选择同步落盘，避免重启后回到默认包头 */
     this.store.regProvince = this.data.regProvince || DEF_PROVINCE;
     this.store.regCity = this.data.regCity || DEF_CITY;
+    this.store.regBuilding = this.data.regBuilding || DEF_BUILDING;
+    this.store.regSerial = Number(this.data.regSerial) || 0;
     STORE.save(this.store);
   },
 
@@ -1695,7 +1827,14 @@ Page({
       /* 用户在小区页改了地区但未选小区：注册页必须回到「未选择」，不能显示旧小区 */
       this.setData({ regCommunityPicked: false });
     }
+    const rb = this.store.regBuilding || this.data.regBuilding || DEF_BUILDING;
+    const rs = Number(this.store.regSerial) || Number(this.data.regSerial) || 0;
+    if (rb !== this.data.regBuilding || rs !== Number(this.data.regSerial)) {
+      this.setData({ regBuilding: rb, regSerial: rs,
+        buildingIdx: Math.max(0, BUILDINGS.indexOf(rb)) });
+    }
     this.filterCommunities(this.data.communityKw || '');
+    this.refreshGeneratedName();
   },
   onUnload() {
     this.stopBanner();
@@ -1769,6 +1908,10 @@ Page({
   /* ================= 个人资料 ================= */
   editProfile(e) {
     const f = e.currentTarget.dataset.f, label = e.currentTarget.dataset.label;
+    if (['nickname', 'name', 'community', 'building', 'regBuilding'].indexOf(f) >= 0) {
+      this.toast('用户名/小区/楼栋由注册信息生成，需向群主申诉改名');
+      return;
+    }
     this._editField = f;
     this.setData({ editField: f, editLabel: label, editValue: String(this.data.profile[f] || '') });
     this.navTo('p-edit-profile');
@@ -1778,8 +1921,11 @@ Page({
   saveProfile() {
     const f = this._editField, v = (this.data.editValue || '').trim();
     if (!f) { this.goBack(); return; }
+    if (['nickname', 'name', 'community', 'building', 'regBuilding'].indexOf(f) >= 0) {
+      this.toast('用户名由注册信息生成，个人不可修改；请向群主申诉改名');
+      return;
+    }
     if (f === 'phone' && !/^1[3-9]\d{9}$/.test(v)) { this.toast('请输入正确的 11 位手机号'); return; }
-    if (f === 'nickname' && !v) { this.toast('昵称不能为空'); return; }
     const u = Object.assign({}, this.data.profile);
     u[f] = v;
     this.store.user = u;
@@ -1970,7 +2116,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.11\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.12\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -2121,6 +2267,7 @@ Page({
     this.setData({ regCommunityPicked: keep });
     this.store.regProvince = p; this.store.regCity = c; this.store.regCommunityPicked = keep;
     this.persist();
+    this.refreshGeneratedName();
     this.toast('地区已更新 ✓ ' + p + ' · ' + c);
   },
   onCityPick(e) {
@@ -2135,6 +2282,7 @@ Page({
     this.setData({ regCommunityPicked: keep });
     this.store.regProvince = p; this.store.regCity = c; this.store.regCommunityPicked = keep;
     this.persist();
+    this.refreshGeneratedName();
     this.toast('地区已更新 ✓ ' + p + ' · ' + c);
   },
   pickCommunity(e) {
@@ -2157,6 +2305,7 @@ Page({
     const u = Object.assign({}, this.data.profile, { community: c.label + '闲置群' });
     this.store.user = u;
     this.setData({ profile: u }); this.persist();
+    this.refreshGeneratedName();
     this.toast('已选择：' + c.label);
   },
   /* v1.8.7 / v1.8.11 小区搜索：先按省/市过滤，再按名称 / 区域 / 类型 / 交付年份真过滤 */
@@ -2171,6 +2320,40 @@ Page({
         .toLowerCase().indexOf(kw) >= 0;
     });
     this.setData({ communityKw: kw, communityList: list, communityTotal: list.length });
+  },
+  /* ============ v1.8.12 楼栋号 + 固定用户名 ============ */
+  buildUserName(city, community, building, serial) {
+    return [city, community, building, '第' + (Number(serial) || 1) + '位用户']
+      .filter(Boolean).join('·');
+  },
+  refreshGeneratedName() {
+    const cm = this.data.communityLabel;
+    if (!cm || cm === '未选择' || !this.data.regCommunityPicked) {
+      this.setData({ generatedName: '' });
+      return;
+    }
+    const serial = Number(this.data.regSerial) || ((this.store && Number(this.store.regSerialNext)) || 1);
+    this.setData({ generatedName: this.buildUserName(
+      this.data.regCity || DEF_CITY, cm, this.data.regBuilding || DEF_BUILDING, serial) });
+  },
+  ensureSerial() {
+    let s = Number(this.data.regSerial) || (this.store && Number(this.store.regSerial)) || 0;
+    if (!s) {
+      s = (this.store && Number(this.store.regSerialNext)) || 1;
+      if (this.store) { this.store.regSerialNext = s + 1; this.store.regSerial = s; }
+      this.setData({ regSerial: s });
+    }
+    return s;
+  },
+  onBuildingPick(e) {
+    const idx = Number(e && e.detail && e.detail.value) || 0;
+    const b = BUILDINGS[idx];
+    if (!b) return;
+    this.setData({ regBuilding: b, buildingIdx: idx,
+      appealBuildingIdx: Math.max(0, BUILDINGS.indexOf(b)) });
+    this.refreshGeneratedName();
+    this.persist();
+    this.toast('楼栋号已选：' + b);
   },
   commitVerify(v) {
     this.setData({ verifyType: v });
@@ -2420,11 +2603,27 @@ Page({
       return;
     }
     if (kind === 'groupAdmin') {
-      if (code === 'notice') this.openNoticeEditor('host');
+      if (code === 'rename') this.openRenameReview();
+      else if (code === 'notice') this.openNoticeEditor('host');
       else if (code === 'members') this.openChatMembers();
       else if (code === 'approve') this.toggleGroupRule('needApprove');
       else if (code === 'muteAll') this.toggleGroupRule('muteAll');
       else if (code === 'msgs') this.openGroupMsgAdmin();
+      return;
+    }
+    /* v1.8.12 改名申诉：个人提交 / 群主审核，审核通过前不改显示名 */
+    if (kind === 'renameRule') {
+      if (code === 'apply') this.openRenameAppeal();
+      else if (code === 'rule') this.showRenameRule();
+      return;
+    }
+    if (kind === 'renameReview') {
+      this._appealIdx = Number(String(code).replace(/^a/, '')) || 0;
+      this.openRenameDecision();
+      return;
+    }
+    if (kind === 'renameDecision') {
+      this.reviewRename(code === 'approve');
       return;
     }
     if (kind === 'chatMembers') { this.openMemberOp(code); return; }
@@ -2837,24 +3036,32 @@ Page({
     this.goTabStr('home');
     this.toast('登录成功 ✓ 欢迎回来');
   },
-  /* 注册页「完成注册」：身份 / 昵称 / 小区必填校验后落地账号 */
+  /* v1.8.12 注册页「完成注册」：身份 / 小区 / 楼栋必填，用户名按固定格式自动生成 */
   finishRegister() {
     const role = this.data.role || (this.store && this.store.role) || '';
-    const nick = String(this.data.val && this.data.val[IDS.regNick] || '').trim();
-    const cm = this.data.communityLabel || (this.store && this.store.communityLabel) || '';
-    const cmPicked = this.data.regCommunityPicked || (this.store && this.store.regCommunityPicked);
+    const cm = this.data.communityLabel || '';
+    const cmPicked = this.data.regCommunityPicked === true;
+    const building = this.data.regBuilding || '';
     if (!role) { this.toast('请选择你的身份'); return; }
-    if (!nick) { this.toast('请填写昵称'); return; }
     if (!cm || cm === '未选择' || !cmPicked) { this.toast('请选择所在小区'); return; }
-    const u = Object.assign({}, this.data.profile || {}, { nickname: nick, name: nick, role: role });
+    if (BUILDINGS.indexOf(building) < 0) { this.toast('请选择楼栋号'); return; }
+    const serial = this.ensureSerial();
+    const nick = this.buildUserName(this.data.regCity || DEF_CITY, cm, building, serial);
+    const u = Object.assign({}, this.data.profile || {}, {
+      nickname: nick, name: nick, role: role,
+      community: cm + '闲置群', city: this.data.regCity || DEF_CITY,
+      building: building, serial: serial
+    });
     if (this.store) {
       this.store.user = u; this.store.role = role; this.store.regDone = true; this.store.loggedIn = true;
+      this.store.regBuilding = building; this.store.regSerial = serial;
+      this.store.regCommunityPicked = true;
     }
-    this.setData({ profile: u, role: role, regDone: true });
+    this.setData({ profile: u, role: role, regDone: true, regBuilding: building, regSerial: serial, generatedName: nick });
     this.persist();
     this.logAction('完成注册', nick + ' · ' + (role === 'host' ? '回收官' : '业主'));
     this.goTabStr('home');
-    this.toast('注册成功 ✓ 已为你创建本地账号');
+    this.toast('注册成功 ✓ 用户名 ' + nick);
   },
   /* 设置页「退出登录」：保留本机数据，仅清登录态 */
   logoutUser() {
@@ -2884,10 +3091,13 @@ Page({
     try { wx.removeStorageSync(STORE.KEY); } catch (e) {}
     this.store = STORE.reset();
     this.store.loggedIn = false; this.store.regDone = false;
-    this.store.regProvince = DEF_PROVINCE; this.store.regCity = DEF_CITY; this.store.regCommunityPicked = false;
+    this.store.regProvince = DEF_PROVINCE; this.store.regCity = DEF_CITY;
+    this.store.regBuilding = DEF_BUILDING; this.store.regSerial = 0; this.store.regSerialNext = 1;
+    this.store.renameAppeals = []; this.store.regCommunityPicked = false;
     STORE.save(this.store);
     this.setData({
-      loggedIn: false, regDone: false, regProvince: DEF_PROVINCE, regCity: DEF_CITY, regCommunityPicked: false,
+      loggedIn: false, regDone: false, regProvince: DEF_PROVINCE, regCity: DEF_CITY,
+      regBuilding: DEF_BUILDING, regSerial: 0, renameAppeals: [], pendingRename: null, regCommunityPicked: false,
       grams: 0, cash: 0, favorites: [], addresses: [], addrCount: 0,
       history: [], feedbacks: [], myOrders: [], myRecycles: [], readNotices: [],
       role: '', regAvatar: '', verifyType: '', walletBills: [], walletAllCount: 0,

@@ -13,8 +13,8 @@ const TXT = require(path.join(BASE, 'utils/txt.js'));
 console.log('=== v1.8.10 同小区门禁 + 群主管理校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.11', '版本号未同步');
-assert(js.includes('版本 v1.8.11') && wxml.includes('v1.8.11'), '页面版本号未同步');
+assert.strictEqual(TXT[280], '当前版本 v1.8.12', '版本号未同步');
+assert(js.includes('版本 v1.8.12') && wxml.includes('v1.8.12'), '页面版本号未同步');
 assert(js.includes("id === 'p-group' && !this.canEnterGroup"), 'navTo 未统一拦截进群');
 assert(js.includes("view === 'p-group'") && js.includes('wx.redirectTo'), '冷启动进群无兜底');
 assert(wxml.includes('catchtap="openGroupAdmin"') && wxml.includes('wx:if="{{isGroupOwner}}"'), '群聊页无群主管理入口');
@@ -115,7 +115,7 @@ console.log('OK 门禁菜单落地');
 ctx = makeCtx();
 ctx.openGroupAdmin();
 assert.strictEqual(ctx.data.menuKind, 'groupAdmin', '群主管理菜单未打开');
-assert.strictEqual(ctx.data.sheetItems.length, 5, '管理项数量不足');
+assert(ctx.data.sheetItems.length >= 5, '管理项数量不足');
 assert(ctx.data.sheetItems.some(i => i.code === 'approve') && ctx.data.sheetItems.some(i => i.code === 'muteAll'), '缺入群/禁言规则项');
 ctx = makeCtx();
 ctx.data.isGroupOwner = false;

@@ -57,6 +57,10 @@ const DEFAULT = {
   regDone: false,              // 是否已完成注册
   regProvince: '内蒙古自治区',   // v1.8.11 注册选地区：省 / 自治区 / 直辖市
   regCity: '包头市',             // v1.8.11 注册选地区：市 / 盟 / 州
+  regBuilding: '3栋',            // v1.8.12 注册楼栋号，参与固定用户名生成
+  regSerial: 0,                  // v1.8.12 当前用户是第几位注册用户
+  regSerialNext: 1,              // v1.8.12 下一个注册序号（本机演示）
+  renameAppeals: [],             // v1.8.12 改名申诉，群主审核通过后才改显示名
   regCommunityPicked: false,   // 注册流程中是否真实选过小区（必填校验用）
   /* v1.8.8 群聊：本机聊天消息（文字/语音/图片）与免打扰开关 */
   chatMsgs: [],
@@ -72,7 +76,7 @@ const DEFAULT = {
 const OBJ_KEYS = ['settings', 'formDraft', 'hostOrderDraft', 'hostPublishDraft',
   'hostApplyDraft', 'orderNotes', 'hostOrders', 'materials', 'groupRules'];
 const ARR_KEYS = ['favorites', 'addresses', 'history', 'feedbacks', 'readNotices',
-  'orders', 'recycles', 'footprints', 'joinApplied', 'joinRequests', 'walletFlow', 'exRecords', 'chatMsgs', 'sharedGoods', 'groupMembers'];
+  'orders', 'recycles', 'footprints', 'joinApplied', 'joinRequests', 'walletFlow', 'exRecords', 'chatMsgs', 'sharedGoods', 'groupMembers', 'renameAppeals'];
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
