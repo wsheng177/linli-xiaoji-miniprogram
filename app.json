@@ -14,8 +14,8 @@
   "sitemapLocation": "sitemap.json",
   "permission": {
     "scope.userLocation": {
-      "desc": "用于显示你与附近小区的真实距离"
+      "desc": "用于显示你与附近小区的真实距离，以及在申请开通小区时选择小区位置"
     }
   },
-  "requiredPrivateInfos": ["getLocation"]
+  "requiredPrivateInfos": ["getLocation", "chooseLocation"]
 }

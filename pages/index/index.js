@@ -2716,7 +2716,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.26\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.27\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -2874,29 +2874,46 @@ Page({
     const d = this.data.applyDistrictList[Number(e.detail.value) || 0] || '';
     this.setData({ applyDistrict: d, applyDistrictIdx: Math.max(0, this.data.applyDistrictList.indexOf(d)) });
   },
-  /* 微信地图选点：name 回填小区名称，address 回填详细地址并识别省市区 */
+  /* v1.8.27 微信地图选点：name 回填小区名称，address 回填详细地址并识别省市区。
+     失败原因必须分清：主动取消 / 拒绝授权 / 接口未开通或系统定位未开，不能一律显示「已取消」。 */
   pickApplyLocation() {
     if (!wx.chooseLocation) { this.toast('当前微信版本不支持地图选点，请手动填写小区名称'); return; }
-    wx.chooseLocation({
-      success: res => {
-        const name = String((res && res.name) || '').trim();
-        const address = String((res && res.address) || '').trim();
-        const patch = { applyName: name || this.data.applyName, applyAddr: address,
-          applyLat: Number(res && res.latitude) || 0, applyLng: Number(res && res.longitude) || 0 };
-        const region = NATIONS.matchRegion(address);
-        if (region.province) Object.assign(patch, this.applyRegionPatch(region.province, region.city, region.district));
-        this.setData(patch);
-        this.toast('已从地图带入小区名称与详细地址');
-      },
-      fail: err => {
-        const msg = String((err && err.errMsg) || '');
-        if (msg.indexOf('auth') >= 0 || msg.indexOf('deny') >= 0) {
-          wx.showModal({ title: '需要位置权限', content: '请在设置中允许使用我的地理位置，再回到本页选点。',
-            confirmText: '去设置', success: r => { if (r.confirm && wx.openSetting) wx.openSetting({}); } });
-        } else {
-          this.toast('已取消地图选点');
+    const needAuth = () => {
+      wx.showModal({ title: '需要位置权限', content: '请在设置中允许使用我的地理位置，再回到本页选点。',
+        confirmText: '去设置', success: r => { if (r.confirm && wx.openSetting) wx.openSetting({}); } });
+    };
+    const doChoose = () => {
+      wx.chooseLocation({
+        success: res => {
+          const name = String((res && res.name) || '').trim();
+          const address = String((res && res.address) || '').trim();
+          const patch = { applyName: name || this.data.applyName, applyAddr: address,
+            applyLat: Number(res && res.latitude) || 0, applyLng: Number(res && res.longitude) || 0 };
+          const region = NATIONS.matchRegion(address);
+          if (region.province) Object.assign(patch, this.applyRegionPatch(region.province, region.city, region.district));
+          this.setData(patch);
+          this.toast('已从地图带入小区名称与详细地址');
+        },
+        fail: err => {
+          const msg = String((err && err.errMsg) || '');
+          console.warn('[金豆小集] 地图选点失败', msg);
+          if (/cancel/i.test(msg)) { this.toast('已取消地图选点，可手动填写小区名称'); return; }
+          if (/auth|deny|permission|privacy|forbid/i.test(msg)) { needAuth(); return; }
+          wx.showModal({ title: '地图选点暂不可用',
+            content: '请确认手机已开启定位服务、微信允许使用位置信息。若仍不可用，可直接手动填写小区名称和所在省市区。',
+            showCancel: false, confirmText: '知道了' });
         }
-      }
+      });
+    };
+    /* 先查授权态：明确拒绝过就直接引导去设置，避免地图页一闪而过 */
+    if (!wx.getSetting) { doChoose(); return; }
+    wx.getSetting({
+      success: setting => {
+        const auth = setting && setting.authSetting && setting.authSetting['scope.userLocation'];
+        if (auth === false) { needAuth(); return; }
+        doChoose();
+      },
+      fail: doChoose
     });
   },
   /* 提交申请需要云端会话：未登录时用微信静默登录换真实会话，保证客服能拿到申请 */
