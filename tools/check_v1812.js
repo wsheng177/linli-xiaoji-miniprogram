@@ -12,8 +12,8 @@ const TXT = require(path.join(BASE, 'utils/txt.js'));
 console.log('=== v1.8.12 楼栋号 / 固定用户名 / 改名审核校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.12', '版本号文案未同步');
-assert(js.includes('版本 v1.8.12') && wxml.includes('v1.8.12'), '页面版本号未同步');
+assert.strictEqual(TXT[280], '当前版本 v1.8.13', '版本号文案未同步');
+assert(js.includes('版本 v1.8.13') && wxml.includes('v1.8.13'), '页面版本号未同步');
 assert.strictEqual(store.DEFAULT.regBuilding, '3栋', 'store 缺默认楼栋号');
 assert.strictEqual(store.DEFAULT.regSerial, 0, 'store 缺注册序号');
 assert.strictEqual(store.DEFAULT.regSerialNext, 1, 'store 缺下一个注册序号');
@@ -68,7 +68,9 @@ function makeCtx() {
     renameAppeals: [], pendingRename: null,
     regBuilding: '3栋', regSerial: 0, regCity: '包头市',
     communityLabel: '紫荆苑社区', regCommunityPicked: true,
-    appealBuildingIdx: 2, renameReason: ''
+    appealBuildingIdx: 2, renameReason: '',
+    /* v1.8.13 注册新增手机号与画像必填，历史测试补默认值 */
+    regPhone: '13800136621', userTags: ['环保达人'], tagDraft: ['环保达人']
   }), store: store.load() });
   Object.keys(cfg).forEach(k => { if (typeof cfg[k] === 'function') ctx[k] = cfg[k].bind(ctx); });
   ctx.toasts = []; ctx.tabCalls = []; ctx.logs = [];

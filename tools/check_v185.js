@@ -14,8 +14,8 @@ const TXT = require(path.join(BASE, 'utils/txt.js'));
 console.log('=== v1.8.5 本地账号闭环校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.12', '版本号文案未同步');
-assert(js.includes('版本 v1.8.12') && wxml.includes('v1.8.12'), '页面版本号未同步');
+assert.strictEqual(TXT[280], '当前版本 v1.8.13', '版本号文案未同步');
+assert(js.includes('版本 v1.8.13') && wxml.includes('v1.8.13'), '页面版本号未同步');
 assert.strictEqual(store.DEFAULT.loggedIn, true, 'store 缺登录态字段');
 assert(js.includes('finishLogin(') && js.includes('finishRegister('), '缺登录/注册落地方法');
 assert(js.includes('logoutUser(') && js.includes('reallyCancelAccount('), '缺退出/注销方法');
@@ -102,9 +102,10 @@ assert.strictEqual(ctx.data.loggedIn, true, '正确验证码未登录');
 assert(ctx.tabCalls.includes('home'), '登录后未回首页');
 console.log('OK 手机号登录：协议 / 手机号 / 验证码四重校验');
 
-/* 2. 完成注册：身份 / 小区 / 楼栋必填，用户名按固定格式生成 */
+/* 2. 完成注册：身份 / 小区 / 楼栋 / 手机号 / 画像标签必填，用户名按固定格式生成 */
 ctx = makeCtx();
 ctx.data.role = ''; ctx.data.regBuilding = '3栋'; ctx.data.communityLabel = '紫荆苑社区'; ctx.data.regCommunityPicked = true;
+ctx.data.regPhone = '13800136621'; ctx.data.userTags = ['环保达人'];
 ctx.finishRegister();
 assert(ctx.toasts.some(t => t.includes('选择你的身份')), '没选身份竟注册');
 ctx.data.role = 'owner'; ctx.data.regBuilding = '';
@@ -115,11 +116,18 @@ ctx.finishRegister();
 assert(ctx.toasts.some(t => t.includes('选择所在小区')), '没选小区竟注册');
 assert.strictEqual(ctx.tabCalls.length, 0, '资料不全却跳转首页');
 ctx.data.communityLabel = '紫荆苑社区'; ctx.data.regCommunityPicked = true; ctx.data.regCity = '包头市';
+ctx.data.regPhone = '';
+ctx.finishRegister();
+assert(ctx.toasts.some(t => t.includes('手机号')), '没填手机号竟注册');
+ctx.data.regPhone = '13800136621'; ctx.data.userTags = [];
+ctx.finishRegister();
+assert(ctx.toasts.some(t => t.includes('画像')), '没选画像标签竟注册');
+ctx.data.userTags = ['环保达人'];
 ctx.finishRegister();
 assert.strictEqual(ctx.data.loggedIn, true, '资料齐全未登录');
 assert.strictEqual(ctx.data.profile.nickname, '包头市·紫荆苑社区·3栋·第1位用户', '固定用户名未生成');
 assert(ctx.tabCalls.includes('home'), '注册成功未回首页');
-console.log('OK 完成注册：三项必填真实拦截 + 固定用户名落地');
+console.log('OK 完成注册：五项必填真实拦截 + 固定用户名落地');
 
 /* 3. 退出登录：保留数据，仅清登录态 */
 ctx = makeCtx();

@@ -13,7 +13,8 @@ const DEFAULT = {
     verified: true,
     role: 'host',
     gender: '男',
-    signature: '闲置流转，邻里互助'
+    signature: '闲置流转，邻里互助',
+    tags: []                 // v1.8.13 用户画像标签：注册后由用户自选
   },
   grams: 1.87,
   cash: 680,
@@ -62,6 +63,7 @@ const DEFAULT = {
   regSerialNext: 1,              // v1.8.12 下一个注册序号（本机演示）
   renameAppeals: [],             // v1.8.12 改名申诉，群主审核通过后才改显示名
   regCommunityPicked: false,   // 注册流程中是否真实选过小区（必填校验用）
+  phoneShared: false,          // v1.8.13 用户是否已下单授权电话给群主（下单置 true）
   /* v1.8.8 群聊：本机聊天消息（文字/语音/图片）与免打扰开关 */
   chatMsgs: [],
   chatMute: false,

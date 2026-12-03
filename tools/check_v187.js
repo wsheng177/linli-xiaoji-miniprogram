@@ -12,8 +12,8 @@ const CM = require(path.join(BASE, 'utils/communities.js'));
 console.log('=== v1.8.7 包头小区导入校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.12', '版本号文案未同步');
-assert(js.includes('版本 v1.8.12') && wxml.includes('v1.8.12'), '页面版本号未同步');
+assert.strictEqual(TXT[280], '当前版本 v1.8.13', '版本号文案未同步');
+assert(js.includes('版本 v1.8.13') && wxml.includes('v1.8.13'), '页面版本号未同步');
 assert.strictEqual(CM.REAL_LIST.length, 40, '真实小区数量应为 40');
 assert.strictEqual(CM.DEMO_LIST.length, 5, '原演示小区应保留 5 个');
 assert.strictEqual(CM.LIST.length, 45, '小区总数应为 45');

@@ -15,6 +15,9 @@ const COMMUNITIES = require('../../utils/communities.js');
 /* v1.8.11 注册选地区：省 / 市两级联动，数据独立成文件 */
 const REGIONS = require('../../utils/regions.js');
 
+/* v1.8.13 用户画像标签：本机静态清单，用户注册后自选 */
+const TAGS = require('../../utils/tags.js').TAGS;
+
 const GOLD = Number(D.GOLD) || 768;
 const PRODUCTS = D.PRODUCTS || [];
 const PAGE_META = D.PAGE_META || {};
@@ -204,6 +207,9 @@ Page({
     walletRules: [TXT0[238], TXT0[240], TXT0[242], TXT0[244]],
     toastShow: false, toastMsg: '',
     profile: { name: '陈叙', nickname: '陈叙', phone: '13800136621', avatar: '/images/app-avatar-sq.png', community: '紫荆苑社区闲置群', verified: true, gender: '男', signature: '闲置流转，邻里互助' },
+    /* v1.8.13 用户画像 + 电话隐私：标签清单、草稿、电话可见范围 */
+    tagList: TAGS, userTags: [], tagDraft: [], regPhone: '',
+    phoneShared: false, contactBuyerPhone: '',
     favorites: [], addresses: [], addrCount: 0, history: [], feedbacks: [], settings: {}, myRecycles: [],
     editField: '', editLabel: '', editValue: '', addrEdit: {}, isFav: false, myMsgs: [], readNotices: [],
     /* v1.8.8 群聊闭环：表情面板 / 录音中状态 / 消息类型 */
@@ -550,6 +556,7 @@ Page({
         this._curOrderId = (D.MALL_ORDERS || [])[oi] && (D.MALL_ORDERS || [])[oi].id
           || (D.MALL_ORDERS || [])[0] && (D.MALL_ORDERS || [])[0].id || '';
         this.navTo(id);
+        if (id === 'p-host-order') this.refreshContactPhone();
         this.toast('已打开第 ' + (oi + 1) + ' 号单据'); return;
       }
       case 'openExchange': this.navTo('p-exchange'); return;
@@ -986,8 +993,14 @@ Page({
       id: 'DD-' + Date.now(), gid: p.id, title: p.name, price: Number(p.price),
       st: 'PENDING_HOST', dt: stamp, payFrom: 'balance',
       pickup: '紫荆苑 3 号架空层 · 服务点', host: p.owner || '社区回收官',
-      hostIni: (p.owner || '群').slice(0, 1), art: p.art
+      hostIni: (p.owner || '群').slice(0, 1), art: p.art,
+      /* v1.8.13 下单即授权：仅下单后群主可见完整电话与画像，方便履约联系 */
+      buyerPhone: (this.data.profile || {}).phone || '',
+      buyerName: (this.data.profile || {}).nickname || (this.data.profile || {}).name || '',
+      buyerTags: (this.data.userTags || []).slice()
     };
+    this.setData({ phoneShared: !!order.buyerPhone, contactBuyerPhone: order.buyerPhone || '—' });
+    if (this.store) this.store.phoneShared = !!order.buyerPhone;
     this.store.orders = [order].concat(this.store.orders || []);
     this.store.walletFlow = [{
       id: 'C-' + Date.now(), type: 'CONSUME', nm: p.name, dt: stamp,
@@ -1098,6 +1111,7 @@ Page({
   sheetOk() {
     const t = this.data.sheetType;
     if (t === 'renameAppeal') return this.submitRenameAppeal(); // v1.8.12 改名申诉
+    if (t === 'userTags') return this.saveUserTags();    // v1.8.13 用户画像标签
     if (t === 'editor') return this.saveNotice();        // v1.7.5 公告 / 备注编辑
     if (t === 'menu') { this.closeSheet(); return; }      // v1.7.5 菜单弹层
     if (t === 'buy') return this.confirmBuy();
@@ -1145,6 +1159,14 @@ Page({
     }
     if (this._sheetAction === 'goLogin') {
       this._sheetAction = ''; this.openLoginPage(); return;
+    }
+    if (this._sheetAction === 'callBuyer') {
+      this._sheetAction = ''; this.closeSheet();
+      if (this.data.phoneShared !== true) { this.toast('用户未下单，无法查看完整号码'); return; }
+      const phone = (this.data.profile || {}).phone || '';
+      wx.makePhoneCall({ phoneNumber: phone, fail: () => {} });
+      this.logAction('拨打买家电话', phone);
+      return;
     }
     this.closeSheet();
   },
@@ -1638,7 +1660,14 @@ Page({
       regSerial: Number(st.regSerial) || 0,
       buildingIdx: Math.max(0, BUILDINGS.indexOf(st.regBuilding || DEF_BUILDING)),
       renameAppeals: Array.isArray(st.renameAppeals) ? st.renameAppeals : [],
-      pendingRename: (Array.isArray(st.renameAppeals) ? st.renameAppeals : []).filter(a => a && a.status === 'PENDING')[0] || null });
+      pendingRename: (Array.isArray(st.renameAppeals) ? st.renameAppeals : []).filter(a => a && a.status === 'PENDING')[0] || null,
+      /* v1.8.13：画像标签 / 电话可见范围从本机还原 */
+      userTags: Array.isArray(st.user && st.user.tags) ? st.user.tags.slice() : [],
+      tagDraft: Array.isArray(st.user && st.user.tags) ? st.user.tags.slice() : [],
+      regPhone: (st.user && st.user.phone) || '',
+      phoneShared: st.phoneShared === true,
+      contactBuyerPhone: st.phoneShared === true ? ((st.user && st.user.phone) || '—')
+        : (st.user && st.user.phone ? this.maskPhone(st.user.phone) : '—') });
     const u = st.user;
     const artName = { bag: '包', shoes: '鞋', knit: '衣', perfume: '妆', bear: '熊', mug: '杯', blocks: '积木', makeup: '彩' };
     const favs = (st.favorites || []).map(id => {
@@ -2116,7 +2145,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.12\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.13\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -2484,6 +2513,34 @@ Page({
     this.toast('已选择：' + v);
   },
 
+  /* ============ v1.8.13 电话隐私：未下单脱敏，下单后群主可见完整号码 ============ */
+  /* 脱敏：13800136621 -> 138****6621 */
+  maskPhone(p) {
+    const s = String(p || '');
+    return s.length === 11 ? s.slice(0, 3) + '****' + s.slice(7) : (s ? s.slice(0, 2) + '****' : '—');
+  },
+  /* 群主可见电话：已下单（phoneShared）显示完整号码，否则只显示脱敏号 */
+  hostVisiblePhone() {
+    const phone = (this.data.profile || {}).phone || '';
+    if (!phone) return '—';
+    return this.data.phoneShared === true ? phone : this.maskPhone(phone);
+  },
+  /* 进入群主订单页时刷新买家电话展示 */
+  refreshContactPhone() { this.setData({ contactBuyerPhone: this.hostVisiblePhone() }); },
+  /* 群主查看买家联系方式弹层：真实反馈电话可见范围与原因 */
+  openBuyerContact() {
+    const shared = this.data.phoneShared === true;
+    const phone = this.hostVisiblePhone();
+    const tags = (this.data.userTags || []).join('、') || '未填写';
+    const tip = shared
+      ? '该用户已提交订单，为方便上门履约，手机号已对群主可见。'
+      : '该用户尚未提交订单，为保护隐私，手机号仅显示脱敏号码；下单后群主可见完整号码。';
+    this.openSheet({ sheetType: 'generic', sheetTitle: '买家联系方式',
+      sheetText: '用户：' + ((this.data.profile || {}).nickname || '—') +
+        '\n电话：' + phone + '\n画像：' + tags + '\n\n' + tip,
+      sheetOkText: shared ? '拨打 ' + phone : '知道了', sheetCancelText: '关闭',
+      sheetAction: shared ? 'callBuyer' : '' });
+  },
   openMenuSheet(kind, items, title, okText) {
     this.setData({ menuKind: kind });
     this.openSheet({ sheetType: 'menu', sheetTitle: title || '操作',
@@ -2958,7 +3015,13 @@ Page({
   },
   createRecycleOrder(a0) {
     const type = a0 === 'appointment' ? '预约上门' : '回收意向';
-    const rec = { id: 'SJ-' + Date.now(), type, at: nowZh(), st: 'PUBLISHED' };
+    const rec = { id: 'SJ-' + Date.now(), type, at: nowZh(), st: 'PUBLISHED',
+      /* v1.8.13 下单即授权电话给群主，用于上门履约联系 */
+      buyerPhone: (this.data.profile || {}).phone || '',
+      buyerName: (this.data.profile || {}).nickname || (this.data.profile || {}).name || '',
+      buyerTags: (this.data.userTags || []).slice() };
+    this.setData({ phoneShared: !!rec.buyerPhone, contactBuyerPhone: rec.buyerPhone || '—' });
+    this.store.phoneShared = !!rec.buyerPhone;
     this.store.formDraft = Object.assign({}, this.store.formDraft || {}, { lastRecycle: rec });
     this.persist(); this.logAction('创建回收单', type);
     this.toast(a0 === 'appointment' ? '已预约上门 ✓' : '已发布回收意向 ✓');
@@ -3036,32 +3099,69 @@ Page({
     this.goTabStr('home');
     this.toast('登录成功 ✓ 欢迎回来');
   },
-  /* v1.8.12 注册页「完成注册」：身份 / 小区 / 楼栋必填，用户名按固定格式自动生成 */
+  /* v1.8.13 注册页「完成注册」：身份 / 小区 / 楼栋 / 手机号 / 画像标签必填，用户名按固定格式自动生成 */
   finishRegister() {
     const role = this.data.role || (this.store && this.store.role) || '';
     const cm = this.data.communityLabel || '';
     const cmPicked = this.data.regCommunityPicked === true;
     const building = this.data.regBuilding || '';
+    const phone = String(this.data.regPhone || '').trim();
+    const tags = Array.isArray(this.data.userTags) ? this.data.userTags.slice() : [];
     if (!role) { this.toast('请选择你的身份'); return; }
     if (!cm || cm === '未选择' || !cmPicked) { this.toast('请选择所在小区'); return; }
     if (BUILDINGS.indexOf(building) < 0) { this.toast('请选择楼栋号'); return; }
+    if (!/^1[3-9]\d{9}$/.test(phone)) { this.toast('请填写正确的 11 位手机号'); return; }
+    if (!tags.length) { this.toast('请至少选择 1 个用户画像标签'); return; }
     const serial = this.ensureSerial();
     const nick = this.buildUserName(this.data.regCity || DEF_CITY, cm, building, serial);
     const u = Object.assign({}, this.data.profile || {}, {
       nickname: nick, name: nick, role: role,
       community: cm + '闲置群', city: this.data.regCity || DEF_CITY,
-      building: building, serial: serial
+      building: building, serial: serial,
+      phone: phone, tags: tags, phoneShared: false
     });
     if (this.store) {
       this.store.user = u; this.store.role = role; this.store.regDone = true; this.store.loggedIn = true;
       this.store.regBuilding = building; this.store.regSerial = serial;
-      this.store.regCommunityPicked = true;
+      this.store.regCommunityPicked = true; this.store.phoneShared = false;
     }
-    this.setData({ profile: u, role: role, regDone: true, regBuilding: building, regSerial: serial, generatedName: nick });
+    this.setData({ profile: u, role: role, regDone: true, regBuilding: building, regSerial: serial,
+      generatedName: nick, regPhone: phone, userTags: tags, tagDraft: tags.slice(), phoneShared: false });
     this.persist();
     this.logAction('完成注册', nick + ' · ' + (role === 'host' ? '回收官' : '业主'));
     this.goTabStr('home');
-    this.toast('注册成功 ✓ 用户名 ' + nick);
+    this.toast('注册成功 ✓ 手机号仅下单后对群主可见');
+  },
+  /* v1.8.13 注册页手机号输入 */
+  onRegPhoneInput(e) { this.setData({ regPhone: e.detail.value || '' }); },
+  /* v1.8.13 用户画像标签：多选弹层，确定才落盘，取消不改已保存值 */
+  openUserTags() {
+    const saved = Array.isArray(this.data.userTags) ? this.data.userTags.slice() : [];
+    this.setData({ tagDraft: saved });
+    this.openSheet({ sheetType: 'userTags', sheetTitle: '选择用户画像',
+      sheetOkText: '保存', sheetCancelText: '取消',
+      sheetText: '可多选，最少 1 个。画像标签仅用于邻里相互了解，不会公开展示手机号。' });
+  },
+  toggleUserTag(e) {
+    const t = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.t;
+    if (!t || TAGS.indexOf(t) < 0) return;
+    const d = (this.data.tagDraft || []).slice();
+    const i = d.indexOf(t);
+    if (i >= 0) d.splice(i, 1); else d.push(t);
+    /* 保持与清单同序，回显稳定 */
+    const ordered = TAGS.filter(x => d.indexOf(x) >= 0);
+    this.setData({ tagDraft: ordered });
+  },
+  saveUserTags() {
+    const d = Array.isArray(this.data.tagDraft) ? this.data.tagDraft.slice() : [];
+    if (!d.length) { this.toast('请至少选择 1 个画像标签'); return; }
+    const u = Object.assign({}, this.data.profile || {}, { tags: d });
+    if (this.store) { this.store.user = u; }
+    this.setData({ userTags: d, profile: u });
+    this.persist();
+    this.closeSheet();
+    this.logAction('保存用户画像', d.join('、'));
+    this.toast('已保存 ' + d.length + ' 个画像标签 ✓');
   },
   /* 设置页「退出登录」：保留本机数据，仅清登录态 */
   logoutUser() {
@@ -3094,6 +3194,8 @@ Page({
     this.store.regProvince = DEF_PROVINCE; this.store.regCity = DEF_CITY;
     this.store.regBuilding = DEF_BUILDING; this.store.regSerial = 0; this.store.regSerialNext = 1;
     this.store.renameAppeals = []; this.store.regCommunityPicked = false;
+    /* v1.8.13：注销清空画像与电话授权 */
+    this.store.phoneShared = false;
     STORE.save(this.store);
     this.setData({
       loggedIn: false, regDone: false, regProvince: DEF_PROVINCE, regCity: DEF_CITY,
@@ -3102,7 +3204,8 @@ Page({
       history: [], feedbacks: [], myOrders: [], myRecycles: [], readNotices: [],
       role: '', regAvatar: '', verifyType: '', walletBills: [], walletAllCount: 0,
       orderNotes: {}, hostOrders: {}, materials: {}, uploadThumbs: {},
-      profile: { name: '', nickname: '', phone: '', avatar: '', community: '', verified: false }
+      profile: { name: '', nickname: '', phone: '', avatar: '', community: '', verified: false },
+      userTags: [], tagDraft: [], regPhone: '', phoneShared: false, contactBuyerPhone: ''
     });
     this.goTabStr('home');
     this.toast('账号已注销，本机资料已清空');
