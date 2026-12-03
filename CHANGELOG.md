@@ -11,6 +11,26 @@
 
 ---
 
+## v1.8.0 — 2026-12-03（真实页面栈改造 · 系统返回不再退出小程序）
+
+### 问题
+用户反馈：别的小程序按手机系统返回键会回到上一页，本小程序却直接退出。
+根因：app.json 只注册了 `pages/index/index` 一个真实页面，47 个「页面」全是同一页面里的 view 块，靠 `cur` 变量切换。`goPage/goBack` 只维护 JS 里的 `this.stack` 数组，从未调用微信页面栈 API——微信页面栈始终只有 1 层，系统返回（安卓物理键 / iOS 侧滑）只能退出小程序。
+
+### 改动
+- 新增统一导航 `navTo(id, patch)`：用 `wx.navigateTo('/pages/index/index?view=xxx')` 打开真实新页面实例，页面栈随导航加深；超 10 层等异常自动降级回原单页切换，功能不中断
+- `onLoad(options)` 读取 `view` 参数恢复 `cur`，并从 `app.globalData.navPatch` 恢复跨页临时状态（订单 tab、`_pIndex`、`_addrId`、`_priceSku`、资料编辑草稿等），读取后即清空
+- `goBack()` 改为 `wx.navigateBack({delta:1})`；已在栈底时回当前 tab 根页，不再退出
+- `goTabStr()` 改为 `wx.reLaunch` 重置栈，切 tab 后按返回不会回到上一 tab 的子页
+- 退出登录改 `wx.reLaunch`，避免系统返回回到已登出的后台页
+- 全站 28 处跳转入口统一改走 `navTo`，含详情页索引、地址编辑、商品详情、订单 tab 等带参场景
+- 顺带修复：`openPage('p-orders','ALL')` 第二个参数原本赋值后从未生效，现在新实例 onLoad 会真正写入 `orderTab`
+
+### 校验
+JS 全量语法通过；28 处 navTo、残留 stack.push 仅 2 处（setPage 内部与降级分支）；view 2447/2447、scroll 47/47、wxss 922/922；mock 页面栈测试：根页→子页→三级页→返回→栈底返回→tab 切换→16 个关键 act 分发全通过。
+
+---
+
 ## v1.7.8 — 2026-12-02（我的页信息架构重排 · 图标体系统一）
 
 ### 改了什么

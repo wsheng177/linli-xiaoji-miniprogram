@@ -299,7 +299,7 @@
   <view class="np-card np-mt12">
     <view class="np-row" catchtap="goPage" data-p="p-privacy"><text class="np-row-l">隐私政策</text><text class="np-arrow">›</text></view>
     <view class="np-row" catchtap="goPage" data-p="p-agreement"><text class="np-row-l">用户协议</text><text class="np-arrow">›</text></view>
-    <view class="np-row np-row-last" catchtap="aboutApp"><text class="np-row-l">关于金豆小集</text><text class="np-row-r">v1.7.8</text><text class="np-arrow">›</text></view>
+    <view class="np-row np-row-last" catchtap="aboutApp"><text class="np-row-l">关于金豆小集</text><text class="np-row-r">v1.8.0</text><text class="np-arrow">›</text></view>
   </view>
 </scroll-view>
 
