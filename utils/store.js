@@ -60,14 +60,17 @@ const DEFAULT = {
   chatMsgs: [],
   chatMute: false,
   /* v1.8.9 群聊商品：分享过的商品快照（客户上传 / 商城在售），供收藏与足迹回查 */
-  sharedGoods: []
+  sharedGoods: [],
+  /* v1.8.10 群聊门禁与管理：入群审核 / 全员禁言 / 成员禁言移出状态 */
+  groupRules: { needApprove: true, muteAll: false },
+  groupMembers: []
 };
 
 /* 新增字段做类型兜底，避免旧版本写入的 null / 非数组导致页面报错 */
 const OBJ_KEYS = ['settings', 'formDraft', 'hostOrderDraft', 'hostPublishDraft',
-  'hostApplyDraft', 'orderNotes', 'hostOrders', 'materials'];
+  'hostApplyDraft', 'orderNotes', 'hostOrders', 'materials', 'groupRules'];
 const ARR_KEYS = ['favorites', 'addresses', 'history', 'feedbacks', 'readNotices',
-  'orders', 'recycles', 'footprints', 'joinApplied', 'joinRequests', 'walletFlow', 'exRecords', 'chatMsgs', 'sharedGoods'];
+  'orders', 'recycles', 'footprints', 'joinApplied', 'joinRequests', 'walletFlow', 'exRecords', 'chatMsgs', 'sharedGoods', 'groupMembers'];
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 

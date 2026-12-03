@@ -47,6 +47,14 @@ const HOME_GROUPS = {
   c002: { name: '融侨锦江社区闲置群', info: '412 位邻居 · 群主 林知远', label: '融' },
   c003: { name: '江畔名邸社区闲置群', info: '655 位邻居 · 群主 沈牧', label: '江' }
 };
+/* v1.8.10 群主管理：本群成员清单（真实操作对象，禁言/移出写入本机 store） */
+const GROUP_MEMBERS = [
+  { id: 'u1', name: '陈叙', role: '群主', tag: '已认证业主 · 紫荆苑 3 栋' },
+  { id: 'u2', name: '王女士', role: '成员', tag: '已认证业主 · 紫荆苑 3 栋' },
+  { id: 'u3', name: '李女士', role: '成员', tag: '已认证业主 · 紫荆苑 7 栋' },
+  { id: 'u4', name: '周叙白', role: '成员', tag: '已认证业主 · 紫荆苑 5 栋' },
+  { id: 'u5', name: '孙女士', role: '成员', tag: '已认证业主 · 紫荆苑 2 栋' }
+];
 /* v1.8.3 规则页 5 类规则内容 */
 const RULES_DATA = {
   '回收规则': [
@@ -193,6 +201,8 @@ Page({
     /* v1.8.8 群聊闭环：表情面板 / 录音中状态 / 消息类型 */
     emojiList: ['😀','😂','🥰','😍','🤔','😭','😅','🙌','👍','👏','🙏','💪','❤️','🔥','✨','🎉','🌸','🍀','☕','🎁','🐱','🐶','🌈','⭐','💯','🤝','👋','😎','🥳','😊'],
     voiceRecording: false, voiceSec: 0,
+    /* v1.8.10 群聊门禁 / 群主管理状态 */
+    isGroupOwner: true, groupMembers: GROUP_MEMBERS, groupRules: { needApprove: true, muteAll: false },
 
     /* ---- v1.7.5：32 项真实功能的语义状态（wxml 条件绑定用） ---- */
     publishCat: '', publishCond: '', hpCat: '', hpCond: '', afterSaleReason: '',
@@ -265,7 +275,14 @@ Page({
     /* v1.8.3 首页真联动：推荐商品 + banner 自动轮播 + 群聊头部按来源群渲染 */
     this.refreshHomePicks();
     this.startBanner();
-    if (view === 'p-group') this.renderHomeGroup(this._homeGroup || 'c001');
+    /* v1.8.10 门禁兜底：冷启动/直接带 view=p-group 时也只放本小区认证业主进来 */
+    if (view === 'p-group') {
+      if (!this.canEnterGroup(this._homeGroup || 'c001', true)) {
+        try { wx.redirectTo({ url: '/pages/index/index?tab=home', fail: () => {} }); } catch (e) {}
+        return;
+      }
+      this.renderHomeGroup(this._homeGroup || 'c001');
+    }
     if (view === 'p-rules') this.ruTab('回收规则');
     this.refreshWalletBills();
     /* v1.8.2：新下单订单从本地存储恢复，重启后订单页仍可见 */
@@ -351,6 +368,8 @@ Page({
      =================================================================== */
   navTo(id, patch) {
     if (!id) return;
+    /* v1.8.10 所有进群入口统一门禁：非本小区 / 未认证业主一次拦住 */
+    if (id === 'p-group' && !this.canEnterGroup((patch && patch._homeGroup) || this._homeGroup)) return;
     /* 透传临时状态：新实例 onLoad 读取后清空，避免跨页数据丢失 */
     try {
       const app = getApp();
@@ -1162,6 +1181,7 @@ Page({
   sendMsg() {
     const v = (this.getVal('chatInput') || '').trim();
     if (!v) { this.toast('说点什么吧～'); return; }
+    if (!this.canPostChat()) return;
     this.setVal('chatInput', '');
     this.pushChatMsg({ type: 'text', text: v });
     if (!this.data.chatMute) this.toast('已发送到群聊 ✓');
@@ -1182,6 +1202,7 @@ Page({
     this.startVoice();
   },
   startVoice() {
+    if (!this.canPostChat()) return;
     if (!wx.getRecorderManager) { this.toast('当前环境不支持录音，请用文字或表情'); return; }
     this.setData({ voiceRecording: true, voiceSec: 0 });
     this._voiceStart = Date.now();
@@ -1240,6 +1261,7 @@ Page({
   },
   /* 表情/图片消息：表情为纯文本；图片走选图并回显 */
   chooseChatImage() {
+    if (!this.canPostChat()) return;
     if (!wx.chooseMedia) { this.toast('当前环境不支持选图'); return; }
     wx.chooseMedia({ count: 1, mediaType: ['image'], success: res => {
       const path = res && res.tempFiles && res.tempFiles[0] && res.tempFiles[0].tempFilePath;
@@ -1279,6 +1301,112 @@ Page({
       sheetText: '紫荆苑社区闲置群 · 群公告\n\n' + txt,
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
+  /* ============ v1.8.10 同小区业主门禁 + 群主管理群聊 ============ */
+  canEnterGroup(gid, quiet) {
+    const id = gid || this._homeGroup || 'c001';
+    const st = this.store || STORE.load();
+    const myCid = st.communityId || 'c001';
+    const verified = (st.user && st.user.verified !== false) || !!st.verifyType;
+    if (myCid === id && verified) return true;
+    if (!quiet) this.showGroupDeny(id, myCid, verified);
+    return false;
+  },
+  showGroupDeny(gid, myCid, verified) {
+    const g = HOME_GROUPS[gid] || HOME_GROUPS.c001;
+    const mine = HOME_GROUPS[myCid] || HOME_GROUPS.c001;
+    const why = !verified ? '你还未完成业主认证' : '你认证的是「' + mine.name + '」，不能进入「' + g.name + '」';
+    this.openMenuSheet('groupDeny', [
+      { t: '进入我的小区群', v: mine.name, code: 'mine' },
+      { t: verified ? '切换认证小区' : '去完成业主认证', v: verified ? '到小区列表重新选择' : '完善资料 → 房产认证', code: verified ? 'switch' : 'verify' },
+      { t: '了解入群规则', v: '仅同小区已认证业主可交流', code: 'rules' }
+    ], '仅本小区业主可入群 · ' + why, '关闭');
+    this.logAction('群聊门禁拦截', why);
+  },
+  canPostChat() {
+    if (this.data.isGroupOwner) return true;
+    const r = this.data.groupRules || {};
+    if (r.muteAll) { this.toast('群主已开启全员禁言'); return false; }
+    return true;
+  },
+  groupMemberList() {
+    const list = Array.isArray(this.data.groupMembers) && this.data.groupMembers.length
+      ? this.data.groupMembers : GROUP_MEMBERS;
+    return list.map(m => Object.assign({}, m));
+  },
+  openGroupAdmin() {
+    if (!this.data.isGroupOwner) { this.toast('仅群主可管理群聊'); return; }
+    const r = this.data.groupRules || {};
+    this.openMenuSheet('groupAdmin', [
+      { t: '编辑群公告', v: '保存后群聊顶部公告同步更新', code: 'notice' },
+      { t: '成员管理', v: '禁言 / 移出本小区成员', code: 'members' },
+      { t: '入群审核', v: r.needApprove ? '当前：新成员需群主审核（点此关闭）' : '当前：认证业主可直接入群（点此开启）', code: 'approve' },
+      { t: '全员禁言', v: r.muteAll ? '当前已开启，点此关闭' : '开启后仅群主可发言', code: 'muteAll' },
+      { t: '消息管理', v: '撤回最新一条 / 清空本机记录', code: 'msgs' }
+    ], '群主管理 · ' + ((HOME_GROUPS[this._homeGroup || 'c001'] || HOME_GROUPS.c001).name), '关闭');
+  },
+  openChatMembers() {
+    const list = this.groupMemberList();
+    this.openMenuSheet('chatMembers', list.map(m => ({
+      t: m.name + (m.role === '群主' ? '（群主）' : '') + (m.muted ? ' · 已禁言' : '') + (m.kicked ? ' · 已移出' : ''),
+      v: m.tag, code: m.id
+    })), '成员管理 · ' + list.length + ' 人（本机演示）', '关闭');
+  },
+  openMemberOp(id) {
+    const m = this.groupMemberList().filter(x => x.id === id)[0];
+    if (!m) return;
+    if (m.role === '群主') { this.toast('群主不能被禁言或移出'); return; }
+    this._memberId = id;
+    this.openMenuSheet('memberOp', [
+      { t: m.muted ? '解除禁言' : '禁言该成员', v: m.muted ? '恢复其发言权限' : '禁言后不能发言', code: 'mute' },
+      { t: m.kicked ? '恢复成员' : '移出群聊', v: m.kicked ? '重新邀请入群' : '移出后不能进群', code: 'kick' }
+    ], m.name + ' · ' + m.tag, '取消');
+  },
+  setMemberState(op) {
+    const id = this._memberId;
+    if (!id) return;
+    const list = this.groupMemberList();
+    const i = list.map(x => x.id).indexOf(id);
+    if (i < 0) return;
+    const m = list[i];
+    if (op === 'mute') m.muted = !m.muted; else m.kicked = !m.kicked;
+    if (this.store) {
+      this.store.groupMembers = list.filter(x => x.id !== 'u1')
+        .map(x => ({ id: x.id, muted: !!x.muted, kicked: !!x.kicked }));
+      this.persist();
+    }
+    this.setData({ groupMembers: list });
+    this.logAction(op === 'mute' ? (m.muted ? '禁言成员' : '解除禁言') : (m.kicked ? '移出成员' : '恢复成员'), m.name);
+    this.closeSheet();
+    this.toast(m.name + (op === 'mute' ? (m.muted ? ' 已禁言 ✓' : ' 已解除禁言 ✓') : (m.kicked ? ' 已移出群聊 ✓' : ' 已恢复成员 ✓')));
+  },
+  toggleGroupRule(key) {
+    const r = Object.assign({}, this.data.groupRules || { needApprove: true, muteAll: false });
+    r[key] = !r[key];
+    if (this.store) { this.store.groupRules = r; this.persist(); }
+    this.setData({ groupRules: r });
+    this.logAction(key === 'needApprove' ? (r.needApprove ? '开启入群审核' : '关闭入群审核') : (r.muteAll ? '开启全员禁言' : '关闭全员禁言'), '社区群');
+    this.closeSheet();
+    this.toast(key === 'approve'
+      ? (r.needApprove ? '已开启：新成员需群主审核' : '已关闭：认证业主可直接入群')
+      : (r.muteAll ? '已开启全员禁言，仅群主可发言' : '已关闭全员禁言'));
+  },
+  openGroupMsgAdmin() {
+    this.openMenuSheet('groupMsgs', [
+      { t: '撤回最新一条', v: '删除我刚发的那条消息', code: 'recall' },
+      { t: '清空聊天记录', v: '只清本机记录，不影响他人', code: 'clear' }
+    ], '群消息管理', '取消');
+  },
+  recallLastMsg() {
+    const list = (this.data.myMsgs || []).slice();
+    if (!list.length) { this.toast('没有可撤回的消息'); return; }
+    const m = list[list.length - 1];
+    this._myMsgs = list.slice(0, -1);
+    this.setData({ myMsgs: this._myMsgs });
+    if (this.store) { this.store.chatMsgs = this._myMsgs.slice(-100); this.persist(); }
+    this.closeSheet();
+    this.logAction('撤回群消息', m.text || m.type || '');
+    this.toast('已撤回最新一条消息 ✓');
+  },
   /* ============ v1.8.9 商品分享到群：上传 / 在售 → 群卡片 → 点开看真详情 ============ */
   _rememberGood(g) {
     if (!g || !g.id) return;
@@ -1287,6 +1415,8 @@ Page({
     this.store.sharedGoods = list.slice(0, 50);
   },
   shareGood(g, label) {
+    if (!this.canEnterGroup(this._homeGroup || 'c001')) return;
+    if (!this.canPostChat()) return;
     if (!g) { this.toast('商品不存在或已下架'); return; }
     this._rememberGood(g);
     this.persist();
@@ -1379,6 +1509,12 @@ Page({
     }).filter(x => x.id);
     /* v1.8.9：聊天消息恢复时同步内部缓存，避免重启后第一条消息冲掉历史 */
     this._myMsgs = Array.isArray(st.chatMsgs) ? st.chatMsgs.slice() : [];
+    /* v1.8.10：群成员禁言/移出状态从本机还原 */
+    const gm = Array.isArray(st.groupMembers) ? st.groupMembers : [];
+    const members = GROUP_MEMBERS.map(m => {
+      const o = gm.filter(x => x && x.id === m.id)[0] || {};
+      return Object.assign({}, m, { muted: !!o.muted, kicked: !!o.kicked });
+    });
     this.setData({
       profile: u,
       grams: st.grams, cash: st.cash,
@@ -1391,6 +1527,9 @@ Page({
       settings: st.settings || {},
       myMsgs: Array.isArray(st.chatMsgs) ? st.chatMsgs.slice() : [],
       chatMute: st.chatMute === true,
+      isGroupOwner: (st.role === 'host' || st.role === 'owner' || !!(st.user && st.user.role === 'host')),
+      groupRules: st.groupRules || { needApprove: true, muteAll: false },
+      groupMembers: members,
       readNotices: st.readNotices || [],
       /* v1.7.5 持久化字段回显（重进小程序不丢状态） */
       role: st.role || '', regAvatar: st.regAvatar || '',
@@ -1556,6 +1695,7 @@ Page({
   /* 社区卡：三张分别打开对应群聊并渲染群名 */
   openHomeGroup(e) {
     const c = e.currentTarget.dataset.c || 'c001';
+    if (!this.canEnterGroup(c)) return;
     this._homeGroup = c;
     this.navTo('p-group', { _homeGroup: c });
   },
@@ -1808,7 +1948,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.9\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.10\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -2190,6 +2330,34 @@ Page({
       else if (code === 'members') this.openMembers();
       else if (code === 'rules') { this.closeSheet(); this.navTo('p-rules'); }
       else if (code === 'service') { this.closeSheet(); wx.makePhoneCall({ phoneNumber: '400-800-1234', fail: () => {} }); }
+      return;
+    }
+    /* v1.8.10 门禁拦截 + 群主管理菜单分发 */
+    if (kind === 'groupDeny') {
+      const cid = (this.store && this.store.communityId) || 'c001';
+      if (code === 'mine') { this.closeSheet(); this.navTo('p-group', { _homeGroup: cid }); }
+      else if (code === 'switch') { this.closeSheet(); this.navTo('p-community'); }
+      else if (code === 'verify') { this.closeSheet(); this.navTo('p-verify-house'); }
+      else if (code === 'rules') { this.closeSheet(); this.navTo('p-rules'); }
+      return;
+    }
+    if (kind === 'groupAdmin') {
+      if (code === 'notice') this.openNoticeEditor('host');
+      else if (code === 'members') this.openChatMembers();
+      else if (code === 'approve') this.toggleGroupRule('needApprove');
+      else if (code === 'muteAll') this.toggleGroupRule('muteAll');
+      else if (code === 'msgs') this.openGroupMsgAdmin();
+      return;
+    }
+    if (kind === 'chatMembers') { this.openMemberOp(code); return; }
+    if (kind === 'memberOp') {
+      if (code === 'mute') this.setMemberState('mute');
+      else if (code === 'kick') this.setMemberState('kick');
+      return;
+    }
+    if (kind === 'groupMsgs') {
+      if (code === 'recall') this.recallLastMsg();
+      else if (code === 'clear') this.clearChatMsgs();
       return;
     }
     if (kind === 'chatSetting') {
