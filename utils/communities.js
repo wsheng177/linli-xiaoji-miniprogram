@@ -92,6 +92,8 @@ const BASE_MEMBERS = { c001: 286, c002: 412, c003: 655, c004: 198, c005: 120 };
 LIST.forEach(c => {
   const n = parseInt((c.id || '').replace(/\D/g, ''), 10) || 0;
   c.members = BASE_MEMBERS[c.id] || (60 + (n * 37) % 520);
+  /* v1.8.16 在线人数：按注册人数稳定派生，仅本机演示展示 */
+  c.online = Math.max(3, Math.round(c.members * (0.03 + (n % 5) * 0.01)));
 });
 const MAP = {};
 LIST.forEach(c => { MAP[c.id] = c; });

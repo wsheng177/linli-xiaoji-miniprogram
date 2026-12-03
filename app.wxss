@@ -1451,3 +1451,50 @@ image[catchtap="goBack"]{cursor:pointer}
 .np-reg-cm-line-main{flex:1;min-width:0}
 .np-reg-cm-line-name{font-size:12px;font-weight:700;color:#1E1A12;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .np-reg-cm-line .np-reg-cm-count{margin-top:3px}
+
+/* ===== v1.8.16 小区中心 / 扫一扫充值（可整段删除回退） ===== */
+.np-hub-hd{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid #F2F0EB;position:sticky;top:0;z-index:5}
+.np-hub-left{width:22px;font-size:25px;line-height:1;color:#333;flex-shrink:0}
+.np-hub-title{font-size:15px;font-weight:700;color:#1E1A12;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+.np-hub-hd-search{flex:1;min-width:0;background:#F6F5F2;border-radius:16px;padding:6px 10px}
+.np-hub-hd-input{font-size:12px;color:#1E1A12;width:100%}
+.np-hub-scan{font-size:11.5px;color:#E1251B;background:#FFF1EA;border-radius:12px;padding:6px 9px;flex-shrink:0}
+.np-hub-cur{display:flex;align-items:center;gap:11px;margin:12px;padding:11px;background:#FFFDF9;border:1px solid #F3EDE3;border-radius:12px}
+.np-hub-cur-img{width:54px;height:54px;border-radius:10px;display:block;flex-shrink:0;background:#F7F5F1}
+.np-hub-cur-info{flex:1;min-width:0}
+.np-hub-cur-name{font-size:14px;font-weight:700;color:#1E1A12}
+.np-hub-cur-sub{font-size:11px;color:#9A9A9A;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-hub-cur-stat{font-size:11px;color:#C08A17;margin-top:4px}
+.np-hub-search{display:flex;align-items:center;gap:7px;margin:0 12px 12px;padding:9px 11px;background:#fff;border:1px solid #EEEAE4;border-radius:10px}
+.np-hub-search-icon{width:15px;height:15px;display:block;flex-shrink:0}
+.np-hub-search-input{flex:1;min-width:0;font-size:12.5px;color:#1E1A12}
+.np-hub-sec{padding:0 14px 8px;font-size:13px;font-weight:700;color:#1E1A12}
+.np-hub-sec-n{font-size:11px;font-weight:400;color:#9A9A9A;margin-left:6px}
+.np-hub-item{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;border-bottom:1px solid #F5F3EF}
+.np-hub-item-img{width:50px;height:50px;border-radius:9px;display:block;flex-shrink:0;background:#F7F5F1}
+.np-hub-item-main{flex:1;min-width:0}
+.np-hub-item-name{font-size:13px;font-weight:700;color:#1E1A12}
+.np-hub-item-meta{font-size:10.5px;color:#9A9A9A;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-hub-item-stat{font-size:11px;color:#C08A17;margin-top:4px}
+.np-hub-btn{flex-shrink:0;font-size:11.5px;padding:6px 11px;border-radius:14px;color:#E1251B;background:#FFF1EA}
+.np-hub-btn.on{color:#8B6514;background:#F7F1E4}
+.np-hub-empty{padding:24px;text-align:center;font-size:12px;color:#9A9A9A}
+.np-hub-apply{margin:14px 12px 24px;padding:13px;background:#FFFDF9;border:1px dashed #E8D9BF;border-radius:12px}
+.np-hub-apply-t{font-size:13px;font-weight:700;color:#1E1A12}
+.np-hub-apply-d{font-size:11px;color:#9A9A9A;line-height:1.6;margin-top:5px}
+.np-hub-apply-btn{display:inline-block;margin-top:9px;font-size:11.5px;color:#E1251B;background:#FFF1EA;border-radius:12px;padding:6px 11px}
+.np-rc-hd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;border-bottom:1px solid #F2F0EB}
+.np-rc-back{width:22px;font-size:25px;line-height:1;color:#333}
+.np-rc-title{font-size:16px;font-weight:700;color:#141414}
+.np-rc-card{margin:14px 12px;padding:14px;background:#FFFDF9;border:1px solid #F3EDE3;border-radius:12px}
+.np-rc-k{font-size:11px;color:#9A9A9A}
+.np-rc-user{font-size:16px;font-weight:700;color:#1E1A12;margin-top:5px}
+.np-rc-sub{font-size:11.5px;color:#9A9A9A;margin-top:3px}
+.np-rc-form{margin:0 12px;background:#fff;border:1px solid #EEEAE4;border-radius:12px;overflow:hidden}
+.np-rc-row{display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid #F5F3EF}
+.np-rc-l{width:86px;font-size:12.5px;color:#6B6B70;flex-shrink:0}
+.np-rc-input{flex:1;min-width:0;font-size:13px;color:#1E1A12}
+.np-rc-tip{margin:10px 14px;font-size:11px;color:#9A9A9A;line-height:1.6}
+.np-rc-ok{margin:12px;border-radius:22px;background:#E1251B;color:#fff;font-size:14px;font-weight:700;text-align:center;padding:12px}
+.np-rc-log{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#fff;border-bottom:1px solid #F5F3EF;font-size:12px;color:#1E1A12}
+.np-rc-log-r{color:#C08A17;flex-shrink:0}

@@ -238,7 +238,10 @@ Page({
     communityAll: COMMUNITY_LIST, communityList: COMMUNITY_LIST, communityKw: '', communityTotal: COMMUNITY_LIST.length,
     /* v1.8.14 小区封面图：全部小区图片映射 + 当前小区封面，群主改图后全站同步 */
     /* v1.8.15 小区注册人数：全小区人数映射 + 当前小区人数，注册完成后全站同步 */
+    /* v1.8.16 小区中心 / 扫一扫充值 */
     communityImageMap: {}, communityImage: '', communityCountMap: {}, communityRegCount: 0,
+    communityOnlineMap: {}, communityHubKw: '',
+    scanUser: null, rechargeGrams: '', rechargeNote: '', rechargeRecords: [],
     verifyType: '', communityApplyStatus: '',
     joinApplied: [], joinRequests: [],
     slotId: '', slotLabel: '', orderTab: 'ALL',
@@ -1420,10 +1423,13 @@ Page({
   buildCommunityCountMap() {
     const st = this.store || STORE.load();
     const inc = (st && st.communityRegCounts) || {};
-    const map = {};
-    COMMUNITY_LIST.forEach(c => { map[c.id] = (Number(c.members) || 0) + (Number(inc[c.id]) || 0); });
+    const map = {}, om = {};
+    COMMUNITY_LIST.forEach(c => {
+      map[c.id] = (Number(c.members) || 0) + (Number(inc[c.id]) || 0);
+      om[c.id] = Number(c.online) || 0;
+    });
     const cid = (st && st.communityId) || this.data.communityId || 'c001';
-    this.setData({ communityCountMap: map, communityRegCount: map[cid] || 0 });
+    this.setData({ communityCountMap: map, communityOnlineMap: om, communityRegCount: map[cid] || 0 });
     return map;
   },
   refreshCommunityCount(cid) {
@@ -1435,6 +1441,73 @@ Page({
     map[id] = n;
     this.setData({ communityCountMap: map, communityRegCount: n });
     return n;
+  },
+  /* ============ v1.8.16 小区中心真页面：定位 / 搜索 / 附近 / 注册切换 / 申请开通 ============ */
+  openCommunityHub() { this.navTo('p-community-hub'); },
+  onHubSearchInput(e) { this.filterCommunities(e.detail && e.detail.value); },
+  hubRegister(e) {
+    const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
+    const c = COMMUNITY_MAP[id];
+    if (!c || !c.open) { this.toast('该小区暂未开通，可申请开通'); return; }
+    this.pickCommunity(id);
+    this.navTo('p-register');
+  },
+  hubSwitch(e) {
+    const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
+    const c = COMMUNITY_MAP[id];
+    if (!c || !c.open) { this.toast('该小区暂未开通'); return; }
+    this.pickCommunity(id);
+    this.logAction('切换小区', c.label);
+    this.goBack();
+  },
+  /* ============ v1.8.16 扫一扫：识别用户二维码 → 群主充值页 ============ */
+  scanForRecharge() {
+    if (!this.data.isGroupOwner) { this.toast('仅群主可使用扫一扫充值'); return; }
+    if (!wx.scanCode) { this.toast('当前环境不支持扫一扫'); return; }
+    wx.scanCode({
+      success: res => {
+        const u = this.parseUserQr(res && res.result);
+        if (!u) { this.toast('未识别用户二维码，请使用用户充值码'); return; }
+        this.navTo('p-host-recharge', { data: { scanUser: u, rechargeGrams: '', rechargeNote: '' } });
+      },
+      fail: () => { this.toast('扫码已取消'); }
+    });
+  },
+  parseUserQr(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return null;
+    if (/^jdxj:\/\//i.test(s)) {
+      const q = s.split('?')[1] || '', p = {};
+      q.split('&').forEach(kv => { const a = kv.split('='); if (a[0]) p[decodeURIComponent(a[0])] = decodeURIComponent(a[1] || ''); });
+      if (p.phone || p.uid) return { phone: p.phone || '', name: p.name || p.nickname || '', uid: p.uid || '' };
+    }
+    if (/^1[3-9]\d{9}$/.test(s)) return { phone: s, name: '', uid: '' };
+    try {
+      const o = JSON.parse(s);
+      if (o && (o.phone || o.uid)) return { phone: o.phone || '', name: o.name || o.nickname || '', uid: o.uid || '' };
+    } catch (e) {}
+    return null;
+  },
+  onRechargeInput(e) {
+    const f = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.f) || 'grams';
+    const o = {}; o[f] = e.detail && e.detail.value; this.setData(o);
+  },
+  confirmRecharge() {
+    if (!this.data.isGroupOwner) { this.toast('仅群主可给用户钱包充值'); return; }
+    const u = this.data.scanUser || {};
+    if (!u.phone && !u.uid) { this.toast('请先扫描用户二维码'); return; }
+    const g = r2(Number(this.data.rechargeGrams) || 0);
+    if (!(g > 0)) { this.toast('请输入充值克数'); return; }
+    const d = new Date(), pad = n => String(n).padStart(2, '0');
+    const rec = { id: 'RC-' + d.getTime(), phone: u.phone || '', name: u.name || '', uid: u.uid || '',
+      grams: g, note: String(this.data.rechargeNote || ''),
+      dt: pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) };
+    const list = (this.store && Array.isArray(this.store.walletRecharges) ? this.store.walletRecharges : []).slice();
+    list.unshift(rec);
+    if (this.store) { this.store.walletRecharges = list; this.persist(); }
+    this.setData({ rechargeRecords: list, rechargeGrams: '', rechargeNote: '' });
+    this.logAction('扫码充值小金豆', (u.name || u.phone || u.uid) + ' +' + g + '克');
+    this.toast('充值成功 ✓ ' + g + ' 克（本机演示）');
   },
   openCommunityPhoto() {
     if (!this.data.isGroupOwner) { this.toast('仅群主可修改小区封面图'); return; }
@@ -1785,6 +1858,7 @@ Page({
     this.setData({
       profile: u,
       grams: st.grams, cash: st.cash,
+      rechargeRecords: Array.isArray(st.walletRecharges) ? st.walletRecharges.slice() : [],
       favorites: favs, myRecycles: st.recycles || [],
       footprints: (st.footprints || []).map(x => Object.assign({}, x, { artName: artName[x.art] || '物' })),
       addresses: st.addresses || [],
@@ -2246,7 +2320,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.15\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.16\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
