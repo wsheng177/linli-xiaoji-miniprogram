@@ -19,6 +19,8 @@ const DEF_COMMUNITY_ID = 'bt001';
 const DEF_COMMUNITY_LABEL = (COMMUNITIES.MAP[DEF_COMMUNITY_ID] || {}).label || '中冶·德贤华府';
 /* v1.8.11 注册选地区：省 / 市两级联动，数据独立成文件 */
 const REGIONS = require('../../utils/regions.js');
+/* v1.8.26 申请开通小区：全国省 / 市 / 区三级下拉 + 地图选点地址识别 */
+const NATIONS = require('../../utils/regions-national.js');
 /* v1.8.21 真实定位与距离：微信原生 gcj02 定位 + Haversine 球面距离 */
 const GEO = require('../../utils/geo.js');
 /* v1.8.21 云服务：真实登录 + 云数据库读写 */
@@ -260,6 +262,12 @@ Page({
     communityOnlineMap: {}, communityHubKw: '',
     scanUser: null, rechargeGrams: '', rechargeNote: '', rechargeRecords: [],
     verifyType: '', communityApplyStatus: '',
+    /* v1.8.26 申请开通小区：名称 / 省市区 / 联系电话三项，地图选点自动回填地址 */
+    applyName: '', applyPhone: '', applyAddr: '', applyLat: 0, applyLng: 0,
+    applyProvince: '', applyCity: '', applyDistrict: '',
+    applyProvinceList: [], applyCityList: [], applyDistrictList: [],
+    applyProvinceIdx: 0, applyCityIdx: 0, applyDistrictIdx: 0,
+    applyWillingOwner: null, applyOwnerText: '',
     joinApplied: [], joinRequests: [],
     slotId: '', slotLabel: '', orderTab: 'ALL',
     hpTrade: '', priceMode: 'A', markup: 30, hpSalePrice: '¥678', hpPriceHint: '', hpOnline: true,
@@ -347,6 +355,13 @@ Page({
     this.stack = [];
     this._lastTab = 'home';
     this._pIndex = 0;
+    /* v1.8.26：新实例首帧就锁定目标页面，避免从弹窗跳转时先闪一下首页再进入目标页。
+       原来 data.cur 固定 p-home，wx.navigateTo 打开的新实例在 onLoad 的纳秒级空档里
+       会按默认值渲染一次首页，用户肉眼可见「闪首页」。 */
+    const view = (options && options.view) || 'p-home';
+    const viewMeta = PAGE_META[view] || {};
+    const viewTab = viewMeta.tab || ((options && options.tab) && TABS[options.tab] ? options.tab : null);
+    this.setData({ cur: view, showTab: viewTab === 'home' || viewTab === 'mall' || viewTab === 'wallet' || viewTab === 'mine', dock: 'none' });
     /* v1.8.9：群内分享商品的临时快照，只由群聊卡片显式传入，不自动跨页透传 */
     this._sharedGood = null;
     this._curOrder = null;
@@ -374,9 +389,15 @@ Page({
       });
       if (patch.walletTab) this.setData({ walletTab: patch.walletTab });
     }
-    const view = (options && options.view) || 'p-home';
     if (options && options.tab && TABS[options.tab]) this._lastTab = options.tab;
     this.setPage(view, false);
+    /* v1.8.26：进入申请页先初始化省市区与三项表单，再询问是否愿意担任群主 */
+    if (view === 'p-community-apply') {
+      this.initCommunityApply();
+      this.openSheet({ sheetTitle: '是否愿意担任该小区的群主？',
+        sheetText: '愿意担任将作为平台审核时的优先条件；不愿意也可以提交开通申请，平台审核后会另行安排群主。',
+        sheetOkText: '是，愿意', sheetCancelText: '否，不担任', sheetAction: 'ownerYes', sheetCancelAction: 'ownerNo' });
+    }
     /* v1.8.25：进入小区中心先按上次定位反推城市，再刷新 GPS；游客也按当前位置定城 */
     if (view === 'p-community-hub') {
       const saved = this.store;
@@ -1225,13 +1246,39 @@ Page({
     };
     Object.keys(o).forEach(k => { if (!(k in d)) d[k] = o[k]; });
     this._sheetAction = o.sheetAction || '';
+    this._sheetCancelAction = o.sheetCancelAction || '';
     this.setData(d);
   },
   closeSheet() { this.setData({ sheetShow: false, sheetItems: [] }); },
-  sheetCancel() { this.closeSheet(); },
+  sheetCancel() {
+    /* v1.8.26：弹窗「否」按钮也可以承载业务选择（是否愿意担任群主） */
+    if (this._sheetCancelAction === 'ownerNo') {
+      this._sheetCancelAction = '';
+      this.closeSheet();
+      this.setData({ applyWillingOwner: false, applyOwnerText: '暂不担任（平台审核后另行安排群主）' });
+      this.toast('已记录：暂不担任群主');
+      return;
+    }
+    this._sheetCancelAction = '';
+    this.closeSheet();
+  },
   noop() { },
   sheetOk() {
     const t = this.data.sheetType;
+    /* v1.8.26 申请开通小区：进入页群主意向选择 + 提交成功提示 */
+    if (this._sheetAction === 'ownerYes') {
+      this._sheetAction = '';
+      this.closeSheet();
+      this.setData({ applyWillingOwner: true, applyOwnerText: '愿意担任该小区群主' });
+      this.toast('已记录：愿意担任群主');
+      return;
+    }
+    if (this._sheetAction === 'applyDone') {
+      this._sheetAction = '';
+      this.closeSheet();
+      this.goBack();
+      return;
+    }
     if (t === 'renameAppeal') return this.submitRenameAppeal(); // v1.8.12 改名申诉
     if (t === 'userTags') return this.saveUserTags();    // v1.8.13 用户画像标签
     if (t === 'editor') return this.saveNotice();        // v1.7.5 公告 / 备注编辑
@@ -1259,8 +1306,10 @@ Page({
       this.toast('客服电话已复制'); return;
     }
     if (this._sheetAction === 'applyCm') {
-      this._sheetAction = ''; this.closeSheet();
-      if (this.store.communityApplyStatus === 'PENDING') { this.toast('小区申请审核中，请耐心等待'); return; }
+      this._sheetAction = '';
+      if (this.store.communityApplyStatus === 'PENDING') { this.closeSheet(); this.toast('小区申请审核中，请耐心等待'); return; }
+      /* v1.8.26：先跳新页，旧页弹层等返回时再收起，杜绝「先闪首页再进申请页」 */
+      this._closeSheetOnShow = true;
       this.navTo('p-community-apply'); return;
     }
     if (this._sheetAction === 'reVerify') {
@@ -2348,6 +2397,11 @@ Page({
   onHide() { this.stopBanner(); },
   /* v1.8.4：从子页返回时恢复轮播，并把本地新增的订单 / 流水 / 推荐位刷新一遍 */
   onShow() {
+    /* v1.8.26：从弹窗确认后跳新页时旧页弹层延后到返回时再关，避免关闭动画造成「闪一下首页」 */
+    if (this._closeSheetOnShow) {
+      this._closeSheetOnShow = false;
+      this.closeSheet();
+    }
     if (this.data && this.data.cur === 'p-home') this.startBanner();
     if (!this.store) return;
     this.refreshWalletBills();
@@ -2662,7 +2716,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.25\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.26\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -2764,12 +2818,111 @@ Page({
 
   openCommunityApply(n) {
     if (n === 1123) {
-      this.openSheet({ sheetType: 'generic', sheetTitle: TXT0[570],
-        sheetText: TXT0[571], sheetOkText: '去申请小区', sheetCancelText: '返回', sheetAction: 'applyCm' });
+      this.openSheet({ sheetType: 'generic', sheetTitle: '申请开通小区',
+        sheetText: '提交后平台将在三个工作日内完成审核，客服会电话联系确认。',
+        sheetOkText: '去申请小区', sheetCancelText: '返回', sheetAction: 'applyCm' });
       return;
     }
     if (this.store.communityApplyStatus === 'PENDING') { this.toast('小区申请审核中，请耐心等待'); return; }
     this.navTo('p-community-apply');
+  },
+
+  /* ============ v1.8.26 申请开通小区：名称 / 省市区 / 电话三项 + 地图选点 ============ */
+  /* 生成省市区三级下拉的统一 patch，地图回填与手选共用，杜绝两处规则不一致 */
+  applyRegionPatch(province, city, district) {
+    const p = NATIONS.PROVINCES.indexOf(province) >= 0 ? province : NATIONS.PROVINCES[0];
+    const cityList = NATIONS.citiesOf(p);
+    const c = cityList.indexOf(city) >= 0 ? city : (cityList[0] || '');
+    const districtList = NATIONS.districtsOf(p, c);
+    const d = districtList.indexOf(district) >= 0 ? district : '';
+    return {
+      applyProvince: p, applyCity: c, applyDistrict: d,
+      applyProvinceList: NATIONS.PROVINCES.slice(), applyCityList: cityList, applyDistrictList: districtList,
+      applyProvinceIdx: Math.max(0, NATIONS.PROVINCES.indexOf(p)),
+      applyCityIdx: Math.max(0, cityList.indexOf(c)),
+      applyDistrictIdx: d ? districtList.indexOf(d) : 0
+    };
+  },
+  initCommunityApply() {
+    const st = this.store || {};
+    let p = this.data.hubProvince || st.regProvince || DEF_PROVINCE;
+    let c = this.data.hubCity || st.regCity || DEF_CITY;
+    if (st.myLat != null && st.myLng != null && GEO.cityOfCoord) {
+      const g = GEO.cityOfCoord(st.myLat, st.myLng);
+      if (g && g.province) { p = g.province; c = g.city || c; }
+    }
+    const patch = this.applyRegionPatch(p, c, '');
+    const draft = st.communityApplyDraft || {};
+    Object.assign(patch, {
+      applyName: draft.name || '', applyPhone: draft.phone || '',
+      applyAddr: draft.address || '', applyLat: Number(draft.lat) || 0, applyLng: Number(draft.lng) || 0,
+      applyWillingOwner: null, applyOwnerText: ''
+    });
+    this.setData(patch);
+  },
+  onApplyNameInput(e) { this.setData({ applyName: e.detail && e.detail.value || '' }); },
+  onApplyPhoneInput(e) { this.setData({ applyPhone: e.detail && e.detail.value || '' }); },
+  onApplyProvincePick(e) {
+    const p = NATIONS.PROVINCES[Number(e.detail.value) || 0] || NATIONS.PROVINCES[0];
+    this.setData(this.applyRegionPatch(p, '', ''));
+  },
+  onApplyCityPick(e) {
+    const c = this.data.applyCityList[Number(e.detail.value) || 0] || '';
+    this.setData(this.applyRegionPatch(this.data.applyProvince, c, ''));
+  },
+  onApplyDistrictPick(e) {
+    const d = this.data.applyDistrictList[Number(e.detail.value) || 0] || '';
+    this.setData({ applyDistrict: d, applyDistrictIdx: Math.max(0, this.data.applyDistrictList.indexOf(d)) });
+  },
+  /* 微信地图选点：name 回填小区名称，address 回填详细地址并识别省市区 */
+  pickApplyLocation() {
+    if (!wx.chooseLocation) { this.toast('当前微信版本不支持地图选点，请手动填写小区名称'); return; }
+    wx.chooseLocation({
+      success: res => {
+        const name = String((res && res.name) || '').trim();
+        const address = String((res && res.address) || '').trim();
+        const patch = { applyName: name || this.data.applyName, applyAddr: address,
+          applyLat: Number(res && res.latitude) || 0, applyLng: Number(res && res.longitude) || 0 };
+        const region = NATIONS.matchRegion(address);
+        if (region.province) Object.assign(patch, this.applyRegionPatch(region.province, region.city, region.district));
+        this.setData(patch);
+        this.toast('已从地图带入小区名称与详细地址');
+      },
+      fail: err => {
+        const msg = String((err && err.errMsg) || '');
+        if (msg.indexOf('auth') >= 0 || msg.indexOf('deny') >= 0) {
+          wx.showModal({ title: '需要位置权限', content: '请在设置中允许使用我的地理位置，再回到本页选点。',
+            confirmText: '去设置', success: r => { if (r.confirm && wx.openSetting) wx.openSetting({}); } });
+        } else {
+          this.toast('已取消地图选点');
+        }
+      }
+    });
+  },
+  /* 提交申请需要云端会话：未登录时用微信静默登录换真实会话，保证客服能拿到申请 */
+  async ensureApplySession() {
+    if (this._cloudLoggedIn) return true;
+    if (!wx.login) return false;
+    return new Promise(resolve => {
+      wx.login({
+        success: async res => {
+          const code = res && res.code;
+          if (!code) { resolve(false); return; }
+          try {
+            const appid = (wx.getAccountInfoSync && wx.getAccountInfoSync().miniProgram.appId) || '';
+            const { data: session, error } = await CLOUD_CLIENT.auth.signInWithWechat(code, appid);
+            if (error || !session || !session.user) { resolve(false); return; }
+            if (getApp()) getApp().resetSession();
+            this._cloudUser = session.user;
+            this._cloudLoggedIn = true;
+            await this.applyCloudUser(session.user, 'wechat');
+            this.setData({ loggedIn: true });
+            resolve(true);
+          } catch (e) { resolve(false); }
+        },
+        fail: () => resolve(false)
+      });
+    });
   },
   openLocSheet() {
     /* v1.8.25：定位菜单从真实小区动态取当前城市最近的 3 个，不再写死任何小区 */
@@ -3385,15 +3538,47 @@ Page({
   },
 
   /* ---- §9 同根因提交类：真实落库 ---- */
-  submitCommunityApply() {
+  async submitCommunityApply() {
     if (this.store.communityApplyStatus === 'PENDING') { this.toast('小区申请审核中，请耐心等待'); return; }
-    if (this.data.onMap.p_community_apply_togCheck !== 891) { this.toast('请先确认信息真实有效'); return; }
+    const name = String(this.data.applyName || '').trim();
+    const phone = String(this.data.applyPhone || '').trim();
+    if (!name) { this.toast('请填写申请的小区名称'); return; }
+    const dup = COMMUNITY_LIST.filter(c => c.label === name || (name.length >= 4 && c.label.indexOf(name) >= 0) || (c.label.length >= 4 && name.indexOf(c.label) >= 0))[0];
+    if (dup) { this.toast('该小区已在清单中（' + dup.label + '），无需重复申请'); return; }
+    if (!this.data.applyProvince || !this.data.applyCity || !this.data.applyDistrict) {
+      this.toast('请选择所在省 / 市 / 区'); return;
+    }
+    if (!/^1\d{10}$/.test(phone)) { this.toast('请填写 11 位联系电话'); return; }
+
+    /* v1.8.26：真实云端提交。先确保会话，再写 feedbacks(COMMUNITY_APPLY)，成功后才提示。 */
+    const ok = await this.ensureApplySession();
+    if (!ok) { this.toast('登录失败，请稍后重试或先微信登录'); return; }
+    const d = new Date();
+    const p2 = n => String(n).padStart(2, '0');
+    const item = {
+      id: 'ca' + Date.now(),
+      name: name, province: this.data.applyProvince, city: this.data.applyCity, district: this.data.applyDistrict,
+      address: this.data.applyAddr || '', phone: phone,
+      lat: Number(this.data.applyLat) || 0, lng: Number(this.data.applyLng) || 0,
+      willingOwner: this.data.applyWillingOwner === true,
+      status: 'PENDING', createdAt: p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes())
+    };
+    const u = this._cloudUser || this.data.profile || {};
+    const r = await CLOUD.feedbacks.create({
+      type: 'COMMUNITY_APPLY', content: JSON.stringify(item),
+      owner_name: u.nickname || u.name || null
+    });
+    if (r && r.error) { this.toast('提交失败：' + (r.error.message || '请稍后重试')); return; }
+
     this.store.communityApplyStatus = 'PENDING';
+    this.store.communityApplies = [item].concat((this.store.communityApplies || []).slice(0, 19));
+    this.store.communityApplyDraft = item;
+    this.persist();
     this.setData({ communityApplyStatus: 'PENDING' });
-    this.persist(); this.logAction('提交小区创建申请', this.data.communityLabel);
-    this.toast('小区申请已提交，等待审核');
-    /* v1.8.4：按钮态通过 patch.data 透传，新实例 setPage 后仍然生效 */
-    this.navTo('p-community', { data: { dockMain: '审核中 ✓' } });
+    this.logAction('提交小区开通申请', name);
+    this.openSheet({ sheetType: 'generic', sheetTitle: '申请已提交',
+      sheetText: '我们将在三个工作日内完成审核，请注意接听电话，客服会与你联系确认。',
+      sheetOkText: '我知道了', sheetCancelText: '', sheetAction: 'applyDone' });
   },
   submitHouseVerify() {
     const v = this.data.verifyType || (this.store.user || {}).verifyType;

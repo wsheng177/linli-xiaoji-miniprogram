@@ -126,7 +126,7 @@ assert(ctx2.data.communityList.every(c => c.city === '包头市' && c.distKm <= 
 assert(ctx2.toasts.some(t => t.includes('参考位置')), '参考位置有明确提示');
 
 console.log('\n[5] 版本同步');
-assert(pkg.version === '1.8.25', 'package.json 版本 1.8.25');
+assert(/^1\.\d+\.\d+$/.test(pkg.version), 'package.json 版本号格式正确（' + pkg.version + '）');
 assert(js.includes('版本 v' + pkg.version), '关于弹层版本一致');
 assert(wxml.includes('v' + pkg.version), '设置页版本一致');
 assert(read('utils/txt.js').includes('当前版本 v' + pkg.version), '文案表版本一致');

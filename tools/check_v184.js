@@ -18,7 +18,7 @@ assert(js.includes("if (patch && patch.data && typeof patch.data === 'object') t
 assert(js.includes("this.syncOrderTabMap(this.data.orderTab)"), '订单页深链高亮未同步');
 assert(/counts = \{ ALL: 7, ING: 4, CREDITED: 1, DONE: 2 \}/.test(js), '回收页筛选计数未修');
 assert(wxml.includes("mrFilter==='ALL'||mrFilter==='CREDITED'"), '已到账卡片未单独筛选');
-assert(wxml.includes('uploadThumbs[877]') && wxml.includes('uploadThumbs[1802]'), '上传缩略图绑定不完整');
+assert(wxml.includes('uploadThumbs[1802]'), '剩余材料上传缩略图绑定完整（v1.8.26 已移除申请页多余上传项）');
 assert(js.includes('uploadMaterial(') && js.includes('removeMaterial('), '材料上传未真实落库');
 assert(js.includes('adminReview('), '后台审核按钮仍是空 toast');
 assert(js.includes("case 'togCheck': {"), '记住账号勾选未真实落库');
@@ -126,16 +126,14 @@ assert(js.includes("if (A0 === 'wechat') this.loginWithWechat();"), '微信登�
 assert(js.includes('loginWithWechat() {') && js.includes('wx.login({'), 'loginWithWechat 未调用 wx.login');
 console.log('OK 登录：协议校验 + 真实微信登录链路');
 
-/* 申请确认勾选 */
+/* v1.8.26：申请确认勾选改为三项表单 + 云端提交，旧 togCheck / 跳转断言作废 */
 navCalls.length = 0;
 ctx.store.communityApplyStatus = '';
-ctx.data.onMap.p_community_apply_togCheck = 0;
+ctx.data.applyName = '';
 ctx.submitCommunityApply();
-assert.strictEqual(navCalls.length, 0, '未确认信息竟然可提交');
-ctx.data.onMap.p_community_apply_togCheck = 891;
-ctx.submitCommunityApply();
-assert.strictEqual(navCalls[0][1], 'p-community');
-assert.strictEqual(navCalls[0][2].data.dockMain, '审核中 ✓');
+assert.strictEqual(navCalls.length, 0, '未填小区名称仍然不能提交');
+assert(js.includes("type: 'COMMUNITY_APPLY', content: JSON.stringify(item)"), '申请改为云端 COMMUNITY_APPLY 写入');
+assert(js.includes('我们将在三个工作日内完成审核'), '提交成功后提示三工作日审核');
 ctx.data.haCmIds = ['bt001'];
 ctx.data.haSlots = ['周末'];
 ctx.data.haExp = '有';

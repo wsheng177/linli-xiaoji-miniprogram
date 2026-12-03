@@ -1528,3 +1528,24 @@ image[catchtap="goBack"]{cursor:pointer}
 .np-qr-canvas{width:220px;height:220px;background:#FFF}
 .np-qr-tip{margin-top:10px;font-size:12px;color:#4A4A50;text-align:center;line-height:1.5}
 .np-qr-tip-sub{margin-top:3px;font-size:10px;color:#9A9A9E}
+
+/* ===== v1.8.26 申请开通小区：三项精简表单（可整段删除回退） ===== */
+.np-ca-wrap{padding:12px 12px 24px}
+.np-ca-card{background:#fff;border:1px solid #EFEFF2;border-radius:14px;padding:4px 14px 8px;box-shadow:0 2px 8px rgba(20,20,20,.03)}
+.np-ca-field{padding:14px 0;border-bottom:1px solid #F4F4F6}
+.np-ca-field:last-of-type{border-bottom:none}
+.np-ca-label{font-size:14px;font-weight:700;color:#141414;margin-bottom:10px;display:flex;align-items:center;gap:3px}
+.np-ca-req{color:#E1251B;font-size:13px}
+.np-ca-row{display:flex;gap:8px;align-items:center}
+.np-ca-input{flex:1;min-width:0;height:46px;line-height:24px;padding:10px 12px;border:1px solid #E9E9ED;border-radius:10px;background:#fff;font-size:14px;color:#141414;box-sizing:border-box}
+.np-ca-input:focus{border-color:#E1251B}
+.np-ca-input::placeholder{color:#A8A8AE;font-size:13px}
+.np-ca-map{flex-shrink:0;height:46px;min-width:82px;padding:0 12px;border-radius:10px;background:#FFF1EA;color:#E1251B;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.np-ca-map:active{opacity:.7}
+.np-ca-addr{margin-top:9px;padding:9px 10px;border-radius:8px;background:#F7F8FA;color:#4A4A50;font-size:12px;line-height:1.5;word-break:break-all}
+.np-ca-hint{margin-top:7px;font-size:11px;color:#A0A0A6;line-height:1.5}
+.np-ca-pickers{display:flex;gap:8px}
+.np-ca-picker{flex:1;min-width:0;height:46px;line-height:24px;padding:10px 10px;border:1px solid #E9E9ED;border-radius:10px;background:#fff;font-size:13px;color:#141414;box-sizing:border-box;display:flex;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.np-ca-picker.ph{color:#A8A8AE}
+.np-ca-state{margin-top:12px;padding:10px 12px;border-radius:9px;background:#F3FAF6;color:#1E9E6A;font-size:12px;line-height:1.5}
+.np-ca-foot{margin:14px 2px 0;font-size:11px;color:#9A9A9E;line-height:1.6}
