@@ -1351,3 +1351,11 @@ image[catchtap="goBack"]{cursor:pointer}
 /* 3) 推荐商品卡：价格用品牌红，原价灰色（与商城卡一致） */
 .ph-home .sb-item .pr .mp-i{color:#E1251B!important;-webkit-text-fill-color:#E1251B!important;font-weight:700!important}
 .ph-home .sb-item .pr .mp-s{color:#B0B0B0!important;-webkit-text-fill-color:#B0B0B0!important;text-decoration:line-through!important}
+
+/* ===== v1.8.5 本地账号闭环：游客态登录引导 + 设置页账号入口（可整段删除回退） ===== */
+.ac-guest{display:flex!important;align-items:center;gap:12px;padding:14px!important;cursor:pointer}
+.ac-guest-av{width:46px;height:46px;border-radius:50%;background:#FFF1EA;color:#E1251B;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;flex-shrink:0}
+.ac-guest-txt{flex:1;min-width:0}
+.ac-guest-title{font-size:15px;font-weight:700;color:#141414}
+.ac-guest-sub{font-size:11.5px;color:#9A9A9A;margin-top:5px;line-height:1.5}
+.np-row.np-danger .np-row-l{color:#E1251B!important}

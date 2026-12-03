@@ -87,15 +87,21 @@
   <view class="wp-notice">{{txt[245]}}</view>
 </scroll-view>
 <scroll-view scroll-y="true" class="page active" style="" id="mineBody" wx:if="{{cur==='p-mine'}}">
-<view class="{{cls[446]}} mh-mine">
+<!-- v1.8.5 游客态：未登录显示登录引导，已登录展示原有资料 -->
+<view wx:if="{{!loggedIn}}" class="np-card np-mt12 ac-guest" catchtap="openLoginPage" hover-class="u-press" hover-stay-time="80">
+<view class="ac-guest-av">游</view>
+<view class="ac-guest-txt"><view class="ac-guest-title">登录 / 注册</view><view class="ac-guest-sub">登录后使用钱包、订单、回收等全部功能</view></view>
+<view class="np-arrow">›</view>
+</view>
+<view class="{{cls[446]}} mh-mine" wx:if="{{loggedIn}}">
 <image class="{{cls[447]}} av-img" src="{{profile.avatar}}" mode="aspectFill" style="cursor:pointer" catchtap="goPage" data-p="p-profile"/>
 <view class="{{cls[448]}}" style="cursor:pointer" catchtap="goPage" data-p="p-profile">
-<view class="{{cls[449]}}">{{txt[247]}}<view class="{{cls[450]}}">{{txt[248]}}</view>
+<view class="{{cls[449]}}">{{profile.nickname||txt[247]}}<view class="{{cls[450]}}">{{txt[248]}}</view>
 </view>
 <view class="{{cls[451]}}">{{txt[249]}}</view>
 </view>
 </view>
-<view class="{{cls[460]}}">
+<view class="{{cls[460]}}" wx:if="{{loggedIn}}">
 <view class="{{cls[461]}}">{{txt[253]}}<view class="{{cls[462]}}" style="cursor:pointer" catchtap="onTap" hover-class="u-press" hover-stay-time="80" data-act="33" data-n="462">{{txt[254]}}</view>
 </view>
 <view class="{{cls[463]}}" id="mOrders">
@@ -105,15 +111,15 @@
 <view class="{{cls[477]}}" catchtap="onTap" hover-class="u-press" hover-stay-time="80" data-act="37" data-n="477"><view class="{{cls[478]}}" style="color:#9A9A9A"><image class="{{cls[479]}}" style="width:23px;height:23px;display:block;flex-shrink:0" src="/images/i_d9af9a7cde5822.png" mode="scaleToFill"/></view><view class="{{cls[480]}}">{{txt[259]}}</view></view>
 </view>
 </view>
-<view class="np-sec-title mine-sec">{{txt[1263]}}</view>
-<view class="{{cls[481]}}" id="mCells">
+<view class="np-sec-title mine-sec" wx:if="{{loggedIn}}">{{txt[1263]}}</view>
+<view class="{{cls[481]}}" id="mCells" wx:if="{{loggedIn}}">
 <view class="{{cls[482]}}" catchtap="onTap" hover-class="u-press" hover-stay-time="80" data-act="6" data-n="482"><view class="{{cls[483]}}" style="color:#E1251B"><image class="{{cls[484]}}" style="width:23px;height:23px;display:block;flex-shrink:0" src="/images/i_02a7bd2ecd68aa.png" mode="scaleToFill"/></view><view class="{{cls[485]}}">{{txt[260]}}</view><view class="{{cls[2413]}}"></view></view>
 <view class="{{cls[486]}}" catchtap="goPage" hover-class="u-press" hover-stay-time="80" data-p="p-footprints"><view class="{{cls[487]}}" style="color:#E1251B"><image class="{{cls[488]}}" style="width:23px;height:23px;display:block;flex-shrink:0" src="/images/i_footprint.png" mode="scaleToFill"/></view><view class="{{cls[489]}}">{{txt[261]}}</view><view class="{{cls[490]}}">{{footprints.length ? footprints.length + txt[1269] : txt[1270]}}</view></view>
 <view class="{{cls[491]}}" catchtap="onTap" hover-class="u-press" hover-stay-time="80" data-act="5" data-n="491"><view class="{{cls[492]}}" style="color:#E1251B"><image class="{{cls[493]}}" style="width:23px;height:23px;display:block;flex-shrink:0" src="/images/i_ad4046ac28e22f.png" mode="scaleToFill"/></view><view class="{{cls[494]}}">{{txt[263]}}</view><view class="{{cls[2414]}}"></view></view>
 <view class="{{cls[2396]}}" catchtap="goPage" hover-class="u-press" hover-stay-time="80" data-p="p-favorites"><view class="{{cls[2397]}}" style="color:#E1251B"><image class="{{cls[2398]}}" style="width:23px;height:23px;display:block;flex-shrink:0" src="/images/i_fav_star.png" mode="scaleToFill"/></view><view class="{{cls[2399]}}">{{txt[1262]}}</view><view class="{{cls[2412]}}">{{favorites.length ? favorites.length + ' 件' : '还没收藏'}}</view></view>
 </view>
-<view class="np-sec-title mine-sec">{{txt[1264]}}</view>
-<view class="{{cls[495]}}" id="mList">
+<view class="np-sec-title mine-sec" wx:if="{{loggedIn}}">{{txt[1264]}}</view>
+<view class="{{cls[495]}}" id="mList" wx:if="{{loggedIn}}">
 <view class="{{cls[496]}}" catchtap="onTap" hover-class="u-press" hover-stay-time="80" data-act="26" data-n="496"><view class="{{cls[497]}}"><image class="{{cls[498]}}" style="width:16px;height:16px;display:block;flex-shrink:0" src="/images/i_b9812ac966d28b.png" mode="scaleToFill"/></view><view class="{{cls[499]}}">{{txt[264]}}</view><view class="{{cls[500]}}">{{txt[265]}}</view><view class="{{cls[501]}}">{{txt[266]}}</view></view>
 <view class="{{cls[502]}}" catchtap="onTap" hover-class="u-press" hover-stay-time="80" data-act="32" data-n="502"><view class="{{cls[503]}}"><image class="{{cls[504]}}" style="width:16px;height:16px;display:block;flex-shrink:0" src="/images/i_8322226a025bd8.png" mode="scaleToFill"/></view><view class="{{cls[505]}}">{{txt[250]}}</view><view class="{{cls[506]}}">{{txt[251]}}</view><view class="{{cls[507]}}">{{txt[269]}}</view></view>
 <view class="{{cls[508]}}" catchtap="onTap" hover-class="u-press" hover-stay-time="80" data-act="39" data-n="508"><view class="{{cls[509]}}"><image class="{{cls[510]}}" style="width:16px;height:16px;display:block;flex-shrink:0" src="/images/i_92822ac4c48f76.png" mode="scaleToFill"/></view><view class="{{cls[511]}}">{{txt[270]}}</view><view class="{{cls[512]}}">{{txt[271]}}</view><view class="{{cls[513]}}">{{txt[272]}}</view></view>
@@ -381,7 +387,17 @@
   <view class="np-card np-mt12">
     <view class="np-row" catchtap="goPage" data-p="p-privacy"><text class="np-row-l">隐私政策</text><text class="np-arrow">›</text></view>
     <view class="np-row" catchtap="goPage" data-p="p-agreement"><text class="np-row-l">用户协议</text><text class="np-arrow">›</text></view>
-    <view class="np-row np-row-last" catchtap="aboutApp"><text class="np-row-l">关于金豆小集</text><text class="np-row-r">v1.8.4</text><text class="np-arrow">›</text></view>
+    <view class="np-row np-row-last" catchtap="aboutApp"><text class="np-row-l">关于金豆小集</text><text class="np-row-r">v1.8.5</text><text class="np-arrow">›</text></view>
+  </view>
+  <!-- v1.8.5 账号闭环：登录 / 退出 / 注销 -->
+  <view class="np-card np-mt12" wx:if="{{loggedIn}}">
+    <view class="np-row np-row-last" catchtap="logoutUser"><text class="np-row-l">退出登录</text><text class="np-row-r">保留本机资料</text><text class="np-arrow">›</text></view>
+  </view>
+  <view class="np-card np-mt12" wx:if="{{loggedIn||regDone}}">
+    <view class="np-row np-row-last np-danger" catchtap="cancelAccount"><text class="np-row-l">注销账号</text><text class="np-row-r">清空全部本机数据</text><text class="np-arrow">›</text></view>
+  </view>
+  <view class="np-card np-mt12" wx:if="{{!loggedIn}}">
+    <view class="np-row np-row-last" catchtap="openLoginPage"><text class="np-row-l">登录 / 注册</text><text class="np-arrow">›</text></view>
   </view>
 </scroll-view>
 

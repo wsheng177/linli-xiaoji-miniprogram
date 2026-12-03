@@ -217,7 +217,10 @@ Page({
     ahList: [], agList: [], aoList: [], asList: [], auList: [],
     ahTabText: '', agTabText: '', aoTabText: '', asTabText: '', auTabText: '',
     /* v1.8.4 材料上传：n → 本机图片路径，点击上传格真选图并回显 */
-    uploadThumbs: {}
+    uploadThumbs: {},
+    /* v1.8.5 本地账号闭环：登录态 / 游客态 */
+    loggedIn: true, userName: '', regDone: false, regCommunityPicked: false,
+    loginPhone: '', loginCode: '', smsCode: '', smsLeft: 0
   },
 
   onLoad(options) {
@@ -520,11 +523,19 @@ Page({
         this.navTo('p-admin');
         this.toast('登录成功 ✓ 欢迎回到运营控制台'); return;
       }
-      case 'doLogin':
+      case 'doLogin': {
         if (!this._agreed) { this.toast('请先阅读并同意用户协议与隐私政策'); return; }
-        if (A0 === 'wechat') { this.toast('授权成功 ✓'); this.navTo('p-register'); }
-        else this.openSheet({ sheetType: 'phone', sheetTitle: '手机号登录', sheetOkText: '确认登录', sheetCancelText: '取消' });
+        if (A0 === 'wechat') {
+          /* v1.8.5：已注册用户一键登录直接进首页；新用户先去完善资料 */
+          if (this.data.regDone) this.finishLogin('wechat');
+          else { this.toast('授权成功 ✓'); this.navTo('p-register'); }
+        } else {
+          this.setData({ loginPhone: '', loginCode: '' });
+          this.openSheet({ sheetType: 'phone', sheetTitle: '手机号登录', sheetOkText: '确认登录', sheetCancelText: '取消' });
+        }
         return;
+      }
+      case 'finishRegister': this.finishRegister(); return;
       case 'toggleAgree': {
         this._agreed = !this._agreed;
         const e = IDS['agreeChk'];
@@ -1069,15 +1080,30 @@ Page({
       if (v) this.commitVerify(v);
       return;
     }
+    /* v1.8.5 账号闭环：二次确认链 */
+    if (this._sheetAction === 'logoutUser') {
+      this._sheetAction = ''; this.doLogoutUser(); return;
+    }
+    if (this._sheetAction === 'cancelAccount1') {
+      this._sheetAction = ''; this.doCancelAccount(); return;
+    }
+    if (this._sheetAction === 'cancelAccount2') {
+      this._sheetAction = ''; this.reallyCancelAccount(); return;
+    }
+    if (this._sheetAction === 'goLogin') {
+      this._sheetAction = ''; this.openLoginPage(); return;
+    }
     this.closeSheet();
   },
   onPhoneInput(e) { this.setData({ phone: e.detail.value }); },
   onCodeInput(e) { this.setData({ code: e.detail.value }); },
   sendCode() {
     if (!/^1[3-9]\d{9}$/.test(this.data.phone || '')) { this.toast('请输入正确的手机号'); return; }
+    /* v1.8.5：生成本机演示验证码并要求输入匹配，不再"任意码均可" */
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    this.setData({ smsCode: code, codeBtn: '60s 后重发' });
     let s = 60;
-    this.setData({ codeBtn: s + 's 后重发' });
-    this.toast('验证码已发送（演示环境任意验证码均可）');
+    this.toast('验证码已发送：' + code + '（演示码，仅本机可见）');
     if (this._codeTimer) clearInterval(this._codeTimer);
     this._codeTimer = setInterval(() => {
       s--;
@@ -1087,8 +1113,16 @@ Page({
   },
   doPhoneLogin() {
     if (!this._agreed) { this.toast('请先阅读并同意用户协议与隐私政策'); return; }
-    if (!/^1[3-9]\d{9}$/.test(this.data.phone || '')) { this.toast('请输入正确的手机号'); return; }
-    this.closeSheet(); this.toast('登录成功 ✓'); this.goTabStr('home');
+    const phone = String(this.data.phone || '').trim();
+    if (!/^1[3-9]\d{9}$/.test(phone)) { this.toast('请输入正确的手机号'); return; }
+    if (!this.data.smsCode) { this.toast('请先获取验证码'); return; }
+    if (String(this.data.code || '').trim() !== this.data.smsCode) { this.toast('验证码不正确，请重新输入'); return; }
+    /* 手机号作为本机账号标识写入 user，供"我的"页展示 */
+    const u = Object.assign({}, this.data.profile || {}, { phone: phone });
+    if (this.store) { this.store.user = u; }
+    this.setData({ profile: u });
+    this.closeSheet();
+    this.finishLogin('phone');
   },
   sendMsg() {
     const v = (this.getVal('chatInput') || '').trim();
@@ -1135,6 +1169,10 @@ Page({
   loadStore() {
     const st = STORE.load();
     this.store = st;
+    /* v1.8.5：兼容旧本机数据缺 loggedIn 字段，默认按已登录演示态处理 */
+    if (st.loggedIn === undefined) st.loggedIn = true;
+    this.setData({ loggedIn: st.loggedIn !== false, regDone: st.regDone === true,
+      regCommunityPicked: st.regCommunityPicked === true });
     const u = st.user;
     const artName = { bag: '包', shoes: '鞋', knit: '衣', perfume: '妆', bear: '熊', mug: '杯', blocks: '积木', makeup: '彩' };
     const favs = (st.favorites || []).map(id => {
@@ -1555,7 +1593,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.4\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n资料存放在本机，不会上传第三方。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.5\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -1680,8 +1718,8 @@ Page({
     const c = COMMUNITY_MAP[id];
     if (!c) return;
     if (!c.open) { this.toast('该小区暂未开通，请选择其他小区'); return; }
-    this.setData({ communityId: id, communityLabel: c.label, locText: c.label + ' · ' + c.dist });
-    this.store.communityId = id; this.store.communityLabel = c.label;
+    this.setData({ communityId: id, communityLabel: c.label, locText: c.label + ' · ' + c.dist, regCommunityPicked: true });
+    this.store.communityId = id; this.store.communityLabel = c.label; this.store.regCommunityPicked = true;
     const u = Object.assign({}, this.data.profile, { community: c.label + '闲置群' });
     this.store.user = u;
     this.setData({ profile: u }); this.persist();
@@ -2307,6 +2345,86 @@ Page({
     try { const info = wx.getStorageInfoSync && wx.getStorageInfoSync(); kb = (info && info.currentSize) || 0; } catch (e) {}
     this.setData({ cacheSize: kb ? kb + ' KB' : '0 KB' });
   },
+
+  /* ================= v1.8.5 本地账号闭环 ================= */
+  /* 统一登录落地：写登录态 + 落本机，返回首页 */
+  finishLogin(method) {
+    const label = method === 'wechat' ? '微信一键登录' : '手机号登录';
+    if (this.store) { this.store.loggedIn = true; this.store.regDone = true; this.persist(); }
+    this.setData({ loggedIn: true, regDone: true });
+    this.logAction('账号登录', label);
+    this.goTabStr('home');
+    this.toast('登录成功 ✓ 欢迎回来');
+  },
+  /* 注册页「完成注册」：身份 / 昵称 / 小区必填校验后落地账号 */
+  finishRegister() {
+    const role = this.data.role || (this.store && this.store.role) || '';
+    const nick = String(this.data.val && this.data.val[IDS.regNick] || '').trim();
+    const cm = this.data.communityLabel || (this.store && this.store.communityLabel) || '';
+    const cmPicked = this.data.regCommunityPicked || (this.store && this.store.regCommunityPicked);
+    if (!role) { this.toast('请选择你的身份'); return; }
+    if (!nick) { this.toast('请填写昵称'); return; }
+    if (!cm || cm === '未选择' || !cmPicked) { this.toast('请选择所在小区'); return; }
+    const u = Object.assign({}, this.data.profile || {}, { nickname: nick, name: nick, role: role });
+    if (this.store) {
+      this.store.user = u; this.store.role = role; this.store.regDone = true; this.store.loggedIn = true;
+    }
+    this.setData({ profile: u, role: role, regDone: true });
+    this.persist();
+    this.logAction('完成注册', nick + ' · ' + (role === 'host' ? '回收官' : '业主'));
+    this.goTabStr('home');
+    this.toast('注册成功 ✓ 已为你创建本地账号');
+  },
+  /* 设置页「退出登录」：保留本机数据，仅清登录态 */
+  logoutUser() {
+    this.openSheet({ sheetType: 'generic', sheetTitle: '退出登录',
+      sheetText: '退出后「我的」页面将显示登录入口，本机资料与订单会保留，下次登录仍可看到。确认退出吗？',
+      sheetOkText: '确认退出', sheetCancelText: '取消', sheetAction: 'logoutUser' });
+  },
+  doLogoutUser() {
+    if (this.store) { this.store.loggedIn = false; this.persist(); }
+    this.setData({ loggedIn: false });
+    this.logAction('退出登录', '');
+    this.goTabStr('home');
+    this.toast('已退出登录');
+  },
+  /* 设置页「注销账号」：二次确认 + 清空本机全部用户数据 */
+  cancelAccount() {
+    this.openSheet({ sheetType: 'generic', sheetTitle: '注销账号',
+      sheetText: '注销将永久清空本机的账号、订单、钱包流水、收藏、地址等全部资料，且不可恢复。此操作只影响当前手机，不会删除平台数据。确认继续吗？',
+      sheetOkText: '我已了解，继续', sheetCancelText: '取消', sheetAction: 'cancelAccount1' });
+  },
+  doCancelAccount() {
+    this.openSheet({ sheetType: 'generic', sheetTitle: '再次确认注销',
+      sheetText: '这是最后一次确认。点击「确认注销」后本机数据将立即清空并无法找回。',
+      sheetOkText: '确认注销', sheetCancelText: '我再想想', sheetAction: 'cancelAccount2' });
+  },
+  reallyCancelAccount() {
+    try { wx.removeStorageSync(STORE.KEY); } catch (e) {}
+    this.store = STORE.reset();
+    this.store.loggedIn = false; this.store.regDone = false; this.store.regCommunityPicked = false;
+    STORE.save(this.store);
+    this.setData({
+      loggedIn: false, regDone: false, regCommunityPicked: false,
+      grams: 0, cash: 0, favorites: [], addresses: [], addrCount: 0,
+      history: [], feedbacks: [], myOrders: [], myRecycles: [], readNotices: [],
+      role: '', regAvatar: '', verifyType: '', walletBills: [], walletAllCount: 0,
+      orderNotes: {}, hostOrders: {}, materials: {}, uploadThumbs: {},
+      profile: { name: '', nickname: '', phone: '', avatar: '', community: '', verified: false }
+    });
+    this.goTabStr('home');
+    this.toast('账号已注销，本机资料已清空');
+  },
+  /* 游客态引导登录：受保护动作先弹登录提示 */
+  requireLogin(then) {
+    if (this.data.loggedIn) { if (then) then(); return true; }
+    this.openSheet({ sheetType: 'generic', sheetTitle: '请先登录',
+      sheetText: '登录后才能使用这个功能。本小程序为演示版，登录即使用本地演示账号，资料只存在你的手机里。',
+      sheetOkText: '去登录', sheetCancelText: '稍后再说', sheetAction: 'goLogin' });
+    this._pendingLoginAction = then || null;
+    return false;
+  },
+  openLoginPage() { this.closeSheet(); this.navTo('p-login'); },
 
   toast(msg) {
     if (this._tt) clearTimeout(this._tt);

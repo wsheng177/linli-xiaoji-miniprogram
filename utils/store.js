@@ -51,7 +51,11 @@ const DEFAULT = {
   adminRemember: '',        // 运营登录「记住账号」
   materials: {},            // 材料上传格 n → 本机图片路径
   exRecords: [],            // 兑换记录
-  haSyncedAt: ''            // 最近一次社区资料同步时间
+  haSyncedAt: '',           // 最近一次社区资料同步时间
+  /* v1.8.5 本地账号闭环：默认已登录演示账号；改 false 即可让首启进入游客态 */
+  loggedIn: true,
+  regDone: false,              // 是否已完成注册
+  regCommunityPicked: false    // 注册流程中是否真实选过小区（必填校验用）
 };
 
 /* 新增字段做类型兜底，避免旧版本写入的 null / 非数组导致页面报错 */
