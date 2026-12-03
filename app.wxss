@@ -1337,3 +1337,17 @@ image[catchtap="goBack"]{cursor:pointer}
 #walletBillBody .wp-bill-seg{margin-top:10px!important}
 #walletBillBody .wp-bill-page{margin-bottom:0!important}
 #walletBillBody .wp-bill-foot{text-align:center;color:#B0B0B0;font-size:10.5px;padding:14px 0 24px}
+
+/* ===== v1.8.3 首页白简收尾（可整段删除回退） ===== */
+/* 1) 呼叫上门卡：橙红渐变 → 白底细边框，按钮保留品牌红做视觉锚点 */
+.ph-home .call-card{background:#fff!important;color:#141414!important;border:1px solid #EDEDED!important;box-shadow:0 1px 3px rgba(20,20,20,.04),0 6px 18px rgba(20,20,20,.05)!important}
+.ph-home .call-card .ci{background:#FFF1EA!important;border-color:#F3CCC5!important}
+.ph-home .call-card .t{color:#141414!important}
+.ph-home .call-card .d{color:#8A8A8A!important;opacity:1!important}
+.ph-home .call-card .b{background:#E1251B!important;color:#fff!important;box-shadow:none!important}
+/* 2) banner 指示器：加大点击热区，选中态跟随 bannerIdx */
+.ph-home .dots .mp-i{width:9px!important;height:9px!important;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ph-home .dots .mp-i.on{background:#E1251B!important;width:18px!important}
+/* 3) 推荐商品卡：价格用品牌红，原价灰色（与商城卡一致） */
+.ph-home .sb-item .pr .mp-i{color:#E1251B!important;-webkit-text-fill-color:#E1251B!important;font-weight:700!important}
+.ph-home .sb-item .pr .mp-s{color:#B0B0B0!important;-webkit-text-fill-color:#B0B0B0!important;text-decoration:line-through!important}

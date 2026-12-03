@@ -37,6 +37,48 @@ const MALL_IMGS = [
 ];
 const SORT_BY_N = { 185: '综合', 186: '销量', 187: '价格' };
 const ORDER_ST_LABEL = { PENDING_HOST: '待群主确认', TO_DELIVER: '待线下交付', DONE: '已完成', AFTER_SALE: '售后' };
+/* v1.8.3 首页真联动：推荐位 / banner 落地 / 社区群 */
+const HOME_PICK_IDS = [1, 0, 2, 4, 7];   // 首页补贴区精选：小白鞋/包/开衫/泰迪熊/口红
+const HOME_BANNERS = ['p-publish', 'p-exchange', 'p-publish']; // 发布/了解克数/呼叫上门
+const HOME_GROUPS = {
+  c001: { name: '紫荆苑社区闲置群', info: '286 位邻居 · 群主 陈叙', label: '紫' },
+  c002: { name: '融侨锦江社区闲置群', info: '412 位邻居 · 群主 林知远', label: '融' },
+  c003: { name: '江畔名邸社区闲置群', info: '655 位邻居 · 群主 沈牧', label: '江' }
+};
+/* v1.8.3 规则页 5 类规则内容 */
+const RULES_DATA = {
+  '回收规则': [
+    { no: '01', text: '回收范围：服饰、箱包、鞋靴、美妆、母婴玩具、图书文具、日用家居等社区轻闲置；小件可由群主上门收取。' },
+    { no: '02', text: '回收价格：由群主上门验货后与业主当面确认，参考当日二手行情与成色；业主可拒绝报价，无违约金。' },
+    { no: '03', text: '克数折算：双方确认回收款后，按交易日上海黄金交易所 Au99.99 收盘价折算为克数，保留 2 位小数。' },
+    { no: '04', text: '到账时效：验货确认后克数即时入账；群主上门不收取任何上门费、跑腿费。' },
+    { no: '05', text: '争议处理：定价争议 24 小时内平台仲裁，以协商记录与验货照片为准。' }
+  ],
+  '兑换与消费规则': [
+    { no: '01', text: '兑换比例：1 克小金豆按当日 Au99.99 收盘价折算为余额，兑换即时到账。' },
+    { no: '02', text: '消费范围：余额可在社区商城购买验货好物，也可抵扣群主上门服务费。' },
+    { no: '03', text: '最低兑换：单次兑换不少于 0.10 克，兑换后不可撤销。' },
+    { no: '04', text: '到账时效：兑换成功后余额实时到账，可在钱包流水查看明细。' }
+  ],
+  '商城规则': [
+    { no: '01', text: '商品来源：全部为群主上门验货的社区闲置，按成色分级标注。' },
+    { no: '02', text: '下单支付：支持钱包余额支付，余额不足可先兑换小金豆。' },
+    { no: '03', text: '交付方式：社区自提或群主上门，交付后 7 天内可申请售后。' },
+    { no: '04', text: '售后处理：质量问题由平台介入，协商记录与验货照片作为凭证。' }
+  ],
+  '认证规则': [
+    { no: '01', text: '认证类型：支持本人房产、本人租住、门禁住户、物业证明四类。' },
+    { no: '02', text: '材料要求：上传证明材料后由平台审核，通常 1 个工作日内完成。' },
+    { no: '03', text: '审核通过后可在所在社区发布闲置、申请成为群主。' },
+    { no: '04', text: '材料仅用于身份核验，不上传第三方。' }
+  ],
+  '常见问题': [
+    { no: '01', text: '小金豆怎么获得？发布闲置、群主上门验货后按当日金价折算到账。' },
+    { no: '02', text: '金价按哪天算？按验货交易日上海黄金交易所 Au99.99 收盘价。' },
+    { no: '03', text: '收不到验证码怎么办？检查手机号是否正确，或稍后重试。' },
+    { no: '04', text: '数据会上传吗？资料仅保存在本机，不会上传第三方。' }
+  ]
+};
 
 /* ================= v1.7.5：32 项真实功能所需的静态映射 ================= */
 /* act=43 跨 3 页 30 节点：按 cur + data-n 区间分流，避免字段互相污染 */
@@ -114,6 +156,12 @@ Page({
     txt: TXT0.slice(),
     onMap: Object.assign({}, ONMAP0),
     val: Object.assign({}, VAL0),
+    /* v1.8.3 首页真联动状态 */
+    bannerIdx: 0, val7: '', homePicks: [],
+    /* v1.8.3 各页 tab 真筛选状态 */
+    mrFilter: 'ALL', mrEmpty: false,
+    rulesTab: '回收规则', rulesTitle: '回收规则', rulesItems: RULES_DATA['回收规则'],
+    noticeFilter: 'ALL', noticeEmpty: false,
     statusColor: '#fff',
     sbh: 20, cap: 44,
     showTab: true, tabOn: 'home',
@@ -189,7 +237,7 @@ Page({
       if (app.globalData) app.globalData.navPatch = null;
     } catch (e) {}
     if (patch && typeof patch === 'object') {
-      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder'].forEach(k => {
+      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup'].forEach(k => {
         if (patch[k] !== undefined) this[k] = patch[k];
       });
       if (patch.data && typeof patch.data === 'object') this.setData(patch.data);
@@ -199,6 +247,11 @@ Page({
     if (options && options.tab && TABS[options.tab]) this._lastTab = options.tab;
     this.setPage(view, false);
     if (this._orderTab) this.setData({ orderTab: this._orderTab });
+    /* v1.8.3 首页真联动：推荐商品 + banner 自动轮播 + 群聊头部按来源群渲染 */
+    this.refreshHomePicks();
+    this.startBanner();
+    if (view === 'p-group') this.renderHomeGroup(this._homeGroup || 'c001');
+    if (view === 'p-rules') this.ruTab('回收规则');
     this.refreshWalletBills();
     /* v1.8.2：新下单订单从本地存储恢复，重启后订单页仍可见 */
     if (this.store) this.setData({ myOrders: (this.store.orders || []).slice() });
@@ -286,7 +339,7 @@ Page({
       const app = getApp();
       app.globalData = app.globalData || {};
       const p = {};
-      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder'].forEach(k => {
+      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup'].forEach(k => {
         if (this[k] !== undefined) p[k] = this[k];
       });
       Object.assign(p, patch || {}); /* 显式参数优先于自动透传的旧值 */
@@ -539,9 +592,10 @@ Page({
         this.setData({ orderTab: A0 || 'ALL' });
         this.toast('已切换：' + (ORDER_ST_LABEL[A0] || '全部'));
         return;
-      case 'mrTab': case 'ruTab': case 'ntTab':
-      case 'acTab':
-        this.toast('已切换：' + (A0 || '全部')); return;
+      case 'mrTab': this.mrTab(A0); return;
+      case 'ruTab': this.ruTab(A0); return;
+      case 'ntTab': this.ntTab(A0); return;
+      case 'acTab': this.acTab(A0); return;
 
       case 'callHost':
         wx.makePhoneCall({ phoneNumber: '13800136621', fail: () => {} });
@@ -1144,6 +1198,96 @@ Page({
     STORE.save(this.store);
   },
 
+  /* ================= v1.8.3 首页真联动 ================= */
+  /* 推荐位跟随商城商品：名称 / 价格 / 原价 / 图片 / 下架状态，点击开对应详情 */
+  refreshHomePicks() {
+    const off = this.data.hgdOffIds || {};
+    const picks = HOME_PICK_IDS.map((idx) => {
+      const p = PRODUCTS[idx];
+      if (!p) return null;
+      return {
+        idx: idx, name: p.name, price: p.price, old: p.old || '',
+        img: MALL_IMGS[idx] || '', badge: p.badge || '补贴中',
+        off: !!off[p.id]
+      };
+    }).filter(Boolean);
+    this.setData({ homePicks: picks });
+  },
+  openHomePick(e) {
+    const i = Number(e.currentTarget.dataset.i);
+    if (!(i >= 0)) return;
+    this.navTo('p-detail', { _pIndex: i });
+  },
+  /* banner 三张自动轮播，指示器可点 */
+  startBanner() {
+    this.stopBanner();
+    this._bannerTimer = setInterval(() => {
+      if (!this.data || this.data.cur !== 'p-home') return;
+      this.setData({ bannerIdx: (this.data.bannerIdx + 1) % HOME_BANNERS.length });
+    }, 3600);
+  },
+  stopBanner() {
+    if (this._bannerTimer) { clearInterval(this._bannerTimer); this._bannerTimer = null; }
+  },
+  pickBanner(e) {
+    const i = Number(e.currentTarget.dataset.i) || 0;
+    this.setData({ bannerIdx: i });
+  },
+  onHide() { this.stopBanner(); },
+  onUnload() { this.stopBanner(); },
+  openBanner(e) {
+    const i = Number(e.currentTarget.dataset.i) || 0;
+    const target = HOME_BANNERS[i] || 'p-publish';
+    this.navTo(target);
+  },
+  /* 呼叫上门：弹层走真实动作 */
+  openHomeCall() {
+    this.openMenuSheet('homeCall', [
+      { t: '发布闲置 · 拍照上传', v: '群主上门验货，按当日金价折金', code: 'publish' },
+      { t: '预约群主上门', v: '选时间、填地址，群主接单', code: 'visit' },
+      { t: '查看我的回收单', v: '跟进已发布回收进度', code: 'mine' }
+    ], '呼叫上门回收', '关闭');
+  },
+  /* 社区卡：三张分别打开对应群聊并渲染群名 */
+  openHomeGroup(e) {
+    const c = e.currentTarget.dataset.c || 'c001';
+    this._homeGroup = c;
+    this.navTo('p-group', { _homeGroup: c });
+  },
+  renderHomeGroup(id) {
+    const g = HOME_GROUPS[id] || HOME_GROUPS.c001;
+    this.setData({ 'txt[281]': g.name, 'txt[282]': g.info, 'txt[62]': g.label });
+  },
+  /* 我的回收单：4 个 tab 真筛选（全部/进行中/已到账/已完成） */
+  mrTab(v) {
+    const map = { '全部': 'ALL', '进行中': 'ING', '已到账': 'CREDITED', '已完成': 'DONE' };
+    const f = map[v] || v || 'ALL';
+    const counts = { ALL: 6, ING: 4, CREDITED: 1, DONE: 1 };
+    const n = counts[f] === undefined ? 6 : counts[f];
+    this.setData({ mrFilter: f, mrEmpty: n === 0 });
+    this.toast('已筛选：' + (v || '全部') + ' · ' + n + ' 笔');
+  },
+  /* 规则 tab：5 类规则各自内容，切换真换数据 */
+  ruTab(v) {
+    const key = String(v || '回收规则');
+    const set = RULES_DATA[key] || RULES_DATA['回收规则'];
+    this.setData({ rulesTab: key, rulesTitle: key, rulesItems: set, 'txt[983]': '规则编号 ' + key + ' · 点击复制引用' });
+    this.toast('已切换到：' + key + ' · ' + set.length + ' 条');
+  },
+  ntTab(v) { this.filterNotices(String(v || '全部')); },
+  filterNotices(v) {
+    const map = { '全部': 'ALL', '回收订单': 'RECYCLE', '审核进度': 'AUDIT', '商城订单': 'MALL', '平台通知': 'PLATFORM' };
+    const f = map[v] || 'ALL';
+    const n = { ALL: 6, RECYCLE: 2, AUDIT: 1, MALL: 2, PLATFORM: 1 }[f] || 0;
+    this.setData({ noticeFilter: f, noticeEmpty: n === 0 });
+    this.toast('已筛选通知：' + (v || '全部') + ' · ' + n + ' 条');
+  },
+  acTab(v) {
+    const map = { '待审核': 'PENDING', '已通过': 'APPROVED', '已驳回': 'REJECTED', '全部': 'ALL' };
+    const f = map[v] || v || 'PENDING';
+    this.setData({ auTab: f }); this.toast('已筛选认证记录：' + (v || '待审核'));
+  },
+
   /* ================= 通用导航 ================= */
   goPage(e) {
     const p = e.currentTarget.dataset.p;
@@ -1347,7 +1491,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.7.5\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n资料存放在本机，不会上传第三方。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.3\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n资料存放在本机，不会上传第三方。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -1402,10 +1546,6 @@ Page({
     if (!p) return;
     const i = PRODUCTS.map(x => x.id).indexOf(p.id);
     this.navTo('p-detail', { _pIndex: i >= 0 ? i : 0 });
-  },
-  openBanner(e) {
-    const i = Number(e.currentTarget.dataset.i) || 0;
-    this.navTo('p-detail', { _pIndex: i });
   },
 
   /* ===================================================================
@@ -1658,6 +1798,13 @@ Page({
     const item = (this.data.sheetItems || [])[Number(ds.i)] || {};
     if (!code) return;
     if (kind === 'loc') { this.applyLoc(code, item.v); return; }
+    if (kind === 'homeCall') {
+      this.closeSheet();
+      if (code === 'publish') { this.navTo('p-publish'); }
+      else if (code === 'visit') { this.navTo('p-my-recycle'); this.toast('选择回收单后可预约群主上门'); }
+      else if (code === 'mine') { this.navTo('p-my-recycle'); }
+      return;
+    }
     if (kind === 'hpRecycle') {
       const SRC = {
         R1: { t: '九成新米色单肩小皮包 95新', v: '回收款 ¥520 · 发放 0.68 克 · 已验货' },
