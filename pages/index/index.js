@@ -12,6 +12,8 @@ const D = require('../../utils/data.js');
 const STORE = require('../../utils/store.js');
 /* v1.8.7 包头真实小区：数据独立成文件，页面改为数据驱动渲染 */
 const COMMUNITIES = require('../../utils/communities.js');
+/* v1.8.14 小区封面图：默认封面清单，群主替换值另存本机 */
+const COMMUNITY_COVER = COMMUNITIES.COVER || {};
 /* v1.8.11 注册选地区：省 / 市两级联动，数据独立成文件 */
 const REGIONS = require('../../utils/regions.js');
 
@@ -234,6 +236,8 @@ Page({
     renameReason: '', appealBuildingIdx: Math.max(0, BUILDINGS.indexOf(DEF_BUILDING)),
     /* v1.8.7 小区页：全量清单 + 搜索过滤结果 */
     communityAll: COMMUNITY_LIST, communityList: COMMUNITY_LIST, communityKw: '', communityTotal: COMMUNITY_LIST.length,
+    /* v1.8.14 小区封面图：全部小区图片映射 + 当前小区封面，群主改图后全站同步 */
+    communityImageMap: {}, communityImage: '',
     verifyType: '', communityApplyStatus: '',
     joinApplied: [], joinRequests: [],
     slotId: '', slotLabel: '', orderTab: 'ALL',
@@ -1392,11 +1396,84 @@ Page({
       return o;
     });
   },
+  /* ============ v1.8.14 小区封面图：默认图 + 群主本机替换，全站同步 ============ */
+  buildCommunityImageMap() {
+    const st = this.store || STORE.load();
+    const custom = (st && st.communityImages) || {};
+    const map = {};
+    COMMUNITY_LIST.forEach(c => { map[c.id] = custom[c.id] || c.img || COMMUNITY_COVER.garden; });
+    const cid = (st && st.communityId) || this.data.communityId || 'c001';
+    this.setData({ communityImageMap: map, communityImage: map[cid] || '' });
+    return map;
+  },
+  refreshCommunityImage(cid) {
+    const id = cid || (this.store && this.store.communityId) || this.data.communityId || 'c001';
+    const custom = (this.store && this.store.communityImages) || {};
+    const img = custom[id] || (COMMUNITY_MAP[id] || {}).img || COMMUNITY_COVER.garden || '';
+    const map = Object.assign({}, this.data.communityImageMap || {});
+    map[id] = img;
+    this.setData({ communityImageMap: map, communityImage: img });
+  },
+  openCommunityPhoto() {
+    if (!this.data.isGroupOwner) { this.toast('仅群主可修改小区封面图'); return; }
+    const cid = (this.store && this.store.communityId) || this.data.communityId || 'c001';
+    const label = (COMMUNITY_MAP[cid] || {}).label || this.data.communityLabel || '本小区';
+    const custom = (this.store && this.store.communityImages && this.store.communityImages[cid]) || '';
+    this.openMenuSheet('communityPhoto', [
+      { t: '更换封面图', v: custom ? '当前已用自定义图片，可从相册重选' : '从本机相册选一张图片', code: 'choose' },
+      { t: '恢复默认图', v: custom ? '删除自定义图片，回到系统默认封面' : '当前已是默认封面', code: 'reset' }
+    ], '小区封面图 · ' + label, '关闭');
+  },
+  chooseCommunityPhoto() {
+    if (!this.data.isGroupOwner) { this.toast('仅群主可修改小区封面图'); return; }
+    if (!wx.chooseMedia) { this.toast('当前环境不支持选图'); return; }
+    const cid = (this.store && this.store.communityId) || this.data.communityId || 'c001';
+    wx.chooseMedia({
+      count: 1, mediaType: ['image'], sourceType: ['album', 'camera'],
+      success: res => {
+        const f = (res && res.tempFiles && res.tempFiles[0]) || {};
+        if (!f.tempFilePath) return;
+        STORE.persistImage(f.tempFilePath, 'cm_' + cid, saved => {
+          if (!this.store) return;
+          this.store.communityImages = this.store.communityImages || {};
+          this.store.communityImages[cid] = saved || f.tempFilePath;
+          this.persist();
+          this.refreshCommunityImage(cid);
+          this.logAction('更换小区封面图', (COMMUNITY_MAP[cid] || {}).label || cid);
+          this.closeSheet();
+          this.toast('小区封面图已更新 ✓ 全站同步显示');
+        });
+      },
+      fail: () => {}
+    });
+  },
+  resetCommunityPhoto() {
+    if (!this.data.isGroupOwner) { this.toast('仅群主可修改小区封面图'); return; }
+    const cid = (this.store && this.store.communityId) || this.data.communityId || 'c001';
+    if (!this.store) return;
+    this.store.communityImages = this.store.communityImages || {};
+    delete this.store.communityImages[cid];
+    this.persist();
+    this.refreshCommunityImage(cid);
+    this.logAction('恢复默认小区封面图', (COMMUNITY_MAP[cid] || {}).label || cid);
+    this.closeSheet();
+    this.toast('已恢复默认封面图');
+  },
+  tapCommunityPhoto() {
+    if (this.data.isGroupOwner) this.openCommunityPhoto();
+    else this.previewCommunityPhoto();
+  },
+  previewCommunityPhoto(e) {
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
+    const url = ds.src || this.data.communityImage;
+    if (url && wx.previewImage) wx.previewImage({ current: url, urls: [url] });
+  },
   openGroupAdmin() {
     if (!this.data.isGroupOwner) { this.toast('仅群主可管理群聊'); return; }
     const r = this.data.groupRules || {};
     const pending = (this.data.renameAppeals || []).filter(x => x && x.status === 'PENDING').length;
     this.openMenuSheet('groupAdmin', [
+      { t: '小区封面图', v: '更换本小区图片，列表 / 群聊 / 资料全站同步', code: 'photo' },
       { t: '改名审核', v: pending ? '有 ' + pending + ' 条待审核改名申请' : '暂无待审核改名申请', code: 'rename' },
       { t: '编辑群公告', v: '保存后群聊顶部公告同步更新', code: 'notice' },
       { t: '成员管理', v: '禁言 / 移出本小区成员', code: 'members' },
@@ -1731,6 +1808,8 @@ Page({
     /* v1.8.11：按本机地区重算小区列表，重启后省/市选择与过滤结果一致 */
     this.applyRegionState(st.regProvince || DEF_PROVINCE, st.regCity || DEF_CITY);
     this.refreshGeneratedName();
+    /* v1.8.14：还原小区封面映射（默认图 + 群主本机替换） */
+    this.buildCommunityImageMap();
     this.applyAssets(st.grams, st.cash);
     this.refreshWalletBills();
     this.refreshCacheSize();
@@ -2145,7 +2224,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.13\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.14\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -2335,6 +2414,7 @@ Page({
     this.store.user = u;
     this.setData({ profile: u }); this.persist();
     this.refreshGeneratedName();
+    this.refreshCommunityImage(id);
     this.toast('已选择：' + c.label);
   },
   /* v1.8.7 / v1.8.11 小区搜索：先按省/市过滤，再按名称 / 区域 / 类型 / 交付年份真过滤 */
@@ -2666,6 +2746,13 @@ Page({
       else if (code === 'approve') this.toggleGroupRule('needApprove');
       else if (code === 'muteAll') this.toggleGroupRule('muteAll');
       else if (code === 'msgs') this.openGroupMsgAdmin();
+      else if (code === 'photo') this.openCommunityPhoto();
+      return;
+    }
+    /* v1.8.14 小区封面图：群主换图 / 恢复默认 */
+    if (kind === 'communityPhoto') {
+      if (code === 'choose') this.chooseCommunityPhoto();
+      else if (code === 'reset') this.resetCommunityPhoto();
       return;
     }
     /* v1.8.12 改名申诉：个人提交 / 群主审核，审核通过前不改显示名 */

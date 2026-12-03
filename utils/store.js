@@ -71,12 +71,14 @@ const DEFAULT = {
   sharedGoods: [],
   /* v1.8.10 群聊门禁与管理：入群审核 / 全员禁言 / 成员禁言移出状态 */
   groupRules: { needApprove: true, muteAll: false },
-  groupMembers: []
+  groupMembers: [],
+  /* v1.8.14 小区封面图：{ 小区id: 本机图片路径 }，仅群主可改，改后全站同步 */
+  communityImages: {}
 };
 
 /* 新增字段做类型兜底，避免旧版本写入的 null / 非数组导致页面报错 */
 const OBJ_KEYS = ['settings', 'formDraft', 'hostOrderDraft', 'hostPublishDraft',
-  'hostApplyDraft', 'orderNotes', 'hostOrders', 'materials', 'groupRules'];
+  'hostApplyDraft', 'orderNotes', 'hostOrders', 'materials', 'groupRules', 'communityImages'];
 const ARR_KEYS = ['favorites', 'addresses', 'history', 'feedbacks', 'readNotices',
   'orders', 'recycles', 'footprints', 'joinApplied', 'joinRequests', 'walletFlow', 'exRecords', 'chatMsgs', 'sharedGoods', 'groupMembers', 'renameAppeals'];
 
@@ -123,4 +125,19 @@ function persistAvatar(src, cb) {
   } catch (e) { cb && cb(src); }
 }
 
-module.exports = { KEY, DEFAULT, load, save, reset, persistAvatar };
+/* v1.8.14：把群主选的小区封面图复制到用户目录，重启后仍可用 */
+function persistImage(src, prefix, cb) {
+  try {
+    const fs = wx.getFileSystemManager();
+    const ext = /\.jpe?g/i.test(src || '') ? '.jpg' : '.png';
+    const dest = wx.env.USER_DATA_PATH + '/' + (prefix || 'img') + '_' + Date.now() + ext;
+    fs.copyFile({
+      srcPath: src,
+      destPath: dest,
+      success: () => cb && cb(dest),
+      fail: () => cb && cb(src)
+    });
+  } catch (e) { cb && cb(src); }
+}
+
+module.exports = { KEY, DEFAULT, load, save, reset, persistAvatar, persistImage };

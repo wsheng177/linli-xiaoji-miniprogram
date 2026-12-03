@@ -68,7 +68,24 @@ const LIST = REAL_LIST.concat(DEMO_LIST);
    原有 5 个演示小区也归入包头，避免老账号默认小区在新筛选下消失。 */
 const REGION = { province: '内蒙古自治区', city: '包头市' };
 LIST.forEach(c => { c.province = REGION.province; c.city = REGION.city; });
+/* v1.8.14 小区封面图：三张白简风插画按物业类型分配默认图。
+   群主可在「群聊 → 管理 → 小区封面图」替换为本机图片，覆盖值存本机 store，不改这里。 */
+const COVER = {
+  highrise: '/images/community-highrise.jpg',
+  garden: '/images/community-garden.jpg',
+  block: '/images/community-block.jpg'
+};
+function coverOf(c) {
+  if (c.demo) return COVER.block;
+  const k = c.kind || '';
+  if (/高层|塔板/.test(k)) return COVER.highrise;
+  if (/商住|社区/.test(k)) return COVER.block;
+  if (/洋房|小高层/.test(k)) return COVER.garden;
+  const n = parseInt((c.id || '').replace(/\D/g, ''), 10) || 0;
+  return n % 2 === 0 ? COVER.garden : COVER.highrise;
+}
+LIST.forEach(c => { c.img = coverOf(c); });
 const MAP = {};
 LIST.forEach(c => { MAP[c.id] = c; });
 
-module.exports = { LIST, MAP, REAL_LIST, DEMO_LIST };
+module.exports = { LIST, MAP, COVER, REAL_LIST, DEMO_LIST };
