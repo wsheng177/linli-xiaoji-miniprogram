@@ -89,7 +89,7 @@ function makeCtx() {
 /* 1) 全小区人数映射，当前小区取对应值 */
 let ctx = makeCtx();
 ctx.buildCommunityCountMap();
-assert.strictEqual(Object.keys(ctx.data.communityCountMap).length, CM.LIST.length, '人数映射数量不符');
+assert.strictEqual(Object.keys(ctx.data.communityCountMap).length, CM.ALL_LIST.length, '人数映射数量不符');
 assert.strictEqual(ctx.data.communityCountMap.c001, 286, 'c001 人数错误');
 assert.strictEqual(ctx.data.communityRegCount, 286, '当前小区人数错误');
 console.log('OK 全小区人数映射');

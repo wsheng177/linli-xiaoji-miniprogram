@@ -14,8 +14,11 @@ const txt = fs.readFileSync(path.join(BASE, 'utils/txt.js'), 'utf8');
 const wxml = fs.readFileSync(path.join(BASE, 'pages/index/index.wxml'), 'utf8');
 
 console.log('\n[1] 数据规模与去重');
-assert(cm.REAL_LIST.length === 76, '真实小区 76 个（原 40 + 新增 36）');
-assert(cm.LIST.length === 81, '总小区 81 个（含 5 个演示）');
+assert(cm.REAL_LIST.length === 76, '包头真实小区 76 个（原 40 + 新增 36）');
+/* v1.8.23：新增呼和浩特 16 个，演示小区从 LIST 移除，总数 92 */
+assert(cm.HH_LIST.length === 16, '呼和浩特真实小区 16 个');
+assert(cm.LIST.length === 92, '可见小区 92 个（包头 76 + 呼市 16，无演示）');
+assert(cm.LIST.every(c => !c.demo), '用户可见列表不含演示小区');
 assert(new Set(cm.LIST.map(c => c.id)).size === cm.LIST.length, 'ID 无重复');
 assert(new Set(cm.REAL_LIST.map(c => c.label)).size === cm.REAL_LIST.length, '名称无重复');
 
@@ -33,7 +36,7 @@ const keyNames = ['中贸府·牡丹园', '万郡·大都城', '松石国际城'
 keyNames.forEach(n => assert(cm.REAL_LIST.some(c => c.label === n), '真实项目已导入：' + n));
 
 console.log('\n[3] 字段完整与派生数据');
-assert(cm.LIST.every(c => c.province === '内蒙古自治区' && c.city === '包头市'), '全部归属包头');
+assert(cm.LIST.every(c => c.province === '内蒙古自治区' && (c.city === '包头市' || c.city === '呼和浩特市')), '全部归属内蒙古（包头/呼市）');
 assert(cm.LIST.every(c => c.area && c.kind && c.year && c.initial), '展示字段齐全');
 /* v1.8.21：距离改为真实球面距离，且新增真实经纬度字段 */
 assert(cm.LIST.every(c => c.img && c.members > 0 && c.online > 0 && /^\d+\.\d{1,2}km$/.test(c.dist)), '封面/人数/在线/距离派生完整');

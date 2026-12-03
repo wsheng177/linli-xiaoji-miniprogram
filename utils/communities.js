@@ -1,14 +1,15 @@
 /*
- * 包头市新建 / 新交付住宅小区清单
+ * 新建 / 新交付住宅小区清单（包头市 + 呼和浩特市）
  * 来源：包头市住房和城乡建设局「商品房预售许可证汇总公示」「建设工程竣工验收备案表汇总公示」
- *      2023 / 2024 / 2025 全年 + 2026 上半年，整理于 2026-12-03。
- * v1.8.20 扩充：2015-2022 年新建 / 交付小区，依据公开楼盘资料（房天下 / 安居客 / 百度百科 /
- *      中冶置业官网等）交房的真实项目整理，已与既有 40 个去重；kind / year 仅作展示描述。
+ *      2023 / 2024 / 2025 全年 + 2026 上半年；呼市部分依据房天下 / 百度百科 / 中指研究院 /
+ *      内蒙古日报等公开楼盘资料（2015 年后新建 / 交付项目）整理于 2026-12-03。
+ * v1.8.20 扩充：包头 2015-2022 年新建 / 交付小区。
+ * v1.8.23 变更：新增呼和浩特 2015 年后新建小区 HH_LIST；演示小区（c001-c005）从用户可见
+ *      LIST 中移除，仅在 MAP 中保留兼容条目供首页种子 / 群聊 / 后台种子引用，避免已有数据引用崩溃。
  * 说明：
  *  1. 官方公示不披露建筑层数，「高层」仅在公开资料明确写明层数/类型时标注，其余标为住宅/小高层。
  *  2. kind / year 为便于理解的描述，不作为交易或权属依据。
- *  3. 原有 5 个演示小区（c001-c005）保留在末尾，demo:true 用于区分。
- *  4. 新增小区只需往 REAL_LIST 里加一项，页面自动出现，无需改 WXML。
+ *  3. 新增小区只需往 REAL_LIST / HH_LIST 里加一项，页面自动出现，无需改 WXML。
  */
 const REAL_LIST = [
   /* —— 公开资料确认为高层的项目 —— */
@@ -97,7 +98,34 @@ const REAL_LIST = [
   { id: 'bt076', label: '钢院学府', area: '昆都仑区 · 学府道', kind: '商住', year: '2022 建造', initial: '钢', open: true }
 ];
 
-/* 原有演示小区：保留以免破坏已有订单/群聊/后台种子数据引用 */
+/* —— v1.8.23 呼和浩特市：2015 年后新建 / 交付住宅小区（公开楼盘资料整理） ——
+   来源：房天下小区库（建筑年代）、百度百科、中指研究院、内蒙古日报交付报道。
+   kind / year 仅作展示描述，不作为交易或权属依据。 */
+const HH_LIST = [
+  /* 新城区 */
+  { id: 'hh001', label: '中海·河山原著', area: '新城区 · 毫沁营板块', kind: '高层+小高层', year: '2022 交付', initial: '河', open: true },
+  { id: 'hh002', label: '中海·阅江府', area: '新城区 · 毫沁营板块', kind: '高层', year: '2025 交付', initial: '阅', open: true },
+  { id: 'hh003', label: '中交·上东国际', area: '新城区 · 火车东站', kind: '住宅+公寓', year: '2018 交付', initial: '交', open: true },
+  { id: 'hh004', label: '松江左右城', area: '新城区 · 成吉思汗大街', kind: '高层', year: '2015 竣工', initial: '左', open: true },
+  { id: 'hh005', label: '青城碧苑', area: '新城区 · 南店街', kind: '塔板结合', year: '2017 竣工', initial: '青', open: true },
+  { id: 'hh006', label: '锦绣园', area: '新城区 · 机场高速北辅路', kind: '小高层+多层', year: '2015 建成', initial: '锦', open: true },
+  /* 赛罕区 */
+  { id: 'hh007', label: '呼和浩特富力城', area: '赛罕区 · 东二环滨河南路', kind: '高层+板楼', year: '2019 建成', initial: '富', open: true },
+  { id: 'hh008', label: '中海·铂悦府', area: '赛罕区 · 展览馆东路', kind: '高层', year: '2022 建成', initial: '铂', open: true },
+  { id: 'hh009', label: '恒大华府', area: '赛罕区 · 丰州路', kind: '高层', year: '2016 竣工', initial: '华', open: true },
+  { id: 'hh010', label: '永泰城', area: '赛罕区 · 南二环兴安南路', kind: '住宅+公寓', year: '2018 竣工', initial: '永', open: true },
+  { id: 'hh011', label: '鹏辉云月湾', area: '赛罕区 · 滨河板块', kind: '高层', year: '2024 交付', initial: '鹏', open: true },
+  { id: 'hh012', label: '青年社区', area: '赛罕区 · 金海高架永兴路', kind: '小高层', year: '2025 配售', initial: '青', open: true },
+  /* 回民区 */
+  { id: 'hh013', label: '慧谷臻园', area: '回民区 · 成吉思汗西街', kind: '高层', year: '2021 竣工', initial: '慧', open: true },
+  { id: 'hh014', label: '金地山河四季', area: '回民区 · 车站西街', kind: '住宅', year: '2023 在建', initial: '地', open: true },
+  /* 玉泉区 */
+  { id: 'hh015', label: '呼和浩特恒大绿洲', area: '玉泉区 · 滨河北路巴彦淖尔南路', kind: '高层', year: '2017 建成', initial: '绿', open: true },
+  { id: 'hh016', label: '华美创客公园', area: '玉泉区 · 西二环南二环', kind: '商住', year: '2018 建成', initial: '美', open: true }
+];
+
+/* 原有演示小区：v1.8.23 起从用户可见 LIST 移除，仅在 MAP 中保留兼容条目，
+   以免破坏首页种子 / 群聊 / 后台种子与老账号的 c001-c005 引用；用户不可见、不可选。 */
 const DEMO_LIST = [
   { id: 'c001', label: '紫荆苑社区', area: '演示小区', kind: '社区', year: '演示数据', initial: '紫', open: true, demo: true },
   { id: 'c002', label: '融侨锦江社区', area: '演示小区', kind: '社区', year: '演示数据', initial: '融', open: true, demo: true },
@@ -106,11 +134,13 @@ const DEMO_LIST = [
   { id: 'c005', label: '梧桐语小区', area: '演示小区', kind: '社区', year: '暂未开通', initial: '梧', open: false, demo: true }
 ];
 
-const LIST = REAL_LIST.concat(DEMO_LIST);
-/* v1.8.11：全部小区统一归属内蒙古自治区 · 包头市，供注册页省/市选择真过滤。
-   原有 5 个演示小区也归入包头，避免老账号默认小区在新筛选下消失。 */
+/* v1.8.23：用户可见列表只含真实小区（包头 + 呼和浩特），演示小区已从列表移除 */
+const LIST = REAL_LIST.concat(HH_LIST);
+/* v1.8.11：包头小区归包头市；v1.8.23 呼市小区归呼和浩特市，供注册页省/市选择真过滤。 */
 const REGION = { province: '内蒙古自治区', city: '包头市' };
-LIST.forEach(c => { c.province = REGION.province; c.city = REGION.city; });
+REAL_LIST.forEach(c => { c.province = REGION.province; c.city = '包头市'; });
+HH_LIST.forEach(c => { c.province = REGION.province; c.city = '呼和浩特市'; });
+DEMO_LIST.forEach(c => { c.province = REGION.province; c.city = '包头市'; });
 /* v1.8.21 真实定位：为每个小区派生真实经纬度（所在区真实中心坐标 + 区内稳定偏移），
    供 geo.js 用 Haversine 公式按用户真实 GPS 计算直线距离，取代原写死的演示 dist。 */
 const GEO = require('./geo.js');
@@ -147,10 +177,27 @@ LIST.forEach(c => {
   c.online = Math.max(3, Math.round(c.members * (0.03 + (n % 5) * 0.01)));
   /* v1.8.21 距离改为真实计算：无 GPS 时用注册城市中心到小区真实坐标的球面距离作基准，
      有 GPS 后由 index.js 的 refreshHubLocation 用用户真实位置重算并覆盖。 */
-  const km = GEO.distanceKm(GEO.BAOTOU_CENTER, GEO.coordOf(c));
+  const km = GEO.distanceKm(GEO.centerOfCity(c.city), GEO.coordOf(c));
   c.dist = GEO.fmtDist(km);
 });
+/* v1.8.23：MAP 索引 = 真实小区 + 演示小区兼容条目（仅供首页/群聊/后台种子与老账号引用，
+   演示小区不在 LIST 中，用户看不到、选不到）。 */
 const MAP = {};
 LIST.forEach(c => { MAP[c.id] = c; });
+DEMO_LIST.forEach(c => {
+  const d = Object.assign({}, c);
+  d.lat = GEO.coordOf(d).lat; d.lng = GEO.coordOf(d).lng;
+  d.district = GEO.districtOf(d.area) || '九原区';
+  d.img = coverOf(d);
+  d.members = BASE_MEMBERS[d.id] || 100;
+  d.online = Math.max(3, Math.round(d.members * 0.04));
+  d.dist = GEO.fmtDist(GEO.distanceKm(GEO.BAOTOU_CENTER, GEO.coordOf(d)));
+  MAP[d.id] = d;
+});
 
-module.exports = { LIST, MAP, COVER, REAL_LIST, DEMO_LIST };
+/* v1.8.23 ALL_LIST：可见小区 + 演示兼容条目，仅供封面/人数等按 id 建索引时使用，
+   保证老账号默认小区 c001-c005 升级后封面与人数不空白；列表展示仍用 LIST。 */
+const ALL_LIST = LIST.concat(DEMO_LIST.map(c => MAP[c.id]));
+LIST.forEach(c => { if (!Object.prototype.hasOwnProperty.call(c, 'demo')) c.demo = false; });
+
+module.exports = { LIST, ALL_LIST, MAP, COVER, REAL_LIST, HH_LIST, DEMO_LIST };

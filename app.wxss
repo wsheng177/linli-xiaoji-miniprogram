@@ -1514,6 +1514,10 @@ image[catchtap="goBack"]{cursor:pointer}
 /* ===== v1.8.21 真实定位来源标注（可整段删除回退） ===== */
 .np-hub-cur-geo{font-size:10px;color:#1E9E6A;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+/* ===== v1.8.23 小区中心「附近无开通小区」提示与申请入口（可整段删除回退） ===== */
+.np-hub-noopen-apply{display:block;margin:0 12px 4px;padding:11px 0;text-align:center;background:#FFF1EA;color:#E1251B;font-size:13px;font-weight:700;border-radius:10px}
+.np-hub-noopen-apply:active{opacity:.7}
+
 /* ===== v1.8.22 我的页游客态头部安全区（可整段删除回退） ===== */
 /* 与已登录 .mh-mine.m-head 同款背景和 cap 留白，避免登录/注册卡片顶到状态栏与微信胶囊 */
 .np-guest-head{background:linear-gradient(168deg,#FFF5E9 0%,#FFFCF7 44%,#FFFFFF 100%)!important;padding:calc(var(--cap,44px) + 6px) 0 12px!important;box-shadow:0 1px 0 rgba(20,20,20,.05)!important}

@@ -85,8 +85,8 @@ function makeCtx(opts) {
 /* 1) 人数 / 在线人数映射 */
 let ctx = makeCtx();
 ctx.buildCommunityImageMap();
-assert.strictEqual(Object.keys(ctx.data.communityCountMap).length, CM.LIST.length, '人数映射数量不符');
-assert.strictEqual(Object.keys(ctx.data.communityOnlineMap).length, CM.LIST.length, '在线映射数量不符');
+assert.strictEqual(Object.keys(ctx.data.communityCountMap).length, CM.ALL_LIST.length, '人数映射数量不符');
+assert.strictEqual(Object.keys(ctx.data.communityOnlineMap).length, CM.ALL_LIST.length, '在线映射数量不符');
 assert(ctx.data.communityOnlineMap.c001 > 0, '当前小区在线人数错误');
 console.log('OK 人数 / 在线人数映射');
 

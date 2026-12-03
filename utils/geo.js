@@ -5,20 +5,36 @@
    3) 未获得定位授权时回退到注册城市区中心，并明确标注为「参考位置」，不冒充真实定位。
    合规：只用微信原生定位能力，不渲染地图、不引入任何第三方地图 key。 */
 var DISTRICT_CENTER = {
+  /* 包头市各区中心 */
   '昆都仑区': { lat: 40.657896, lng: 109.841446 },
   '青山区':   { lat: 40.644170, lng: 109.902191 },
   '东河区':   { lat: 40.575863, lng: 110.043960 },
   '九原区':   { lat: 40.611346, lng: 109.968082 },
   '稀土高新区': { lat: 40.629207, lng: 109.864289 },
-  '高新区':   { lat: 40.629207, lng: 109.864289 }
+  '高新区':   { lat: 40.629207, lng: 109.864289 },
+  /* 呼和浩特市各区中心（腾讯地图区政府坐标） */
+  '新城区':   { lat: 40.858628, lng: 111.665119 },
+  '赛罕区':   { lat: 40.792463, lng: 111.701294 },
+  '回民区':   { lat: 40.808955, lng: 111.623500 },
+  '玉泉区':   { lat: 40.753733, lng: 111.673751 },
+  '土默特左旗': { lat: 40.721000, lng: 111.184000 },
+  '和林格尔县': { lat: 40.386000, lng: 111.819000 }
 };
 var BAOTOU_CENTER = { lat: 40.657400, lng: 109.840400 };
+/* v1.8.23 呼和浩特市中心（新华广场一带），供呼市小区无 GPS 时的参考距离基准 */
+var HOHHOT_CENTER = { lat: 40.842000, lng: 111.660000 };
 
 function districtOf(area) {
   var a = String(area || '');
-  var keys = ['稀土高新区', '昆都仑区', '青山区', '东河区', '九原区', '高新区'];
+  /* 呼市区名在前，避免「新城区」等与包头区名混淆（包头无新城区） */
+  var keys = ['稀土高新区', '昆都仑区', '青山区', '东河区', '九原区', '高新区',
+    '土默特左旗', '和林格尔县', '新城区', '赛罕区', '回民区', '玉泉区'];
   for (var i = 0; i < keys.length; i++) if (a.indexOf(keys[i]) >= 0) return keys[i];
   return '';
+}
+/* 按城市返回基准中心：呼市小区用 HOHHOT_CENTER，其余用包头中心 */
+function centerOfCity(city) {
+  return String(city || '').indexOf('呼和浩特') >= 0 ? HOHHOT_CENTER : BAOTOU_CENTER;
 }
 function coordOf(c) {
   if (c && typeof c.lat === 'number' && typeof c.lng === 'number') return { lat: c.lat, lng: c.lng };
@@ -50,5 +66,6 @@ function fmtCoord(lat, lng) {
     Math.abs(lng).toFixed(4) + '°' + (lng >= 0 ? 'E' : 'W');
 }
 module.exports = { DISTRICT_CENTER: DISTRICT_CENTER, BAOTOU_CENTER: BAOTOU_CENTER,
+  HOHHOT_CENTER: HOHHOT_CENTER, centerOfCity: centerOfCity,
   districtOf: districtOf, coordOf: coordOf, distanceKm: distanceKm,
   fmtDist: fmtDist, fmtCoord: fmtCoord };

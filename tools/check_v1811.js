@@ -22,7 +22,8 @@ assert.strictEqual(REGIONS.DEFAULT_CITY, '包头市', '默认城市错误');
 assert(REGIONS.PROVINCES.includes('内蒙古自治区') && REGIONS.PROVINCES.includes('广东省'), '省份表缺项');
 assert(REGIONS.citiesOf('内蒙古自治区').includes('包头市'), '包头市不在城市表');
 assert(COMMUNITIES.LIST.length >= 45, '小区总数不足 45');
-assert(COMMUNITIES.LIST.every(c => c.province === '内蒙古自治区' && c.city === '包头市'), '小区缺地区字段');
+/* v1.8.23 起 LIST 含包头市与呼和浩特市两地真实小区 */
+assert(COMMUNITIES.LIST.every(c => c.province === '内蒙古自治区' && (c.city === '包头市' || c.city === '呼和浩特市')), '小区缺地区字段');
 assert.strictEqual(store.DEFAULT.regProvince, '内蒙古自治区', 'store 缺默认省份');
 assert.strictEqual(store.DEFAULT.regCity, '包头市', 'store 缺默认城市');
 assert(wxss.includes('v1.8.11 注册选地区'), '缺省市联动样式');
@@ -89,13 +90,14 @@ function makeCtx() {
   return ctx;
 }
 
-/* 1) 默认包头：全部小区可见 */
+/* 1) 默认包头：包头小区可见（v1.8.23 起呼市小区独立过滤） */
+const btCount = COMMUNITIES.LIST.filter(c => c.city === '包头市').length;
 let ctx = makeCtx();
 ctx.filterCommunities('');
-assert.strictEqual(ctx.data.communityList.length, COMMUNITIES.LIST.length, '默认地区小区数不对');
+assert.strictEqual(ctx.data.communityList.length, btCount, '默认地区小区数不对');
 assert.strictEqual(ctx.data.regProvince, '内蒙古自治区', '默认省份未回显');
 assert.strictEqual(ctx.data.regCity, '包头市', '默认城市未回显');
-console.log('OK 默认地区：内蒙古自治区 · 包头市，' + COMMUNITIES.LIST.length + ' 个小区可见');
+console.log('OK 默认地区：内蒙古自治区 · 包头市，' + btCount + ' 个小区可见');
 
 /* 2) 换省：城市自动落到该省第一市，外省小区为空且清掉已选 */
 ctx = makeCtx();
@@ -112,15 +114,17 @@ assert.strictEqual(ctx.store.regCity, '太原市', '城市未写入 store');
 assert(ctx.toasts.some(t => t.indexOf('地区已更新') >= 0), '换省无反馈');
 console.log('OK 换省联动：城市重置 / 列表过滤 / 已选作废 / 落盘');
 
-/* 3) 换市：包头 ↔ 呼和浩特真过滤 */
+/* 3) 换市：包头 ↔ 呼和浩特真过滤（v1.8.23 呼市已有 16 个真实小区） */
+const hhCount = COMMUNITIES.LIST.filter(c => c.city === '呼和浩特市').length;
 ctx = makeCtx();
 ctx.onCityPick({ detail: { value: REGIONS.citiesOf('内蒙古自治区').indexOf('呼和浩特市') } });
 assert.strictEqual(ctx.data.regCity, '呼和浩特市', '城市未切换');
-assert.strictEqual(ctx.data.communityList.length, 0, '呼和浩特仍显示包头小区');
+assert.strictEqual(ctx.data.communityList.length, hhCount, '呼市小区未正确显示');
+assert(ctx.data.communityList.every(c => c.city === '呼和浩特市'), '呼市列表混入包头小区');
 ctx.onCityPick({ detail: { value: 0 } });
 assert.strictEqual(ctx.data.regCity, '包头市', '切回包头失败');
-assert.strictEqual(ctx.data.communityList.length, COMMUNITIES.LIST.length, '切回包头小区未恢复');
-console.log('OK 换市联动：同省不同市真过滤');
+assert.strictEqual(ctx.data.communityList.length, btCount, '切回包头小区未恢复');
+console.log('OK 换市联动：包头 ' + btCount + ' / 呼市 ' + hhCount + ' 真过滤');
 
 /* 4) 选小区把地区回写到选中小区所在地区 */
 ctx = makeCtx();

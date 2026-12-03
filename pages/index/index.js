@@ -116,6 +116,8 @@ const PICK_RANGES = [
 /* v1.8.7：40 个包头公开公示新建小区 + 5 个原演示小区，统一由 communities.js 提供 */
 const COMMUNITY_MAP = COMMUNITIES.MAP;
 const COMMUNITY_LIST = COMMUNITIES.LIST;
+/* v1.8.23 含演示兼容条目的索引全集，仅供封面/人数建 map，保证老账号默认小区不空白 */
+const COMMUNITY_ALL = COMMUNITIES.ALL_LIST;
 const DEF_PROVINCE = REGIONS.DEFAULT_PROVINCE;
 const DEF_CITY = REGIONS.DEFAULT_CITY;
 /* v1.8.12 注册楼栋号：用户名固定格式的第三段 */
@@ -233,6 +235,8 @@ Page({
     communityId: 'c001', communityLabel: '紫荆苑社区', loc: {}, locText: '',
     /* v1.8.21 真实定位状态：locReal=true 为 GPS 实时定位，false 为参考位置 */
     locReal: false, locCoordText: '',
+    /* v1.8.23 当前定位附近的开通小区：3km 内有则显示，无则引导申请开通 */
+    hubNearOpen: null, hubNoOpen: false, hubNearKm: 0,
     /* v1.8.11 注册选地区：默认包头，省/市两栏真联动 */
     regProvince: DEF_PROVINCE, regCity: DEF_CITY,
     provinceList: REGIONS.PROVINCES, cityList: REGIONS.citiesOf(DEF_PROVINCE),
@@ -1584,7 +1588,7 @@ Page({
     const st = this.store || STORE.load();
     const custom = (st && st.communityImages) || {};
     const map = {};
-    COMMUNITY_LIST.forEach(c => { map[c.id] = custom[c.id] || c.img || COMMUNITY_COVER.garden; });
+    COMMUNITY_ALL.forEach(c => { map[c.id] = custom[c.id] || c.img || COMMUNITY_COVER.garden; });
     const cid = (st && st.communityId) || this.data.communityId || 'c001';
     this.setData({ communityImageMap: map, communityImage: map[cid] || '' });
     this.buildCommunityCountMap();
@@ -1603,7 +1607,7 @@ Page({
     const st = this.store || STORE.load();
     const inc = (st && st.communityRegCounts) || {};
     const map = {}, om = {};
-    COMMUNITY_LIST.forEach(c => {
+    COMMUNITY_ALL.forEach(c => {
       map[c.id] = (Number(c.members) || 0) + (Number(inc[c.id]) || 0);
       om[c.id] = Number(c.online) || 0;
     });
@@ -1636,22 +1640,47 @@ Page({
     this.setData({ communityId: cid, communityLabel: c.label });
     const done = (lat, lng, isReal) => {
       this._myLoc = { lat: lat, lng: lng };
-      this.setData({ locReal: isReal,
+      /* v1.8.23：按真实 GPS 找 3km 内最近的已开通小区；未授权定位（参考位置）时不冒充附近结论 */
+      const near = this.findNearOpenCommunity(lat, lng, isReal);
+      const patch = { locReal: isReal,
         locCoordText: GEO.fmtCoord(lat, lng),
-        locText: c.label + ' · ' + (isReal ? 'GPS 实时定位' : '参考位置') });
+        locText: (near ? near.label : (isReal ? '附近无开通小区' : c.label)) + ' · ' + (isReal ? 'GPS 实时定位' : '参考位置'),
+        hubNearOpen: near, hubNoOpen: isReal && !near, hubNearKm: near ? near.distKm : 0 };
+      if (near) { patch.communityLabel = near.label; }
+      this.setData(patch);
       this.recalcDistances(lat, lng);
       if (isReal) { this.store.myLat = lat; this.store.myLng = lng; this.persist(); }
       this.buildCommunityImageMap();
       this.buildCommunityCountMap();
-      this.toast((isReal ? '已按真实位置重算距离 ✓ ' : '未获定位授权，按参考位置计算 · ') + c.label);
-      this.logAction(isReal ? 'GPS 真实定位刷新' : '参考位置刷新', c.label);
+      this.toast(near ? ('附近已开通：' + near.label + ' · ' + GEO.fmtDist(near.distKm) + (isReal ? '' : '（参考位置）'))
+        : (isReal ? '附近 3 公里无开通小区，可申请开通' : '未获定位授权，按参考位置计算 · ' + c.label));
+      this.logAction(isReal ? 'GPS 真实定位刷新' : '参考位置刷新', near ? near.label : c.label);
     };
-    if (!wx.getLocation) { done(GEO.BAOTOU_CENTER.lat, GEO.BAOTOU_CENTER.lng, false); return; }
+    /* v1.8.23 未获定位授权时按当前注册城市回退到真实中心，呼市用户不再错用包头坐标 */
+    const fallback = GEO.centerOfCity(this.data.regCity || DEF_CITY);
+    if (!wx.getLocation) { done(fallback.lat, fallback.lng, false); return; }
     wx.getLocation({
       type: 'gcj02',
       success: res => done(Number(res.latitude), Number(res.longitude), true),
-      fail: () => done(GEO.BAOTOU_CENTER.lat, GEO.BAOTOU_CENTER.lng, false)
+      fail: () => done(fallback.lat, fallback.lng, false)
     });
+  },
+  /* v1.8.23 找当前定位 3km 内最近的已开通小区。
+     isReal=true 时严格按 3km 阈值；isReal=false（参考位置）时返回当前注册城市最近的开通小区用于展示，
+     但不算「附近无开通小区」，避免未授权定位时误判。 */
+  findNearOpenCommunity(lat, lng, isReal) {
+    const me = { lat: lat, lng: lng };
+    const city = this.data.regCity || DEF_CITY;
+    let best = null;
+    COMMUNITY_LIST.forEach(c => {
+      if (!c.open) return;
+      if (!isReal && c.city !== city) return;
+      const km = GEO.distanceKm(me, GEO.coordOf(c));
+      if (km == null) return;
+      if (isReal && km > 3) return;
+      if (!best || km < best.distKm) best = Object.assign({}, c, { distKm: km, dist: GEO.fmtDist(km) });
+    });
+    return best;
   },
   /* 用用户真实经纬度重算每个小区距离，并按距离由近到远排序附近小区列表 */
   recalcDistances(lat, lng) {
@@ -2612,7 +2641,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.22\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.23\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 

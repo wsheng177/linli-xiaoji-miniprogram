@@ -41,11 +41,15 @@ assert(/\.home-hd\{[^}]*var\(--cap,44px\)/.test(wxss), '首页头部 home-hd cap
 assert(/\.white-head,\.orange-head,\.chat-nav\{[^}]*var\(--cap,44px\)/.test(wxss), '商城头部 orange-head cap 留白仍在（共享规则）');
 assert(/#walletBody \.wp-head\{padding:calc\(var\(--cap,44px\)\)/.test(wxss), '钱包头部 wp-head cap 留白仍在');
 
-/* 5) 版本统一 v1.8.22 */
-assert(pkg.version === '1.8.22', 'package.json 版本 v1.8.22');
-assert(wxml.includes('v1.8.22') && !wxml.includes('v1.8.21</text>'), '关于页版本 v1.8.22');
-assert(txt.includes('当前版本 v1.8.22'), '文案表版本 v1.8.22');
-assert(js.includes('版本 v1.8.22'), '关于弹层版本 v1.8.22');
+/* 5) 版本统一（v1.8.22 及后续修订版，且各用户可见处一致） */
+const verRe = /v1\.8\.(2[2-9]|[3-9]\d)/;
+const aboutVer = (js.match(/版本 (v1\.8\.\d+)/) || [])[1] || '';
+const txtVer = (txt.match(/当前版本 (v1\.8\.\d+)/) || [])[1] || '';
+const setVer = (wxml.match(/np-row-r">(v1\.8\.\d+)<\/text>/) || [])[1] || '';
+assert(verRe.test(aboutVer), '关于弹层版本为 v1.8.22+ （当前 ' + aboutVer + '）');
+assert(verRe.test(txtVer) && txtVer === aboutVer, '文案表版本与关于弹层一致（' + txtVer + '）');
+assert(verRe.test(setVer) && setVer === aboutVer, '设置页版本与关于弹层一致（' + setVer + '）');
+assert('v' + pkg.version === aboutVer, 'package.json 版本与用户可见处一致');
 
 console.log('\nALL PASS — v1.8.22 我的页游客态头部安全区校验通过（' + pass + ' 项）');
 process.exit(0);

@@ -15,7 +15,7 @@ console.log('=== v1.8.7 包头小区导入校验 ===');
 assert(/^当前版本 v1\.8\.\d+$/.test(TXT[280]), '版本号文案未同步');
 assert(/版本 v1\.8\.\d+/.test(js) && /v1\.8\.\d+/.test(wxml), '页面版本号未同步');
 assert(CM.REAL_LIST.length >= 40, '真实小区数量不足 40');
-assert.strictEqual(CM.DEMO_LIST.length, 5, '原演示小区应保留 5 个');
+assert.strictEqual(CM.DEMO_LIST.length, 5, '原演示小区保留 5 个兼容条目（不在可见 LIST 中）');
 assert(CM.LIST.length >= 45, '小区总数不足 45');
 const ids = CM.LIST.map(c => c.id);
 assert.strictEqual(new Set(ids).size, ids.length, '小区 id 有重复');
@@ -26,7 +26,9 @@ CM.LIST.forEach(c => {
 const labels = CM.LIST.map(c => c.label);
 ['中冶·德贤华府', '中国铁建·景晟学府', '保利公园壹号', '万科城', '世茂云锦', '燕赵锦苑', '梧桐府', '方兴理想家']
   .forEach(n => assert(labels.includes(n), '缺确认高层项目：' + n));
-assert(CM.LIST.filter(c => c.demo).map(c => c.id).join(',') === 'c001,c002,c003,c004,c005', '原演示小区被改动');
+assert(CM.LIST.filter(c => c.demo).length === 0, 'v1.8.23 演示小区已从可见 LIST 移除');
+assert(CM.DEMO_LIST.map(c => c.id).join(',') === 'c001,c002,c003,c004,c005', '原演示小区兼容条目保留在 MAP');
+assert(['c001', 'c002', 'c003', 'c004', 'c005'].every(k => !!CM.MAP[k]), '演示小区 MAP 兼容索引可用');
 assert(wxml.includes('wx:for="{{communityList}}"'), '小区页未改为数据驱动');
 assert(wxml.includes('catchtap="pickCommunity"') && wxml.includes('data-id="{{item.id}}"'), '小区卡未绑定新选择方法');
 assert(wxml.includes('data-iact="searchCommunity"'), '搜索框未接真过滤');
@@ -76,11 +78,13 @@ function makeCtx() {
   return ctx;
 }
 
-/* 搜索过滤 */
+/* 搜索过滤（默认城市包头，v1.8.23 起按城市过滤） */
 const ctx = makeCtx();
-assert.strictEqual(ctx.data.communityTotal, CM.LIST.length, '初始总数不对');
+const BT = CM.LIST.filter(c => c.city === '包头市');
+ctx.filterCommunities('');
+assert.strictEqual(ctx.data.communityTotal, BT.length, '初始总数不对');
 ctx.filterCommunities('万科');
-const vk = CM.LIST.filter(c => c.label.indexOf('万科') >= 0).length;
+const vk = BT.filter(c => c.label.indexOf('万科') >= 0).length;
 assert.strictEqual(ctx.data.communityTotal, vk, '搜「万科」应命中 ' + vk + ' 个');
 assert(ctx.data.communityList.every(c => c.label.indexOf('万科') >= 0), '搜索结果不精确');
 ctx.filterCommunities('九原');
@@ -90,7 +94,7 @@ assert(ctx.data.communityList.length >= 3, '按交付年份过滤失败');
 ctx.filterCommunities('不存在的名字');
 assert.strictEqual(ctx.data.communityList.length, 0, '空态未生效');
 ctx.filterCommunities('');
-assert.strictEqual(ctx.data.communityTotal, CM.LIST.length, '清空搜索未恢复全量');
+assert.strictEqual(ctx.data.communityTotal, BT.length, '清空搜索未恢复全量');
 console.log('OK 搜索过滤：名称 / 区域 / 年份 / 空态 / 清空');
 
 /* 新小区可选 + 回写 */

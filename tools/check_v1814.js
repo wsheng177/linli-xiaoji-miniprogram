@@ -92,7 +92,7 @@ function makeCtx(opts) {
 /* 1) 默认映射：每个小区都有封面，当前小区取对应图 */
 let ctx = makeCtx();
 ctx.buildCommunityImageMap();
-assert.strictEqual(Object.keys(ctx.data.communityImageMap).length, CM.LIST.length, '映射数量不符');
+assert.strictEqual(Object.keys(ctx.data.communityImageMap).length, CM.ALL_LIST.length, '映射数量不符');
 assert.strictEqual(ctx.data.communityImage, CM.COVER.block, 'c001 默认封面错误');
 assert.strictEqual(ctx.data.communityImageMap.bt001, CM.COVER.highrise, '高层默认封面错误');
 console.log('OK 默认封面映射');
