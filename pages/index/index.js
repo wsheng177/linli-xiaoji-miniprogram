@@ -18,6 +18,14 @@ const DOCKS = D.DOCKS || {};
 const TABICON = D.TAB_ICON || {};
 const HEAD = D.HEAD_STATUSBAR || { orange: '#fff', gold: '#fff', admin: '#fff', white: '#111', photo: '#111' };
 const TABS = { home: 'p-home', mall: 'p-mall', wallet: 'p-wallet', mine: 'p-mine' };
+/* v1.8.1 钱包流水：白底可读的单色图标，与「我的」页图标体系统一 */
+const WALLET_ICONS = {
+  RECYCLE: '/images/i_wallet_recycle.png',
+  EXCHANGE: '/images/i_wallet_exchange.png',
+  CONSUME: '/images/i_wallet_consume.png',
+  REFUND: '/images/i_wallet_refund.png'
+};
+const WALLET_TABS = { '全部': 'ALL', '入账': 'RECYCLE', '兑换': 'EXCHANGE', '消费': 'CONSUME', '退款': 'REFUND' };
 const ADMIN_TABS = D.ADMIN_TABS || { home: 'p-admin', community: 'p-admin-community', host: 'p-admin-host', order: 'p-admin-order', mine: 'p-admin-user' };
 const CATS = ['全部', '服饰', '箱包', '鞋靴', '美妆', '母婴', '日用'];
 
@@ -114,6 +122,10 @@ Page({
     buyName: '', buyPrice: '', exGram: '0.10', exCash: '76.80',
     phone: '', code: '', codeBtn: '获取验证码', exRecords: [],
     newOrder: null, newFlow: null,
+    /* v1.8.1 钱包页真联动：筛选 / 流水 / 规则 / 笔数 */
+    walletTab: 'ALL', walletBills: [], walletAllCount: 0,
+    walletCountText: '全部 0 笔 ›',
+    walletRules: [TXT0[238], TXT0[240], TXT0[242], TXT0[244]],
     toastShow: false, toastMsg: '',
     profile: { name: '陈叙', nickname: '陈叙', phone: '13800136621', avatar: '/images/app-avatar-sq.png', community: '紫荆苑社区闲置群', verified: true, gender: '男', signature: '闲置流转，邻里互助' },
     favorites: [], addresses: [], addrCount: 0, history: [], feedbacks: [], settings: {}, myRecycles: [],
@@ -166,11 +178,13 @@ Page({
         if (patch[k] !== undefined) this[k] = patch[k];
       });
       if (patch.data && typeof patch.data === 'object') this.setData(patch.data);
+      if (patch.walletTab) this.setData({ walletTab: patch.walletTab });
     }
     const view = (options && options.view) || 'p-home';
     if (options && options.tab && TABS[options.tab]) this._lastTab = options.tab;
     this.setPage(view, false);
     if (this._orderTab) this.setData({ orderTab: this._orderTab });
+    this.refreshWalletBills();
     /* 详情页在新实例里需重新渲染一次（原逻辑在同页 setPage 后立即 renderDetail） */
     if (view === 'p-detail' && this.store) this.renderDetail(this._pIndex || 0);
   },
@@ -254,7 +268,7 @@ Page({
       });
       Object.assign(p, patch || {}); /* 显式参数优先于自动透传的旧值 */
       const d = {};
-      ['addrEdit', 'editField', 'editLabel', 'editValue'].forEach(k => {
+      ['addrEdit', 'editField', 'editLabel', 'editValue', 'walletTab'].forEach(k => {
         if (this.data && this.data[k] !== undefined) d[k] = this.data[k];
       });
       if (Object.keys(d).length) p.data = d;
@@ -425,13 +439,7 @@ Page({
         this.openSheet({ sheetType: 'records', sheetTitle: '兑换记录', exRecords: rec,
           sheetOkText: '知道了', sheetCancelText: '关闭' }); return;
       }
-      case 'walletFlowAll': {
-        const lines = (D.WALLET_FLOW || []).slice(0, 9).map(f =>
-          (f.nm || f.name || '资产流水') + '  ' + (f.dt || ''));
-        this.openSheet({ sheetType: 'generic', sheetTitle: '资产明细',
-          sheetText: lines.join('\n') || '共 9 笔资产流水',
-          sheetOkText: '知道了', sheetCancelText: '关闭' }); return;
-      }
+      case 'walletFlowAll': this.navTo('p-wallet-bill', { walletTab: this.data.walletTab }); return;
       case 'exchangeStep': this.setExGram(r2((this._exGram || 0) + Number(A0))); return;
       case 'exchangeQuick': this.setExGram(r2(A0 === 'ALL' ? this.data.grams : Number(A0))); return;
       case 'exInput': this.setExGram(r2(Number(A0) || 0), false); return;
@@ -473,11 +481,12 @@ Page({
         this.toast('材料预览 · ' + (A0 || '') + '（演示环境不加载大图）'); return;
 
       /* ---- 各类状态切换（选中态由 onMap 自动处理） ---- */
+      case 'walletSeg': this.walletSeg(A0); return;
       case 'hostQueueTab': this.hostQueueTab(A0); return;
       case 'hgdTab': this.hgdTab(A0); return;
       case 'switchCycle': this.switchCycle(A0); return;
       case 'hiFlow': this.hiFlow(A0); return;
-      case 'walletSeg': case 'orTab': case 'mrTab': case 'ruTab': case 'ntTab':
+      case 'orTab': case 'mrTab': case 'ruTab': case 'ntTab':
       case 'acTab':
         this.toast('已切换：' + (A0 || '全部')); return;
 
@@ -584,6 +593,62 @@ Page({
     this.setData({ txt, grams: r2(g), cash: r2(c), cashTxt: c.toFixed(2), goldPrice: GOLD.toFixed(2) });
     if (this.store) this.persist();
   },
+  /* ===== v1.8.1 钱包流水：静态种子 + 本机兑换/下单/退款记录统一渲染 ===== */
+  _walletFlowItem(f, key) {
+    const gram = Number(f.gram) || 0;
+    const cash = Number(f.cash) || 0;
+    const type = f.type || 'OTHER';
+    const hasGram = Math.abs(gram) > 1e-9;
+    const main = hasGram ? gram : cash;
+    const dir = main >= 0 ? 'up' : 'down';
+    const sign = main >= 0 ? '+' : '−';
+    const value = hasGram
+      ? sign + Math.abs(gram).toFixed(2) + ' 克'
+      : sign + '¥' + fmt(Math.abs(cash));
+    let sub = f.sub || '';
+    if (!sub && hasGram && Math.abs(cash) > 1e-9) {
+      sub = (cash >= 0 ? '+¥' : '−¥') + fmt(Math.abs(cash));
+    }
+    return {
+      id: key + '-' + (f.id || f.dt || Math.random()),
+      type: type,
+      nm: f.nm || f.name || '资产流水',
+      dt: f.dt || '',
+      note: f.note || '',
+      value: value,
+      sub: sub,
+      dir: dir,
+      icon: WALLET_ICONS[type] || WALLET_ICONS.RECYCLE
+    };
+  },
+  refreshWalletBills() {
+    const st = this.store || {};
+    const all = [];
+    (D.WALLET_FLOW || []).forEach((f, i) => all.push(this._walletFlowItem(f, 'd' + i)));
+    (st.walletFlow || []).forEach((f, i) => all.push(this._walletFlowItem(f, 'l' + i)));
+    (st.exRecords || []).forEach((r, i) => {
+      const g = Number(r.gram) || 0;
+      all.push(this._walletFlowItem({
+        id: r.id, type: 'EXCHANGE', nm: '小金豆兑换', dt: r.dt || '',
+        gram: -g, cash: Number(r.cash) || 0,
+        note: g.toFixed(2) + ' 克 × ' + (Number(r.rate) || GOLD).toFixed(2) + ' 元/克'
+      }, 'e' + i));
+    });
+    all.sort((a, b) => String(b.dt).localeCompare(String(a.dt)));
+    const tab = this.data.walletTab || 'ALL';
+    const list = tab === 'ALL' ? all : all.filter(x => x.type === tab);
+    this.setData({
+      walletBills: list,
+      walletAllCount: all.length,
+      walletCountText: '全部 ' + all.length + ' 笔 ›'
+    });
+  },
+  walletSeg(t) {
+    const known = ['ALL', 'RECYCLE', 'EXCHANGE', 'CONSUME', 'REFUND'];
+    const tab = WALLET_TABS[t] || (known.indexOf(t) >= 0 ? t : 'ALL');
+    this.setData({ walletTab: tab });
+    this.refreshWalletBills();
+  },
   getVal(id) {
     const n = IDS[id];
     return n === undefined ? '' : (this.data.val[n] || '');
@@ -660,6 +725,7 @@ Page({
     this.store.exRecords = [{ id: 'EX-' + Date.now(), gram: g, cash: cash, rate: GOLD,
       dt: p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()), st: 'DONE' }].concat(this.store.exRecords || []);
     this.persist();
+    this.refreshWalletBills();
     this.setExGram(0);
     this.closeSheet();
     this.toast('兑换成功 ✓\n' + g.toFixed(2) + ' 克 → ¥' + fmt(cash) + ' 已存入钱包');
@@ -673,11 +739,17 @@ Page({
       this.navTo('p-exchange'); return;
     }
     const newCash = r2(this.data.cash - p.price);
+    const stamp = nowZh();
+    this.store.walletFlow = [{
+      id: 'C-' + Date.now(), type: 'CONSUME', nm: p.name, dt: stamp,
+      cash: -Number(p.price), note: '商城下单 · 钱包余额支付'
+    }].concat(this.store.walletFlow || []);
     this.setData({
-      newOrder: { name: p.name, price: fmt(p.price), time: nowZh() },
-      newFlow: { title: '商城下单 · −¥' + fmt(p.price), desc: nowZh() + ' · ' + p.name + ' · 钱包余额支付' }
+      newOrder: { name: p.name, price: fmt(p.price), time: stamp },
+      newFlow: { title: '商城下单 · −¥' + fmt(p.price), desc: stamp + ' · ' + p.name + ' · 钱包余额支付' }
     });
     this.applyAssets(this.data.grams, newCash);
+    this.refreshWalletBills();
     this.closeSheet();
     this.toast('预订成功 ✓\n已用钱包余额支付 ¥' + fmt(p.price));
     this.navTo('p-orders');
@@ -686,9 +758,15 @@ Page({
     const o = (D.MALL_ORDERS || []).filter(x => x.id === id)[0] || (D.MALL_ORDERS || [])[0] || {};
     const amount = Number(o.price) || 158;
     const newCash = r2(this.data.cash + amount);
+    const stamp = nowZh();
+    this.store.walletFlow = [{
+      id: 'R-' + Date.now(), type: 'REFUND', nm: '订单取消退回', dt: stamp,
+      cash: Number(amount), note: (o.id || '订单') + ' · 原路退回钱包余额'
+    }].concat(this.store.walletFlow || []);
     this.setData({ newFlow: { title: '订单取消退款 · +¥' + fmt(amount),
-      desc: nowZh() + ' · 原路退回钱包余额' } });
+      desc: stamp + ' · 原路退回钱包余额' } });
     this.applyAssets(this.data.grams, newCash);
+    this.refreshWalletBills();
     this.toast('订单已取消 ✓\n¥' + fmt(amount) + ' 已退回钱包余额');
   },
 
@@ -888,6 +966,7 @@ Page({
       ]
     });
     this.applyAssets(st.grams, st.cash);
+    this.refreshWalletBills();
     /* v1.7.5 §17：把持久化的语义值反写进 onMap，重启后原有高亮绑定自然回显。
        无持久值时保持 ONMAP0 默认（不写 0），只有 togSwitch 明确关闭时清高亮。 */
     const om = Object.assign({}, this.data.onMap);

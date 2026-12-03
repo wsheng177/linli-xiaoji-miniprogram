@@ -1262,3 +1262,78 @@ image[catchtap="goBack"]{cursor:pointer}
 .mh-mine + .m-orders{margin-top:12px!important}
 /* 7) 我的页图标底色统一浅灰：避免「浅红底 + 彩色图标」花杂，仅限我的页 */
 #mineBody .m-cell .c .oi,#mineBody .m-ost .o .oi,#mineBody .m-list .mi .ic{background:#F6F7F9!important;border-color:#EFEFF1!important}
+
+/* ===== v1.8.1 钱包页按「我的」页标准重排（可整段删除回退） ===== */
+/* 1) 头部：与 np-head 同高，标题深色、入口降为次要灰 */
+#walletBody{background:#F7F6F3!important}
+#walletBody .wp-head{padding:calc(var(--cap,44px)) 14px 8px!important;min-height:calc(var(--cap,44px) + 46px)!important;box-sizing:border-box!important}
+#walletBody .wp-head-row{min-height:46px;display:flex;align-items:center}
+#walletBody .wp-head-title{font-size:16px;font-weight:700;color:#141414}
+#walletBody .wp-head-link{margin-left:auto;font-size:12px;color:#9A9A9A;font-weight:400}
+#walletBody .wp-head-link:active{opacity:.55}
+/* 2) 兑换/下单成功提示条 */
+#walletBody .wp-newflow{margin:10px 14px 0;padding:12px 14px;background:#fff;border:1px solid #EFEFF1;border-radius:14px}
+#walletBody .wp-newflow-t{font-size:13px;font-weight:700;color:#333}
+#walletBody .wp-newflow-d{font-size:11.5px;color:#9A9A9A;margin-top:5px;line-height:1.5}
+/* 3) 资产卡：去金红渐变，改白底 + 细边框；数字仍是深色 */
+#walletBody .wp-assets{padding:10px 14px 0!important}
+#walletBody .wp-assets .w-duo{margin:0!important;padding:16px 14px 12px!important;background:#fff!important;border:1px solid #EFEFF1!important;border-radius:14px!important;box-shadow:0 1px 2px rgba(17,24,39,.03),0 6px 18px rgba(17,24,39,.045)!important}
+#walletBody .wp-assets .w-col{padding:0 12px!important}
+#walletBody .wp-assets .w-col:first-child{padding-left:0!important}
+#walletBody .wp-assets .w-col+.w-col{border-left:1px solid #F0F0F2!important}
+#walletBody .wp-assets .w-col .lb{color:#9A9A9A!important;font-size:11px!important;margin-bottom:6px!important;letter-spacing:0!important}
+#walletBody .wp-assets .w-num{font-size:26px!important;font-weight:800!important;color:#1E1A12!important;background:none!important;-webkit-text-fill-color:#1E1A12!important;letter-spacing:-.6px!important}
+#walletBody .wp-assets .w-num.gold{color:#8B6514!important;-webkit-text-fill-color:#8B6514!important}
+#walletBody .wp-assets .w-num .mp-i{font-size:11px!important;font-weight:600!important;color:#9A9A9A!important;-webkit-text-fill-color:#9A9A9A!important}
+#walletBody .wp-assets .w-col .sub{color:#A3A3A8!important;font-size:10.5px!important;margin-top:5px!important}
+#walletBody .wp-assets .w-total{border-top:1px solid #F2F0EC!important;margin-top:12px!important;padding-top:9px!important;color:#9A9A9A!important;font-size:11.5px!important}
+#walletBody .wp-assets .w-total .mp-b{color:#E1251B!important;font-size:15px!important}
+/* 4) 快捷入口：兑换 / 兑换记录 / 资产明细 */
+#walletBody .wp-actions{display:flex;background:#fff;margin:10px 14px 0;border-radius:14px;box-shadow:0 1px 2px rgba(17,24,39,.03),0 6px 18px rgba(17,24,39,.045);overflow:hidden}
+#walletBody .wp-action{flex:1;min-width:0;padding:14px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:11.5px;color:#4A4A4A;position:relative}
+#walletBody .wp-action+.wp-action::before{content:"";position:absolute;left:0;top:20%;height:60%;width:1px;background:#F0F0F2}
+#walletBody .wp-action image{width:22px;height:22px}
+#walletBody .wp-action:active{background:#FBFAF8}
+/* 5) 单向兑换说明 */
+#walletBody .wp-note{display:flex;gap:10px;align-items:center;margin:10px 14px 0;padding:11px 12px;background:#fff;border:1px solid #EFEFF1;border-radius:14px}
+#walletBody .wp-note-ic{width:34px;height:34px;border-radius:10px;background:#F6F7F9;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#walletBody .wp-note-ic image{width:19px;height:19px}
+#walletBody .wp-note-mid{min-width:0;flex:1}
+#walletBody .wp-note-t{font-size:13px;font-weight:700;color:#333}
+#walletBody .wp-note-s{font-size:11px;color:#9A9A9A;margin-top:3px;line-height:1.5}
+/* 6) 分组标题 + 真筛选 Tab */
+#walletBody .wp-sec{margin:20px 14px 0!important;font-size:12px!important;color:#9A9A9A!important;font-weight:600!important;letter-spacing:.4px}
+#walletBody .wp-seg{margin:9px 14px!important;background:#F1F1F3!important;border-radius:12px!important;padding:3px!important}
+#walletBody .wp-seg .chip{flex:1;text-align:center;border-radius:9px;padding:7px 0;font-size:11px!important;color:#8A8A8E}
+#walletBody .wp-seg .chip.on{background:#fff!important;color:#E1251B!important;box-shadow:0 1px 4px rgba(20,20,20,.08)!important;font-weight:700!important}
+/* 7) 流水列表：浅灰图标底 + 超长副标题省略（钱包页与明细页共用） */
+#walletBody .wp-bill,#walletBillBody .wp-bill{background:#fff;margin:0 14px;border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(17,24,39,.03),0 6px 18px rgba(17,24,39,.045)}
+#walletBody .wp-bill-row,#walletBillBody .wp-bill-row{display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid #F2F0EC}
+#walletBody .wp-bill-row:last-child,#walletBillBody .wp-bill-row:last-child{border-bottom:none}
+#walletBody .wp-bill-ic,#walletBillBody .wp-bill-ic{width:34px;height:34px;border-radius:10px;background:#F6F7F9;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid #EFEFF1}
+#walletBody .wp-bill-ic image,#walletBillBody .wp-bill-ic image{width:19px;height:19px}
+#walletBody .wp-bill-mid,#walletBillBody .wp-bill-mid{flex:1;min-width:0}
+#walletBody .wp-bill-nm,#walletBillBody .wp-bill-nm{font-size:13px;color:#333;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#walletBody .wp-bill-note,#walletBillBody .wp-bill-note{font-size:10.5px;color:#9A9A9A;margin-top:4px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#walletBody .wp-bill-val,#walletBillBody .wp-bill-val{text-align:right;flex-shrink:0;max-width:42%}
+#walletBody .wp-val,#walletBillBody .wp-val{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums}
+#walletBody .wp-val.up,#walletBillBody .wp-val.up{color:#E1251B}
+#walletBody .wp-val.down,#walletBillBody .wp-val.down{color:#8A8A8E}
+#walletBody .wp-val-sub,#walletBillBody .wp-val-sub{font-size:10.5px;color:#9A9A9A;margin-top:2px}
+#walletBody .wp-bill-empty,#walletBillBody .wp-bill-empty{padding:30px 12px;text-align:center;color:#A3A3A8;font-size:12px}
+/* 8) 全部流水 / 规则 / 安全提示 */
+#walletBody .wp-more{margin:10px 14px 0;text-align:center;padding:11px 0;background:#fff;border:1px solid #EFEFF1;border-radius:12px;color:#E1251B;font-size:12px;font-weight:700}
+#walletBody .wp-rules{margin:9px 14px 0;padding:12px 14px;background:#fff;border:1px solid #EFEFF1;border-radius:14px}
+#walletBody .wp-rule-line{font-size:11.5px;color:#666;line-height:1.75;margin-bottom:4px}
+#walletBody .wp-rule-line:last-child{margin-bottom:0}
+#walletBody .wp-rule-more{display:block;text-align:right;margin:8px 16px 0;color:#9A9A9A;font-size:11.5px}
+#walletBody .wp-notice{margin:14px!important;padding:0 4px 20px;background:transparent!important;border:none!important;border-radius:0!important;color:#A3A3A8!important;font-size:10.5px!important;line-height:1.6}
+/* 9) 完整资产明细页 */
+#walletBillBody .wp-bill-summary{display:flex;background:#fff;margin:10px 14px 0;border-radius:14px;box-shadow:0 1px 2px rgba(17,24,39,.03),0 6px 18px rgba(17,24,39,.045);overflow:hidden}
+#walletBillBody .wp-sum-i{flex:1;padding:14px;display:flex;flex-direction:column;gap:6px}
+#walletBillBody .wp-sum-i+.wp-sum-i{border-left:1px solid #F0F0F2}
+#walletBillBody .wp-sum-l{font-size:11px;color:#9A9A9A}
+#walletBillBody .wp-sum-v{font-size:18px;font-weight:800;color:#1E1A12;font-variant-numeric:tabular-nums}
+#walletBillBody .wp-bill-seg{margin-top:10px!important}
+#walletBillBody .wp-bill-page{margin-bottom:0!important}
+#walletBillBody .wp-bill-foot{text-align:center;color:#B0B0B0;font-size:10.5px;padding:14px 0 24px}

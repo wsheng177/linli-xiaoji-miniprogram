@@ -17,6 +17,7 @@ const DEFAULT = {
   },
   grams: 1.87,
   cash: 680,
+  walletFlow: [],       // v1.8.1 钱包本机流水：兑换 / 下单 / 退款
   favorites: [],          // 收藏的商品 id
   addresses: [
     { id: 'a1', name: '陈叙', phone: '13800136621', region: '福建省 福州市 仓山区', detail: '紫荆苑 3 栋 1602', def: true }
@@ -54,7 +55,7 @@ const DEFAULT = {
 const OBJ_KEYS = ['settings', 'formDraft', 'hostOrderDraft', 'hostPublishDraft',
   'hostApplyDraft', 'orderNotes', 'hostOrders'];
 const ARR_KEYS = ['favorites', 'addresses', 'history', 'feedbacks', 'readNotices',
-  'orders', 'recycles', 'footprints', 'joinApplied', 'joinRequests'];
+  'orders', 'recycles', 'footprints', 'joinApplied', 'joinRequests', 'walletFlow'];
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
