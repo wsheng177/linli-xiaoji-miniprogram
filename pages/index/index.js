@@ -12,6 +12,8 @@ const D = require('../../utils/data.js');
 const STORE = require('../../utils/store.js');
 /* v1.8.7 包头真实小区：数据独立成文件，页面改为数据驱动渲染 */
 const COMMUNITIES = require('../../utils/communities.js');
+/* v1.8.11 注册选地区：省 / 市两级联动，数据独立成文件 */
+const REGIONS = require('../../utils/regions.js');
 
 const GOLD = Number(D.GOLD) || 768;
 const PRODUCTS = D.PRODUCTS || [];
@@ -102,6 +104,8 @@ const PICK_RANGES = [
 /* v1.8.7：40 个包头公开公示新建小区 + 5 个原演示小区，统一由 communities.js 提供 */
 const COMMUNITY_MAP = COMMUNITIES.MAP;
 const COMMUNITY_LIST = COMMUNITIES.LIST;
+const DEF_PROVINCE = REGIONS.DEFAULT_PROVINCE;
+const DEF_CITY = REGIONS.DEFAULT_CITY;
 const VERIFY_MAP = { house: '本人房产', rent: '本人租住', gate: '门禁住户', prop: '物业证明' };
 const SLOT_MAP = { 1264: TXT0[639], 1265: TXT0[640], 1266: TXT0[641], 1267: TXT0[642], 1268: TXT0[643] };
 const TRADE_MAP = { 1342: '自提', 1348: '上门', 1353: '邮寄' };
@@ -208,6 +212,11 @@ Page({
     publishCat: '', publishCond: '', hpCat: '', hpCond: '', afterSaleReason: '',
     role: '', regAvatar: '',
     communityId: 'c001', communityLabel: '紫荆苑社区', loc: {}, locText: '',
+    /* v1.8.11 注册选地区：默认包头，省/市两栏真联动 */
+    regProvince: DEF_PROVINCE, regCity: DEF_CITY,
+    provinceList: REGIONS.PROVINCES, cityList: REGIONS.citiesOf(DEF_PROVINCE),
+    provinceIdx: Math.max(0, REGIONS.PROVINCES.indexOf(DEF_PROVINCE)),
+    cityIdx: REGIONS.indexOfCity(DEF_PROVINCE, DEF_CITY),
     /* v1.8.7 小区页：全量清单 + 搜索过滤结果 */
     communityAll: COMMUNITY_LIST, communityList: COMMUNITY_LIST, communityKw: '', communityTotal: COMMUNITY_LIST.length,
     verifyType: '', communityApplyStatus: '',
@@ -1499,7 +1508,8 @@ Page({
     /* v1.8.5：兼容旧本机数据缺 loggedIn 字段，默认按已登录演示态处理 */
     if (st.loggedIn === undefined) st.loggedIn = true;
     this.setData({ loggedIn: st.loggedIn !== false, regDone: st.regDone === true,
-      regCommunityPicked: st.regCommunityPicked === true });
+      regCommunityPicked: st.regCommunityPicked === true,
+      regProvince: st.regProvince || DEF_PROVINCE, regCity: st.regCity || DEF_CITY });
     const u = st.user;
     const artName = { bag: '包', shoes: '鞋', knit: '衣', perfume: '妆', bear: '熊', mug: '杯', blocks: '积木', makeup: '彩' };
     const favs = (st.favorites || []).map(id => {
@@ -1560,6 +1570,8 @@ Page({
         { q: '如何联系客服？', a: '在「帮助与客服」页点在线客服进入社区群，或复制客服电话 400-800-1234 联系。' }
       ]
     });
+    /* v1.8.11：按本机地区重算小区列表，重启后省/市选择与过滤结果一致 */
+    this.applyRegionState(st.regProvince || DEF_PROVINCE, st.regCity || DEF_CITY);
     this.applyAssets(st.grams, st.cash);
     this.refreshWalletBills();
     this.refreshCacheSize();
@@ -1620,6 +1632,9 @@ Page({
   persist() {
     this.store.grams = this.data.grams;
     this.store.cash = this.data.cash;
+    /* v1.8.11：省/市选择同步落盘，避免重启后回到默认包头 */
+    this.store.regProvince = this.data.regProvince || DEF_PROVINCE;
+    this.store.regCity = this.data.regCity || DEF_CITY;
     STORE.save(this.store);
   },
 
@@ -1666,14 +1681,21 @@ Page({
     this.refreshWalletBills();
     this.refreshHomePicks();
     this.setData({ myOrders: (this.store.orders || []).slice() });
-    /* v1.8.6：从小区选择页返回时，把已选小区同步回当前实例，修复注册页「未选择」不回显 */
+    /* v1.8.6 / v1.8.11：从小区选择页返回时，同步已选小区与所选省/市 */
+    const rp = this.store.regProvince || this.data.regProvince || DEF_PROVINCE;
+    const rc = this.store.regCity || this.data.regCity || DEF_CITY;
+    if (rp !== this.data.regProvince || rc !== this.data.regCity) this.applyRegionState(rp, rc);
     if (this.store.regCommunityPicked) {
       this.setData({
         communityId: this.store.communityId || this.data.communityId,
         communityLabel: this.store.communityLabel || this.data.communityLabel,
         regCommunityPicked: true
       });
+    } else if (this.data.regCommunityPicked) {
+      /* 用户在小区页改了地区但未选小区：注册页必须回到「未选择」，不能显示旧小区 */
+      this.setData({ regCommunityPicked: false });
     }
+    this.filterCommunities(this.data.communityKw || '');
   },
   onUnload() {
     this.stopBanner();
@@ -1948,7 +1970,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.10\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.11\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -2069,29 +2091,85 @@ Page({
     this.closeSheet(); this.persist();
     this.toast('定位已更新 ✓ ' + c.label + ' · ' + d);
   },
+  /* ============ v1.8.11 注册选地区：省 / 市两级真联动 ============ */
+  applyRegionState(province, city) {
+    const p = REGIONS.PROVINCES.indexOf(province) >= 0 ? province : DEF_PROVINCE;
+    const cities = REGIONS.citiesOf(p);
+    const c = cities.indexOf(city) >= 0 ? city : cities[0];
+    this.setData({
+      regProvince: p, regCity: c,
+      provinceList: REGIONS.PROVINCES, cityList: cities,
+      provinceIdx: Math.max(0, REGIONS.PROVINCES.indexOf(p)),
+      cityIdx: REGIONS.indexOfCity(p, c)
+    });
+    this.filterCommunities(this.data.communityKw || '');
+  },
+  regionMatches(id, province, city) {
+    const c = COMMUNITY_MAP[id] || {};
+    return (c.province || DEF_PROVINCE) === province && (c.city || DEF_CITY) === city;
+  },
+  onProvincePick(e) {
+    const idx = Number(e && e.detail && e.detail.value) || 0;
+    const p = REGIONS.PROVINCES[idx];
+    if (!p) return;
+    const cities = REGIONS.citiesOf(p);
+    const c = cities.indexOf(this.data.regCity) >= 0 ? this.data.regCity : cities[0];
+    this.applyRegionState(p, c);
+    /* 换省后，已选小区若不在新地区就作废，避免注册页显示外地小区 */
+    const keep = this.regionMatches(this.data.communityId, p, c) &&
+      (this.data.regCommunityPicked || !!(this.store && this.store.regCommunityPicked));
+    this.setData({ regCommunityPicked: keep });
+    this.store.regProvince = p; this.store.regCity = c; this.store.regCommunityPicked = keep;
+    this.persist();
+    this.toast('地区已更新 ✓ ' + p + ' · ' + c);
+  },
+  onCityPick(e) {
+    const idx = Number(e && e.detail && e.detail.value) || 0;
+    const p = this.data.regProvince || DEF_PROVINCE;
+    const cities = REGIONS.citiesOf(p);
+    const c = cities[idx];
+    if (!c) return;
+    this.applyRegionState(p, c);
+    const keep = this.regionMatches(this.data.communityId, p, c) &&
+      (this.data.regCommunityPicked || !!(this.store && this.store.regCommunityPicked));
+    this.setData({ regCommunityPicked: keep });
+    this.store.regProvince = p; this.store.regCity = c; this.store.regCommunityPicked = keep;
+    this.persist();
+    this.toast('地区已更新 ✓ ' + p + ' · ' + c);
+  },
   pickCommunity(e) {
     /* v1.8.7：既兼容旧 act57-61 传字符串，也兼容新卡片直接传事件 */
     const id = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || e;
     const c = COMMUNITY_MAP[id];
     if (!c) return;
     if (!c.open) { this.toast('该小区暂未开通，请选择其他小区'); return; }
+    const rp = c.province || DEF_PROVINCE, rc = c.city || DEF_CITY;
     const CM_N = { c001: 800, c002: 808, c003: 816, c004: 824, c005: 832 };
     const patch = { communityId: id, communityLabel: c.label,
-      locText: c.label + ' · ' + (c.area || c.dist || ''), regCommunityPicked: true };
+      locText: c.label + ' · ' + (c.area || c.dist || ''), regCommunityPicked: true,
+      regProvince: rp, regCity: rc, cityList: REGIONS.citiesOf(rp),
+      provinceIdx: Math.max(0, REGIONS.PROVINCES.indexOf(rp)),
+      cityIdx: REGIONS.indexOfCity(rp, rc) };
     if (CM_N[id]) patch['onMap.p_community_pickCommunity'] = CM_N[id];
     this.setData(patch);
     this.store.communityId = id; this.store.communityLabel = c.label; this.store.regCommunityPicked = true;
+    this.store.regProvince = rp; this.store.regCity = rc;
     const u = Object.assign({}, this.data.profile, { community: c.label + '闲置群' });
     this.store.user = u;
     this.setData({ profile: u }); this.persist();
     this.toast('已选择：' + c.label);
   },
-  /* v1.8.7 小区搜索：名称 / 区域 / 类型 / 交付年份真过滤 */
+  /* v1.8.7 / v1.8.11 小区搜索：先按省/市过滤，再按名称 / 区域 / 类型 / 交付年份真过滤 */
   filterCommunities(v) {
-    const kw = String(v == null ? '' : v).trim().toLowerCase();
-    const list = kw ? COMMUNITY_LIST.filter(c =>
-      (c.label + ' ' + c.area + ' ' + c.kind + ' ' + c.year).toLowerCase().indexOf(kw) >= 0
-    ) : COMMUNITY_LIST;
+    const kw = String(v == null ? this.data.communityKw : v).trim().toLowerCase();
+    const p = this.data.regProvince || DEF_PROVINCE;
+    const city = this.data.regCity || DEF_CITY;
+    const list = COMMUNITY_LIST.filter(c => {
+      if ((c.province || DEF_PROVINCE) !== p || (c.city || DEF_CITY) !== city) return false;
+      if (!kw) return true;
+      return (c.label + ' ' + c.area + ' ' + c.kind + ' ' + c.year + ' ' + c.province + ' ' + c.city)
+        .toLowerCase().indexOf(kw) >= 0;
+    });
     this.setData({ communityKw: kw, communityList: list, communityTotal: list.length });
   },
   commitVerify(v) {
@@ -2805,10 +2883,11 @@ Page({
   reallyCancelAccount() {
     try { wx.removeStorageSync(STORE.KEY); } catch (e) {}
     this.store = STORE.reset();
-    this.store.loggedIn = false; this.store.regDone = false; this.store.regCommunityPicked = false;
+    this.store.loggedIn = false; this.store.regDone = false;
+    this.store.regProvince = DEF_PROVINCE; this.store.regCity = DEF_CITY; this.store.regCommunityPicked = false;
     STORE.save(this.store);
     this.setData({
-      loggedIn: false, regDone: false, regCommunityPicked: false,
+      loggedIn: false, regDone: false, regProvince: DEF_PROVINCE, regCity: DEF_CITY, regCommunityPicked: false,
       grams: 0, cash: 0, favorites: [], addresses: [], addrCount: 0,
       history: [], feedbacks: [], myOrders: [], myRecycles: [], readNotices: [],
       role: '', regAvatar: '', verifyType: '', walletBills: [], walletAllCount: 0,

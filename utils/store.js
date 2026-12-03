@@ -55,6 +55,8 @@ const DEFAULT = {
   /* v1.8.5 本地账号闭环：默认已登录演示账号；改 false 即可让首启进入游客态 */
   loggedIn: true,
   regDone: false,              // 是否已完成注册
+  regProvince: '内蒙古自治区',   // v1.8.11 注册选地区：省 / 自治区 / 直辖市
+  regCity: '包头市',             // v1.8.11 注册选地区：市 / 盟 / 州
   regCommunityPicked: false,   // 注册流程中是否真实选过小区（必填校验用）
   /* v1.8.8 群聊：本机聊天消息（文字/语音/图片）与免打扰开关 */
   chatMsgs: [],

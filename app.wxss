@@ -1382,3 +1382,13 @@ image[catchtap="goBack"]{cursor:pointer}
 
 /* ===== v1.8.10 同小区门禁 / 群主管理入口（可整段删除回退） ===== */
 .np-group-admin-btn{flex-shrink:0;margin-right:8px;padding:4px 9px;font-size:11px;font-weight:600;color:#E1251B;background:#FFF8F5;border:1px solid #F2C9BE;border-radius:12px;display:flex;align-items:center;justify-content:center}
+
+/* ===== v1.8.11 注册选地区：省 / 市联动（可整段删除回退） ===== */
+.np-reg-region{padding:0 14px 10px;font-size:12px;color:#6B6B70}
+.np-reg-region-tip{color:#A3A3A8;margin-left:4px}
+.np-region-bar{display:flex;gap:10px;padding:10px 10px 2px}
+.np-region-bar picker{flex:1;min-width:0}
+.np-region-pick{height:40px;padding:0 12px;background:#fff;border:1px solid #EEEAE4;border-radius:10px;display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.03)}
+.np-region-k{font-size:11px;color:#A3A3A8;flex-shrink:0}
+.np-region-v{font-size:13px;font-weight:600;color:#1E1A12;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-region-arrow{font-size:11px;color:#B9B9BE;flex-shrink:0}

@@ -64,6 +64,10 @@ const DEMO_LIST = [
 ];
 
 const LIST = REAL_LIST.concat(DEMO_LIST);
+/* v1.8.11：全部小区统一归属内蒙古自治区 · 包头市，供注册页省/市选择真过滤。
+   原有 5 个演示小区也归入包头，避免老账号默认小区在新筛选下消失。 */
+const REGION = { province: '内蒙古自治区', city: '包头市' };
+LIST.forEach(c => { c.province = REGION.province; c.city = REGION.city; });
 const MAP = {};
 LIST.forEach(c => { MAP[c.id] = c; });
 
