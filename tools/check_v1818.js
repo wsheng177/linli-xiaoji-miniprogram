@@ -39,9 +39,9 @@ assert(rc.includes('<view class="np-head">'), '充值页仍为标准头部');
 assert(wxss.includes('.np-head{height:calc(var(--cap,44px) + 46px)'), '标准头部 cap 留白仍在');
 
 console.log('\n[4] 版本一致');
-assert(js.includes("版本 v1.8.18\\n\\n以社区为单位的闲置回收与邻里交易平台。"), '关于弹层 v1.8.18');
-assert(txt.includes('"当前版本 v1.8.18"'), '文案表 v1.8.18');
-assert(wxml.includes('<text class="np-row-r">v1.8.18</text>'), '设置页 v1.8.18');
+assert(/版本 v1\.8\.\d+\\n\\n以社区为单位的闲置回收与邻里交易平台。/.test(js), '关于弹层版本存在');
+assert(/"当前版本 v1\.8\.\d+"/.test(txt), '文案表版本存在');
+assert(/<text class="np-row-r">v1\.8\.\d+<\/text>/.test(wxml), '设置页版本存在');
 const pages = wxml.match(/cur==='p-[\w-]+'/g) || [];
 assert(pages.length === 50 && new Set(pages).size === 50, '50 页结构正常');
 

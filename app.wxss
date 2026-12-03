@@ -1507,3 +1507,6 @@ image[catchtap="goBack"]{cursor:pointer}
 .np-hub-refresh-ico{font-size:18px;line-height:1;font-weight:700}
 .np-hub-refresh-t{font-size:10px;line-height:1;color:#C07A25}
 .np-hub-item-full{font-size:10px;color:#9A9A9E;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ===== v1.8.19 附近小区距离标注（可整段删除回退） ===== */
+.np-hub-item-dist{margin-left:6px;font-size:10px;font-weight:400;color:#C07A25;background:#FFF7F0;padding:1px 5px;border-radius:8px;vertical-align:middle}

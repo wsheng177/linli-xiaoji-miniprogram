@@ -14,8 +14,8 @@ const CM = require(path.join(BASE, 'utils/communities.js'));
 console.log('=== v1.8.15 小区注册人数校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.18', '版本号文案未同步');
-assert(js.includes('版本 v1.8.18') && wxml.includes('v1.8.18'), '页面版本号未同步');
+assert.strictEqual(TXT[280], '当前版本 v1.8.19', '版本号文案未同步');
+assert(js.includes('版本 v1.8.19') && wxml.includes('v1.8.19'), '页面版本号未同步');
 assert(wxss.includes('v1.8.15 小区注册人数'), '缺人数样式段');
 assert(CM.LIST.length === 45 && CM.LIST.every(c => Number(c.members) > 0), '小区注册人数基准缺失');
 assert.strictEqual(CM.MAP.c001.members, 286, '演示小区人数与首页不一致');

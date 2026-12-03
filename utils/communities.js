@@ -94,6 +94,10 @@ LIST.forEach(c => {
   c.members = BASE_MEMBERS[c.id] || (60 + (n * 37) % 520);
   /* v1.8.16 在线人数：按注册人数稳定派生，仅本机演示展示 */
   c.online = Math.max(3, Math.round(c.members * (0.03 + (n % 5) * 0.01)));
+  /* v1.8.19 距当前定位的演示距离：按 id 稳定生成，单位 km；仅本机演示展示 */
+  const BASE_DIST = { c001: 0.3, c002: 0.8, c003: 1.5, c004: 2.4, c005: 3.1 };
+  const km = BASE_DIST[c.id] || (0.4 + ((n * 17) % 86) / 10);
+  c.dist = km.toFixed(1) + 'km';
 });
 const MAP = {};
 LIST.forEach(c => { MAP[c.id] = c; });
