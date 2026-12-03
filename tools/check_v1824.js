@@ -1,9 +1,9 @@
 /*
- * v1.8.24 专项校验：
+ * v1.8.24 专项校验（v1.8.25 适配）：
  *  1) 富力院士廷一期/二期分期收录且建造年份不同（2015 年后）
- *  2) 附近列表与搜索统一入口，不再有跨城缓存 _distList
- *  3) 定位后同城全部小区可见（10 公里外也列出），按真实距离升序
- *  4) 未定位保留基准距离，切城市正确过滤
+ *  2) 附近列表与搜索共用统一入口，不再有跨城缓存 _distList
+ *  3) 列表与搜索规则：无关键词只显示定位点 10 公里内；有关键词全城搜索不受距离限制
+ *  4) 未定位保留基准距离，切换定位城市正确过滤
  *  5) 版本统一 v1.8.24+
  */
 const fs = require('fs');
@@ -38,12 +38,14 @@ console.log('\n[2] 附近列表与搜索统一入口');
 assert(js.indexOf('this._distList') < 0, '不再缓存跨城 _distList 列表');
 assert(/recalcDistances\(lat, lng\)\s*\{\s*this\._myLoc = \{ lat: lat, lng: lng \};/.test(js), 'recalcDistances 只更新定位并走统一入口');
 assert(js.includes('this.filterCommunities(this.data.communityKw || \'\');'), '定位后调用统一过滤入口');
-assert(js.includes('同城全部小区（不设距离上限'), '过滤注释明确无距离上限');
-assert(js.includes('if (!kw) return true;'), '空关键词返回同城全部（不做距离裁剪）');
+assert(js.includes('if (me && !kw && (km == null || km > 10)) return false;'), '无关键词时按 10 公里裁剪附近列表');
+assert(js.includes('if (!kw) return true;'), '空关键词返回城市内候选（再做距离裁剪）');
 assert(js.includes('if (me) list.sort('), '有定位时按真实距离升序');
-assert(wxml.includes('同城小区 · 按距离'), '列表标题改为同城小区按距离');
+assert(js.includes('hubListTitle: kw ?'), '列表标题随附近 / 搜索切换');
+assert(wxml.includes('{{hubListTitle}}'), '页面绑定列表标题');
+assert(wxml.includes('{{hubEmptyText}}'), '页面绑定不同空态文案');
 
-console.log('\n[3] 运行时：定位后同城全部可见，10 公里外也列出');
+console.log('\n[3] 运行时：附近 10 公里、搜索全城、按距离升序');
 let cfg = null;
 global.Page = o => { cfg = o; };
 global.App = () => {};
@@ -70,20 +72,27 @@ function makeCtx() {
   return ctx;
 }
 const ctx = makeCtx();
-ctx.recalcDistances(40.657896, 109.841446); // 包头昆区中心
+ctx.data.cur = 'p-community-hub';
+ctx.data.hubProvince = '内蒙古自治区';
+ctx.data.hubCity = '包头市';
+ctx.recalcDistances(G.BAOTOU_CENTER.lat, G.BAOTOU_CENTER.lng);
 const L = ctx.data.communityList;
-assert(L.length === 78, '定位后同城 78 个全部列出（不是只显示近处）');
-assert(L.filter(c => c.distKm > 10).length > 0, '10 公里外小区仍在列表中');
+assert(L.length > 0 && L.length < 78, '附近只列出 10 公里内小区：' + L.length + ' 个');
+assert(L.every(c => c.distKm <= 10), '没有 10 公里外小区混入附近列表');
 assert(L.every((c, i) => i === 0 || L[i - 1].distKm <= c.distKm), '按真实距离升序排列');
 assert(L.every(c => c.city === '包头市'), '同城过滤仍生效，未混入呼市小区');
+assert(ctx.data.hubListTitle === '附近小区 · 10 公里内', '附近列表标题正确');
 
-console.log('\n[4] 搜索命中分期小区 + 切换城市');
+console.log('\n[4] 搜索命中分期小区 + 定位城市切换');
 ctx.filterCommunities('富力院士廷');
-assert(ctx.data.communityList.length === 2, '搜「富力院士廷」命中一期+二期');
+assert(ctx.data.communityList.length === 2, '搜「富力院士廷」命中一期+二期（不受 10 公里限制）');
 assert(ctx.data.communityList.some(c => c.year === '2019 建造') && ctx.data.communityList.some(c => c.year === '2021 竣工'), '搜索结果含不同建造年份');
-ctx.setData({ regCity: '呼和浩特市' });
+assert(ctx.data.hubListTitle === '搜索结果 · 全城', '搜索标题正确');
 ctx.filterCommunities('');
-assert(ctx.data.communityList.length === 16 && ctx.data.communityList.every(c => c.city === '呼和浩特市'), '切换呼市后正确显示 16 个呼市小区');
+ctx.data.hubCity = '呼和浩特市';
+ctx.recalcDistances(G.HOHHOT_CENTER.lat, G.HOHHOT_CENTER.lng);
+assert(ctx.data.communityList.length > 0 && ctx.data.communityList.every(c => c.city === '呼和浩特市'), '切到呼市定位后只列呼市附近小区');
+assert(ctx.data.communityList.every(c => c.distKm <= 10), '呼市附近也遵守 10 公里');
 const noLoc = makeCtx();
 noLoc.filterCommunities('');
 assert(noLoc.data.communityList[0].dist && noLoc.data.communityList[0].dist !== '—', '未定位时保留基准距离');
@@ -94,5 +103,5 @@ assert(vm && Number(vm[1]) >= 24, 'package.json 版本 v1.8.24+');
 assert(js.includes('版本 v' + pkg.version), '关于弹层版本一致');
 assert(wxml.includes('v' + pkg.version), '设置页版本一致');
 
-console.log('\nALL PASS — v1.8.24 分期小区 / 附近列表统一校验通过（' + pass + ' 项）');
+console.log('\nALL PASS — v1.8.24 分期小区 / 列表规则适配校验通过（' + pass + ' 项）');
 process.exit(0);

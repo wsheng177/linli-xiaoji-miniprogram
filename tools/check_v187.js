@@ -15,7 +15,7 @@ console.log('=== v1.8.7 包头小区导入校验 ===');
 assert(/^当前版本 v1\.8\.\d+$/.test(TXT[280]), '版本号文案未同步');
 assert(/版本 v1\.8\.\d+/.test(js) && /v1\.8\.\d+/.test(wxml), '页面版本号未同步');
 assert(CM.REAL_LIST.length >= 40, '真实小区数量不足 40');
-assert.strictEqual(CM.DEMO_LIST.length, 5, '原演示小区保留 5 个兼容条目（不在可见 LIST 中）');
+assert(!CM.DEMO_LIST && !CM.ALL_LIST, '演示兼容数据已彻底删除');
 assert(CM.LIST.length >= 45, '小区总数不足 45');
 const ids = CM.LIST.map(c => c.id);
 assert.strictEqual(new Set(ids).size, ids.length, '小区 id 有重复');
@@ -26,9 +26,9 @@ CM.LIST.forEach(c => {
 const labels = CM.LIST.map(c => c.label);
 ['中冶·德贤华府', '中国铁建·景晟学府', '保利公园壹号', '万科城', '世茂云锦', '燕赵锦苑', '梧桐府', '方兴理想家']
   .forEach(n => assert(labels.includes(n), '缺确认高层项目：' + n));
-assert(CM.LIST.filter(c => c.demo).length === 0, 'v1.8.23 演示小区已从可见 LIST 移除');
-assert(CM.DEMO_LIST.map(c => c.id).join(',') === 'c001,c002,c003,c004,c005', '原演示小区兼容条目保留在 MAP');
-assert(['c001', 'c002', 'c003', 'c004', 'c005'].every(k => !!CM.MAP[k]), '演示小区 MAP 兼容索引可用');
+assert(CM.LIST.filter(c => c.demo).length === 0, '可见 LIST 无演示小区');
+assert(['bt001','bt002','bt003','bt004','bt005'].every(k => !!CM.MAP[k]), '真实小区 MAP 索引可用');
+assert(CM.LIST.length === 94, '清单只含 94 个真实小区');
 assert(wxml.includes('wx:for="{{communityList}}"'), '小区页未改为数据驱动');
 assert(wxml.includes('catchtap="pickCommunity"') && wxml.includes('data-id="{{item.id}}"'), '小区卡未绑定新选择方法');
 assert(wxml.includes('data-iact="searchCommunity"'), '搜索框未接真过滤');
@@ -107,13 +107,13 @@ assert.strictEqual(c2.data.regCommunityPicked, true, '注册必填标记未置�
 assert(c2.data.locText.indexOf('九原区') >= 0, 'locText 未用真实区域');
 assert(c2.data.profile.community === '中冶·德贤华府闲置群', '社群名未同步');
 /* 旧 act 字符串调用仍兼容 */
-c2.pickCommunity('c002');
-assert.strictEqual(c2.data.communityId, 'c002', '旧版字符串调用失效');
-assert.strictEqual(c2.data.onMap.p_community_pickCommunity, 808, '演示小区高亮未回写');
+c2.pickCommunity('bt002');
+assert.strictEqual(c2.data.communityId, 'bt002', '旧版字符串调用失效');
+assert.strictEqual(c2.data.onMap.p_community_pickCommunity, 808, '真实小区高亮未回写');
 /* 未开通的仍拦截 */
 const c3 = makeCtx();
-c3.pickCommunity({ currentTarget: { dataset: { id: 'c004' } } });
-assert.strictEqual(c3.data.communityId, 'c001', '未开通小区被误选');
+c3.pickCommunity({ currentTarget: { dataset: { id: '__closed__' } } });
+assert.strictEqual(c3.data.communityId, 'bt001', '未开通小区被误选');
 assert(c3.toasts.some(t => t.indexOf('暂未开通') >= 0), '未开通无提示');
 console.log('OK 选择闭环：新小区可选 / 旧调用兼容 / 未开通拦截');
 

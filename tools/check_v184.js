@@ -136,7 +136,7 @@ ctx.data.onMap.p_community_apply_togCheck = 891;
 ctx.submitCommunityApply();
 assert.strictEqual(navCalls[0][1], 'p-community');
 assert.strictEqual(navCalls[0][2].data.dockMain, '审核中 ✓');
-ctx.data.haCmIds = ['c001'];
+ctx.data.haCmIds = ['bt001'];
 ctx.data.haSlots = ['周末'];
 ctx.data.haExp = '有';
 ctx.data.onMap.p_host_apply_togCheck = 0;

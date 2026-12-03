@@ -14,6 +14,9 @@ const STORE = require('../../utils/store.js');
 const COMMUNITIES = require('../../utils/communities.js');
 /* v1.8.14 小区封面图：默认封面清单，群主替换值另存本机 */
 const COMMUNITY_COVER = COMMUNITIES.COVER || {};
+/* v1.8.25 默认小区：取真实清单第一项，不引用旧示例数据 */
+const DEF_COMMUNITY_ID = 'bt001';
+const DEF_COMMUNITY_LABEL = (COMMUNITIES.MAP[DEF_COMMUNITY_ID] || {}).label || '中冶·德贤华府';
 /* v1.8.11 注册选地区：省 / 市两级联动，数据独立成文件 */
 const REGIONS = require('../../utils/regions.js');
 /* v1.8.21 真实定位与距离：微信原生 gcj02 定位 + Haversine 球面距离 */
@@ -57,17 +60,17 @@ const ORDER_ST_LABEL = { PENDING_HOST: '待群主确认', TO_DELIVER: '待线下
 const HOME_PICK_IDS = [1, 0, 2, 4, 7];   // 首页补贴区精选：小白鞋/包/开衫/泰迪熊/口红
 const HOME_BANNERS = ['p-publish', 'p-exchange', 'p-publish']; // 发布/了解克数/呼叫上门
 const HOME_GROUPS = {
-  c001: { name: '紫荆苑社区闲置群', info: '286 位邻居 · 群主 陈叙', label: '紫' },
-  c002: { name: '融侨锦江社区闲置群', info: '412 位邻居 · 群主 林知远', label: '融' },
-  c003: { name: '江畔名邸社区闲置群', info: '655 位邻居 · 群主 沈牧', label: '江' }
+  bt001: { name: '中冶·德贤华府闲置群', info: '97 位邻居 · 群主 陈叙', label: '冶' },
+  bt002: { name: '中国铁建·景晟学府闲置群', info: '134 位邻居 · 群主 林知远', label: '铁' },
+  bt003: { name: '保利公园壹号闲置群', info: '171 位邻居 · 群主 沈牧', label: '保' }
 };
 /* v1.8.10 群主管理：本群成员清单（真实操作对象，禁言/移出写入本机 store） */
 const GROUP_MEMBERS = [
-  { id: 'u1', name: '陈叙', role: '群主', community: '紫荆苑社区', building: '3栋', serial: 1, tag: '紫荆苑社区 · 3栋 · 第1位用户' },
-  { id: 'u2', name: '包头市·紫荆苑社区·3栋·第2位用户', role: '成员', community: '紫荆苑社区', building: '3栋', serial: 2, tag: '紫荆苑社区 · 3栋 · 第2位用户' },
-  { id: 'u3', name: '包头市·紫荆苑社区·7栋·第3位用户', role: '成员', community: '紫荆苑社区', building: '7栋', serial: 3, tag: '紫荆苑社区 · 7栋 · 第3位用户' },
-  { id: 'u4', name: '包头市·紫荆苑社区·5栋·第4位用户', role: '成员', community: '紫荆苑社区', building: '5栋', serial: 4, tag: '紫荆苑社区 · 5栋 · 第4位用户' },
-  { id: 'u5', name: '包头市·紫荆苑社区·2栋·第5位用户', role: '成员', community: '紫荆苑社区', building: '2栋', serial: 5, tag: '紫荆苑社区 · 2栋 · 第5位用户' }
+  { id: 'u1', name: '陈叙', role: '群主', community: '中冶·德贤华府', building: '3栋', serial: 1, tag: '中冶·德贤华府 · 3栋 · 第1位用户' },
+  { id: 'u2', name: '包头市·中冶·德贤华府·3栋·第2位用户', role: '成员', community: '中冶·德贤华府', building: '3栋', serial: 2, tag: '中冶·德贤华府 · 3栋 · 第2位用户' },
+  { id: 'u3', name: '包头市·中冶·德贤华府·7栋·第3位用户', role: '成员', community: '中冶·德贤华府', building: '7栋', serial: 3, tag: '中冶·德贤华府 · 7栋 · 第3位用户' },
+  { id: 'u4', name: '包头市·中冶·德贤华府·5栋·第4位用户', role: '成员', community: '中冶·德贤华府', building: '5栋', serial: 4, tag: '中冶·德贤华府 · 5栋 · 第4位用户' },
+  { id: 'u5', name: '包头市·中冶·德贤华府·2栋·第5位用户', role: '成员', community: '中冶·德贤华府', building: '2栋', serial: 5, tag: '中冶·德贤华府 · 2栋 · 第5位用户' }
 ];
 /* v1.8.3 规则页 5 类规则内容 */
 const RULES_DATA = {
@@ -113,11 +116,9 @@ const PICK_RANGES = [
   { page: 'p-host-publish', field: 'hpCond', from: 1334, to: 1338, labels: TXT0.slice(682, 687) },
   { page: 'p-order-detail', field: 'afterSaleReason', from: 1792, to: 1795, labels: TXT0.slice(928, 932) }
 ];
-/* v1.8.7：40 个包头公开公示新建小区 + 5 个原演示小区，统一由 communities.js 提供 */
+/* v1.8.25：94 个真实新建小区（包头 78 + 呼市 16）统一由 communities.js 提供 */
 const COMMUNITY_MAP = COMMUNITIES.MAP;
 const COMMUNITY_LIST = COMMUNITIES.LIST;
-/* v1.8.23 含演示兼容条目的索引全集，仅供封面/人数建 map，保证老账号默认小区不空白 */
-const COMMUNITY_ALL = COMMUNITIES.ALL_LIST;
 const DEF_PROVINCE = REGIONS.DEFAULT_PROVINCE;
 const DEF_CITY = REGIONS.DEFAULT_CITY;
 /* v1.8.12 注册楼栋号：用户名固定格式的第三段 */
@@ -128,7 +129,7 @@ const VERIFY_MAP = { house: '本人房产', rent: '本人租住', gate: '门禁�
 const SLOT_MAP = { 1264: TXT0[639], 1265: TXT0[640], 1266: TXT0[641], 1267: TXT0[642], 1268: TXT0[643] };
 const TRADE_MAP = { 1342: '自提', 1348: '上门', 1353: '邮寄' };
 const HA_SLOT_MAP = { 1069: TXT0[542], 1070: TXT0[543], 1071: TXT0[544], 1072: TXT0[545] };
-const HA_CM_MAP = { 1057: 'c001', 1058: 'c002', 1059: 'c003' };
+const HA_CM_MAP = { 1057: 'bt001', 1058: 'bt002', 1059: 'bt003' };
 const ADMIN_TAB_META = {
   ah: { idx: [2157, 2158, 2159, 2160, 2161], label: { PENDING: '待审核', APPROVED: '已通过', REJECTED: '已驳回', SUSPENDED: '已暂停', ALL: '全部' } },
   ag: { idx: [2197, 2198, 2199, 2200, 2201], label: { PENDING_REVIEW: '待审核', ON_SALE: '在售', REJECTED: '已驳回', OFF_SHELF: '已下架', ALL: '全部' } },
@@ -139,9 +140,9 @@ const ADMIN_TAB_META = {
 /* 后台演示种子数据（非后端接口），每个 Tab 都能筛出结果或有专属空态 */
 const ADMIN_SEED = {
   ah: [
-    { id: 'H-2401', name: '林知远', status: 'PENDING', statusText: '待审核', idLine: '申请编号 H-2401 · 07-29 18:22', rows: ['服务小区：紫荆苑社区 · 融侨锦江社区', '可上门：工作日白天 / 周末全天', '从业经验：有 · 3 年回收经验'] },
-    { id: 'H-2402', name: '沈牧', status: 'PENDING', statusText: '待审核', idLine: '申请编号 H-2402 · 07-29 16:08', rows: ['服务小区：江畔名邸社区', '可上门：工作日晚间', '从业经验：无'] },
-    { id: 'H-2398', name: '周叙白', status: 'APPROVED', statusText: '已通过', idLine: '申请编号 H-2398 · 07-26 09:41', rows: ['服务小区：紫荆苑社区', '累计接单 42 笔 · 好评率 100%'] },
+    { id: 'H-2401', name: '林知远', status: 'PENDING', statusText: '待审核', idLine: '申请编号 H-2401 · 07-29 18:22', rows: ['服务小区：中冶·德贤华府 · 中国铁建·景晟学府', '可上门：工作日白天 / 周末全天', '从业经验：有 · 3 年回收经验'] },
+    { id: 'H-2402', name: '沈牧', status: 'PENDING', statusText: '待审核', idLine: '申请编号 H-2402 · 07-29 16:08', rows: ['服务小区：保利公园壹号', '可上门：工作日晚间', '从业经验：无'] },
+    { id: 'H-2398', name: '周叙白', status: 'APPROVED', statusText: '已通过', idLine: '申请编号 H-2398 · 07-26 09:41', rows: ['服务小区：中冶·德贤华府', '累计接单 42 笔 · 好评率 100%'] },
     { id: 'H-2391', name: '孙女士', status: 'REJECTED', statusText: '已驳回', idLine: '申请编号 H-2391 · 07-21 14:05', rows: ['驳回原因：材料不完整，请补充身份证明'] }
   ],
   ag: [
@@ -154,7 +155,7 @@ const ADMIN_SEED = {
     { id: 'GD-AO-0719', title: '定价争议 · 小白鞋', status: 'dispute', statusText: '争议工单', idLine: '工单号 GD-AO-0719 · 07-29 19:05', party: '业主 王女士 / 群主 林知远', evidence: '验货照片 3 张 · 聊天记录 12 条', negotiations: '平台介入中 · 待双方补充凭证' },
     { id: 'SJ-20260728-0101', title: '回收单 · 针织开衫', status: 'recycle', statusText: '回收订单', idLine: '单号 SJ-20260728-0101 · 07-28 11:02', party: '业主 陈叙 / 群主 林知远', evidence: '成色 95新 · 0.32 克', negotiations: '已接单 · 等待上门验货' },
     { id: 'SJ-20260727-0098', title: '回收单 · 儿童积木', status: 'recycle', statusText: '回收订单', idLine: '单号 SJ-20260727-0098 · 07-27 16:40', party: '业主 李女士 / 群主 沈牧', evidence: '成色 9成新 · 0.18 克', negotiations: '已完成 · 小金豆已到账' },
-    { id: 'DD-20260729-0143', title: '商城单 · 小白鞋厚底运动鞋', status: 'mall', statusText: '商城订单', idLine: '单号 DD-20260729-0143 · 07-29 18:22', party: '买家 陈叙 / 服务点 紫荆苑 3 号', evidence: '钱包余额支付 ¥199.00', negotiations: '待服务点自提复验' }
+    { id: 'DD-20260729-0143', title: '商城单 · 小白鞋厚底运动鞋', status: 'mall', statusText: '商城订单', idLine: '单号 DD-20260729-0143 · 07-29 18:22', party: '买家 陈叙 / 服务点 德贤华府 3 号', evidence: '钱包余额支付 ¥199.00', negotiations: '待服务点自提复验' }
   ],
   as: [
     { id: 'EX-20260729-01', user: '陈叙', gram: '0.50', cash: '384.00', time: '07-29 18:22', status: 'EXCHANGE', statusText: '兑换完成' },
@@ -162,14 +163,14 @@ const ADMIN_SEED = {
     { id: 'RF-20260724-01', user: '王女士', gram: '0.18', cash: '138.24', time: '07-24 15:41', status: 'REFUND', statusText: '退款完成' }
   ],
   au: [
-    { id: 'U-001', name: '陈叙', phone: '138****6621', community: '紫荆苑社区', gram: '1.87', status: 'user', statusText: '正常', action: '查看' },
-    { id: 'U-002', name: '王女士', phone: '139****3388', community: '融侨锦江社区', gram: '4.21', status: 'user', statusText: '正常', action: '查看' },
-    { id: 'U-003', name: '李女士', phone: '137****9012', community: '江畔名邸社区', gram: '0.96', status: 'user', statusText: '正常', action: '查看' },
-    { id: 'U-004', name: '周叙白', phone: '136****7720', community: '紫荆苑社区', gram: '8.03', status: 'user', statusText: '正常', action: '查看' },
-    { id: 'G-001', name: '紫荆苑社区闲置群', phone: '286 位成员', community: '紫荆苑社区', gram: '—', status: 'group', statusText: '运营中', action: '查看' },
-    { id: 'G-002', name: '江畔名邸闲置群', phone: '655 位成员', community: '江畔名邸社区', gram: '—', status: 'group', statusText: '运营中', action: '查看' },
-    { id: 'C-001', name: '林知远', phone: '138****1203', community: '紫荆苑社区', gram: '—', status: 'cert', statusText: '已认证', action: '查看' },
-    { id: 'C-002', name: '沈牧', phone: '135****4488', community: '江畔名邸社区', gram: '—', status: 'cert', statusText: '待复核', action: '查看' }
+    { id: 'U-001', name: '陈叙', phone: '138****6621', community: '中冶·德贤华府', gram: '1.87', status: 'user', statusText: '正常', action: '查看' },
+    { id: 'U-002', name: '王女士', phone: '139****3388', community: '中国铁建·景晟学府', gram: '4.21', status: 'user', statusText: '正常', action: '查看' },
+    { id: 'U-003', name: '李女士', phone: '137****9012', community: '保利公园壹号', gram: '0.96', status: 'user', statusText: '正常', action: '查看' },
+    { id: 'U-004', name: '周叙白', phone: '136****7720', community: '中冶·德贤华府', gram: '8.03', status: 'user', statusText: '正常', action: '查看' },
+    { id: 'G-001', name: '中冶·德贤华府闲置群', phone: '97 位成员', community: '中冶·德贤华府', gram: '—', status: 'group', statusText: '运营中', action: '查看' },
+    { id: 'G-002', name: '公园壹号闲置群', phone: '171 位成员', community: '保利公园壹号', gram: '—', status: 'group', statusText: '运营中', action: '查看' },
+    { id: 'C-001', name: '林知远', phone: '138****1203', community: '中冶·德贤华府', gram: '—', status: 'cert', statusText: '已认证', action: '查看' },
+    { id: 'C-002', name: '沈牧', phone: '135****4488', community: '保利公园壹号', gram: '—', status: 'cert', statusText: '待复核', action: '查看' }
   ]
 };
 
@@ -217,7 +218,7 @@ Page({
     walletCountText: '全部 0 笔 ›',
     walletRules: [TXT0[238], TXT0[240], TXT0[242], TXT0[244]],
     toastShow: false, toastMsg: '',
-    profile: { name: '陈叙', nickname: '陈叙', phone: '13800136621', avatar: '/images/app-avatar-sq.png', community: '紫荆苑社区闲置群', verified: true, gender: '男', signature: '闲置流转，邻里互助' },
+    profile: { name: '陈叙', nickname: '陈叙', phone: '13800136621', avatar: '/images/app-avatar-sq.png', community: '中冶·德贤华府闲置群', verified: true, gender: '男', signature: '闲置流转，邻里互助' },
     /* v1.8.13 用户画像 + 电话隐私：标签清单、草稿、电话可见范围 */
     tagList: TAGS, userTags: [], tagDraft: [], regPhone: '',
     phoneShared: false, contactBuyerPhone: '',
@@ -232,9 +233,12 @@ Page({
     /* ---- v1.7.5：32 项真实功能的语义状态（wxml 条件绑定用） ---- */
     publishCat: '', publishCond: '', hpCat: '', hpCond: '', afterSaleReason: '',
     role: '', regAvatar: '',
-    communityId: 'c001', communityLabel: '紫荆苑社区', loc: {}, locText: '',
+    communityId: 'bt001', communityLabel: '中冶·德贤华府', loc: {}, locText: '',
     /* v1.8.21 真实定位状态：locReal=true 为 GPS 实时定位，false 为参考位置 */
     locReal: false, locCoordText: '',
+    /* v1.8.25 小区中心按定位所在城市展示，与注册城市解耦；游客同样按当前位置定城 */
+    hubProvince: DEF_PROVINCE, hubCity: DEF_CITY, hubCityFromGps: false, hubCityUnknown: false,
+    hubListTitle: '附近小区 · 10 公里内', hubEmptyText: '10 公里内暂无小区，可搜索或申请开通',
     /* v1.8.23 当前定位附近的开通小区：3km 内有则显示，无则引导申请开通 */
     hubNearOpen: null, hubNoOpen: false, hubNearKm: 0,
     /* v1.8.11 注册选地区：默认包头，省/市两栏真联动 */
@@ -373,13 +377,15 @@ Page({
     const view = (options && options.view) || 'p-home';
     if (options && options.tab && TABS[options.tab]) this._lastTab = options.tab;
     this.setPage(view, false);
-    /* v1.8.21：进入小区中心页自动定位一次，按用户真实位置重算距离；失败回退参考位置 */
+    /* v1.8.25：进入小区中心先按上次定位反推城市，再刷新 GPS；游客也按当前位置定城 */
     if (view === 'p-community-hub') {
       const saved = this.store;
       const useSaved = saved && typeof saved.myLat === 'number' && typeof saved.myLng === 'number';
       if (useSaved) {
         this._myLoc = { lat: saved.myLat, lng: saved.myLng };
         this.setData({ locReal: true, locCoordText: GEO.fmtCoord(saved.myLat, saved.myLng) });
+        const region = GEO.cityOfCoord(saved.myLat, saved.myLng);
+        if (region) this.setData({ hubProvince: region.province, hubCity: region.city, hubCityFromGps: true });
         this.recalcDistances(saved.myLat, saved.myLng);
       }
       this.refreshHubLocation();
@@ -393,11 +399,11 @@ Page({
     this.startBanner();
     /* v1.8.10 门禁兜底：冷启动/直接带 view=p-group 时也只放本小区认证业主进来 */
     if (view === 'p-group') {
-      if (!this.canEnterGroup(this._homeGroup || 'c001', true)) {
+      if (!this.canEnterGroup(this._homeGroup || 'bt001', true)) {
         try { wx.redirectTo({ url: '/pages/index/index?tab=home', fail: () => {} }); } catch (e) {}
         return;
       }
-      this.renderHomeGroup(this._homeGroup || 'c001');
+      this.renderHomeGroup(this._homeGroup || 'bt001');
     }
     if (view === 'p-rules') this.ruTab('回收规则');
     this.refreshWalletBills();
@@ -1029,7 +1035,7 @@ Page({
       'txt[906]': price,
       'txt[908]': '- ' + price,
       'txt[912]': price,
-      'txt[917]': o.pickup || '紫荆苑 3 号架空层 · 服务点',
+      'txt[917]': o.pickup || '德贤华府 3 号架空层 · 服务点',
       'txt[919]': o.dt || '',
       'txt[922]': o.hostIni || (o.host || '群').slice(0, 1),
       'txt[923]': o.host || '社区回收官',
@@ -1097,7 +1103,7 @@ Page({
     const order = {
       id: 'DD-' + Date.now(), gid: p.id, title: p.name, price: Number(p.price),
       st: 'PENDING_HOST', dt: stamp, payFrom: 'balance',
-      pickup: '紫荆苑 3 号架空层 · 服务点', host: p.owner || '社区回收官',
+      pickup: '德贤华府 3 号架空层 · 服务点', host: p.owner || '社区回收官',
       hostIni: (p.owner || '群').slice(0, 1), art: p.art,
       /* v1.8.13 下单即授权：仅下单后群主可见完整电话与画像，方便履约联系 */
       buyerPhone: (this.data.profile || {}).phone || '',
@@ -1536,22 +1542,22 @@ Page({
   openGroupNotice() {
     const txt = (this.store && this.store.hostNotice) || '本周六 10:00-12:00 群主统一上门回收，请提前在群里发布并标注意向价格，验货后按当日金价折算克数发放至钱包。';
     this.openSheet({ sheetType: 'generic', sheetTitle: '群公告',
-      sheetText: '紫荆苑社区闲置群 · 群公告\n\n' + txt,
+      sheetText: '中冶·德贤华府闲置群 · 群公告\n\n' + txt,
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
   /* ============ v1.8.10 同小区业主门禁 + 群主管理群聊 ============ */
   canEnterGroup(gid, quiet) {
-    const id = gid || this._homeGroup || 'c001';
+    const id = gid || this._homeGroup || 'bt001';
     const st = this.store || STORE.load();
-    const myCid = st.communityId || 'c001';
+    const myCid = st.communityId || 'bt001';
     const verified = (st.user && st.user.verified !== false) || !!st.verifyType;
     if (myCid === id && verified) return true;
     if (!quiet) this.showGroupDeny(id, myCid, verified);
     return false;
   },
   showGroupDeny(gid, myCid, verified) {
-    const g = HOME_GROUPS[gid] || HOME_GROUPS.c001;
-    const mine = HOME_GROUPS[myCid] || HOME_GROUPS.c001;
+    const g = HOME_GROUPS[gid] || HOME_GROUPS.bt001;
+    const mine = HOME_GROUPS[myCid] || HOME_GROUPS.bt001;
     const why = !verified ? '你还未完成业主认证' : '你认证的是「' + mine.name + '」，不能进入「' + g.name + '」';
     this.openMenuSheet('groupDeny', [
       { t: '进入我的小区群', v: mine.name, code: 'mine' },
@@ -1588,14 +1594,14 @@ Page({
     const st = this.store || STORE.load();
     const custom = (st && st.communityImages) || {};
     const map = {};
-    COMMUNITY_ALL.forEach(c => { map[c.id] = custom[c.id] || c.img || COMMUNITY_COVER.garden; });
-    const cid = (st && st.communityId) || this.data.communityId || 'c001';
+    COMMUNITY_LIST.forEach(c => { map[c.id] = custom[c.id] || c.img || COMMUNITY_COVER.garden; });
+    const cid = (st && st.communityId) || this.data.communityId || 'bt001';
     this.setData({ communityImageMap: map, communityImage: map[cid] || '' });
     this.buildCommunityCountMap();
     return map;
   },
   refreshCommunityImage(cid) {
-    const id = cid || (this.store && this.store.communityId) || this.data.communityId || 'c001';
+    const id = cid || (this.store && this.store.communityId) || this.data.communityId || 'bt001';
     const custom = (this.store && this.store.communityImages) || {};
     const img = custom[id] || (COMMUNITY_MAP[id] || {}).img || COMMUNITY_COVER.garden || '';
     const map = Object.assign({}, this.data.communityImageMap || {});
@@ -1607,16 +1613,16 @@ Page({
     const st = this.store || STORE.load();
     const inc = (st && st.communityRegCounts) || {};
     const map = {}, om = {};
-    COMMUNITY_ALL.forEach(c => {
+    COMMUNITY_LIST.forEach(c => {
       map[c.id] = (Number(c.members) || 0) + (Number(inc[c.id]) || 0);
       om[c.id] = Number(c.online) || 0;
     });
-    const cid = (st && st.communityId) || this.data.communityId || 'c001';
+    const cid = (st && st.communityId) || this.data.communityId || 'bt001';
     this.setData({ communityCountMap: map, communityOnlineMap: om, communityRegCount: map[cid] || 0 });
     return map;
   },
   refreshCommunityCount(cid) {
-    const id = cid || (this.store && this.store.communityId) || this.data.communityId || 'c001';
+    const id = cid || (this.store && this.store.communityId) || this.data.communityId || 'bt001';
     const c = COMMUNITY_MAP[id] || {};
     const inc = ((this.store && this.store.communityRegCounts) || {})[id] || 0;
     const n = (Number(c.members) || 0) + (Number(inc) || 0);
@@ -1628,36 +1634,58 @@ Page({
   /* ============ v1.8.16 小区中心真页面：定位 / 搜索 / 附近 / 注册切换 / 申请开通 ============ */
   openCommunityHub() { this.navTo('p-community-hub'); },
   onHubSearchInput(e) { this.filterCommunities(e.detail && e.detail.value); },
-  /* v1.8.21 当前定位刷新：调用微信原生 GPS 拿真实经纬度，按真实位置重算附近小区直线距离。
-     授权被拒 / 定位失败时回退到注册城市中心，并明确标注「参考位置」，不冒充真实定位。 */
+  /* v1.8.25 小区中心的城市只由定位经纬度决定，不沿用注册城市；游客同样按当前位置定城。 */
+  applyHubCity(province, city) {
+    const p = REGIONS.PROVINCES.indexOf(province) >= 0 ? province : DEF_PROVINCE;
+    const cities = REGIONS.citiesOf(p);
+    const c = cities.indexOf(city) >= 0 ? city : cities[0];
+    this.setData({ hubProvince: p, hubCity: c, hubCityFromGps: true, hubCityUnknown: false });
+    this.filterCommunities(this.data.communityKw || '');
+  },
+  /* v1.8.25 当前定位刷新：GPS 经纬度 → 反推所在城市 → 按真实位置重算距离与附近列表。
+     授权被拒 / 定位失败时回退到上次定位或城市中心，并明确标注「参考位置」，不冒充真实定位。 */
   refreshHubLocation() {
     const st = STORE.load();
     this.store = st;
-    const cid = st.communityId || 'c001';
-    const c = COMMUNITY_MAP[cid] || COMMUNITY_MAP.c001;
-    const p = st.regProvince || DEF_PROVINCE, city = st.regCity || DEF_CITY;
-    this.applyRegionState(p, city);
-    this.setData({ communityId: cid, communityLabel: c.label });
+    const cid = COMMUNITY_MAP[st.communityId] ? st.communityId : DEF_COMMUNITY_ID;
+    const c = COMMUNITY_MAP[cid];
+    const hasSaved = st && typeof st.myLat === 'number' && typeof st.myLng === 'number';
+    const savedRegion = hasSaved ? GEO.cityOfCoord(st.myLat, st.myLng) : null;
+    const p = (savedRegion && savedRegion.province) || this.data.hubProvince || st.regProvince || DEF_PROVINCE;
+    const city = (savedRegion && savedRegion.city) || this.data.hubCity || st.regCity || DEF_CITY;
+    this.setData({ communityId: cid, communityLabel: c.label,
+      hubProvince: p, hubCity: city, hubCityFromGps: !!savedRegion, hubCityUnknown: false });
     const done = (lat, lng, isReal) => {
       this._myLoc = { lat: lat, lng: lng };
-      /* v1.8.23：按真实 GPS 找 3km 内最近的已开通小区；未授权定位（参考位置）时不冒充附近结论 */
+      /* GPS 成功时按坐标反推城市；不在已收录城市则明确提示，不硬套包头 / 呼市 */
+      const region = isReal ? GEO.cityOfCoord(lat, lng) : null;
+      if (region) {
+        this.setData({ hubProvince: region.province, hubCity: region.city,
+          hubCityFromGps: true, hubCityUnknown: false });
+      } else if (isReal) {
+        this.setData({ hubCityFromGps: false, hubCityUnknown: true });
+      }
       const near = this.findNearOpenCommunity(lat, lng, isReal);
+      const label = this.data.hubCityUnknown ? '当前城市暂未收录' : (near ? near.label : c.label);
       const patch = { locReal: isReal,
         locCoordText: GEO.fmtCoord(lat, lng),
-        locText: (near ? near.label : (isReal ? '附近无开通小区' : c.label)) + ' · ' + (isReal ? 'GPS 实时定位' : '参考位置'),
-        hubNearOpen: near, hubNoOpen: isReal && !near, hubNearKm: near ? near.distKm : 0 };
-      if (near) { patch.communityLabel = near.label; }
+        locText: (this.data.hubCityUnknown ? label : (near ? near.label : (isReal ? '附近无开通小区' : c.label))) +
+          ' · ' + (isReal ? 'GPS 实时定位' : '参考位置'),
+        hubNearOpen: near, hubNoOpen: isReal && !near && !this.data.hubCityUnknown, hubNearKm: near ? near.distKm : 0 };
+      if (near) patch.communityLabel = near.label;
       this.setData(patch);
       this.recalcDistances(lat, lng);
       if (isReal) { this.store.myLat = lat; this.store.myLng = lng; this.persist(); }
       this.buildCommunityImageMap();
       this.buildCommunityCountMap();
-      this.toast(near ? ('附近已开通：' + near.label + ' · ' + GEO.fmtDist(near.distKm) + (isReal ? '' : '（参考位置）'))
-        : (isReal ? '附近 3 公里无开通小区，可申请开通' : '未获定位授权，按参考位置计算 · ' + c.label));
+      const msg = !isReal ? '未获定位授权，按参考位置计算 · ' + c.label
+        : this.data.hubCityUnknown ? '当前城市暂未收录小区，可申请开通'
+          : near ? ('附近已开通：' + near.label + ' · ' + GEO.fmtDist(near.distKm))
+            : '附近 3 公里无开通小区，可申请开通';
+      this.toast(msg);
       this.logAction(isReal ? 'GPS 真实定位刷新' : '参考位置刷新', near ? near.label : c.label);
     };
-    /* v1.8.23 未获定位授权时按当前注册城市回退到真实中心，呼市用户不再错用包头坐标 */
-    const fallback = GEO.centerOfCity(this.data.regCity || DEF_CITY);
+    const fallback = GEO.centerOfCity(city);
     if (!wx.getLocation) { done(fallback.lat, fallback.lng, false); return; }
     wx.getLocation({
       type: 'gcj02',
@@ -1665,33 +1693,30 @@ Page({
       fail: () => done(fallback.lat, fallback.lng, false)
     });
   },
-  /* v1.8.23 找当前定位 3km 内最近的已开通小区。
-     isReal=true 时严格按 3km 阈值；isReal=false（参考位置）时返回当前注册城市最近的开通小区用于展示，
-     但不算「附近无开通小区」，避免未授权定位时误判。 */
+  /* v1.8.25 找当前定位 3km 内最近的已开通小区。
+     isReal=true 时按 3km 阈值（城市不限）；isReal=false（参考位置）时只在定位城市内找，
+     且不判「附近无开通小区」，避免未授权定位时误判。 */
   findNearOpenCommunity(lat, lng, isReal) {
     const me = { lat: lat, lng: lng };
-    const city = this.data.regCity || DEF_CITY;
+    const city = this.data.hubCity || DEF_CITY;
     let best = null;
     COMMUNITY_LIST.forEach(c => {
       if (!c.open) return;
       if (!isReal && c.city !== city) return;
       const km = GEO.distanceKm(me, GEO.coordOf(c));
       if (km == null) return;
-      if (isReal && km > 3) return;
+      if (km > 3) return;
       if (!best || km < best.distKm) best = Object.assign({}, c, { distKm: km, dist: GEO.fmtDist(km) });
     });
     return best;
   },
-  /* v1.8.24 用用户真实经纬度重算距离：附近列表与搜索统一走 filterCommunities 一个入口，
-     不再缓存跨城全量列表，避免「附近只显示一段距离 / 搜索却能找到」的不一致。 */
+  /* v1.8.25 用真实经纬度重算列表：附近列表只显示定位点 10 公里内，搜索不受距离限制。 */
   recalcDistances(lat, lng) {
     this._myLoc = { lat: lat, lng: lng };
     this.filterCommunities(this.data.communityKw || '');
   },
-  /* v1.8.24 按真实距离升序排列附近小区；统一从全量重建，保证 10 公里外的小区也列出（同城内） */
   sortCommunityByDist() {
-    const me = this._myLoc;
-    if (!me) return;
+    if (!this._myLoc) return;
     this.filterCommunities(this.data.communityKw || '');
   },
   hubRegister(e) {
@@ -1816,7 +1841,7 @@ Page({
   },
   openCommunityPhoto() {
     if (!this.data.isGroupOwner) { this.toast('仅群主可修改小区封面图'); return; }
-    const cid = (this.store && this.store.communityId) || this.data.communityId || 'c001';
+    const cid = (this.store && this.store.communityId) || this.data.communityId || 'bt001';
     const label = (COMMUNITY_MAP[cid] || {}).label || this.data.communityLabel || '本小区';
     const custom = (this.store && this.store.communityImages && this.store.communityImages[cid]) || '';
     this.openMenuSheet('communityPhoto', [
@@ -1827,7 +1852,7 @@ Page({
   chooseCommunityPhoto() {
     if (!this.data.isGroupOwner) { this.toast('仅群主可修改小区封面图'); return; }
     if (!wx.chooseMedia) { this.toast('当前环境不支持选图'); return; }
-    const cid = (this.store && this.store.communityId) || this.data.communityId || 'c001';
+    const cid = (this.store && this.store.communityId) || this.data.communityId || 'bt001';
     wx.chooseMedia({
       count: 1, mediaType: ['image'], sourceType: ['album', 'camera'],
       success: res => {
@@ -1849,7 +1874,7 @@ Page({
   },
   resetCommunityPhoto() {
     if (!this.data.isGroupOwner) { this.toast('仅群主可修改小区封面图'); return; }
-    const cid = (this.store && this.store.communityId) || this.data.communityId || 'c001';
+    const cid = (this.store && this.store.communityId) || this.data.communityId || 'bt001';
     if (!this.store) return;
     this.store.communityImages = this.store.communityImages || {};
     delete this.store.communityImages[cid];
@@ -1880,7 +1905,7 @@ Page({
       { t: '入群审核', v: r.needApprove ? '当前：新成员需群主审核（点此关闭）' : '当前：认证业主可直接入群（点此开启）', code: 'approve' },
       { t: '全员禁言', v: r.muteAll ? '当前已开启，点此关闭' : '开启后仅群主可发言', code: 'muteAll' },
       { t: '消息管理', v: '撤回最新一条 / 清空本机记录', code: 'msgs' }
-    ], '群主管理 · ' + ((HOME_GROUPS[this._homeGroup || 'c001'] || HOME_GROUPS.c001).name), '关闭');
+    ], '群主管理 · ' + ((HOME_GROUPS[this._homeGroup || 'bt001'] || HOME_GROUPS.bt001).name), '关闭');
   },
   openChatMembers() {
     const list = this.groupMemberList();
@@ -2047,7 +2072,7 @@ Page({
     this.store.sharedGoods = list.slice(0, 50);
   },
   shareGood(g, label) {
-    if (!this.canEnterGroup(this._homeGroup || 'c001')) return;
+    if (!this.canEnterGroup(this._homeGroup || 'bt001')) return;
     if (!this.canPostChat()) return;
     if (!g) { this.toast('商品不存在或已下架'); return; }
     this._rememberGood(g);
@@ -2065,7 +2090,7 @@ Page({
     const good = {
       id: rec.id, name: rec.nm, price: Number(rec.price) || 0, old: 0, grams: rec.grams,
       cat: '社区闲置', cond: '待群主验货', art: '', badge: '邻居自主上传',
-      owner: u.nickname || u.name || '我', from: u.community || this.store.communityLabel || '紫荆苑社区群',
+      owner: u.nickname || u.name || '我', from: u.community || this.store.communityLabel || '中冶·德贤华府群',
       img: '', st: rec.st || 'PUBLISHED', dt: rec.dt || ''
     };
     this.shareGood(good, '客户上传');
@@ -2128,6 +2153,12 @@ Page({
   loadStore() {
     const st = STORE.load();
     this.store = st;
+    /* v1.8.25：旧缓存里的下线小区 id 统一迁移到真实默认小区，避免封面 / 人数 / 群聊空白 */
+    if (!COMMUNITY_MAP[st.communityId]) {
+      st.communityId = DEF_COMMUNITY_ID;
+      st.communityLabel = DEF_COMMUNITY_LABEL;
+      if (st.user) st.user.community = DEF_COMMUNITY_LABEL + '闲置群';
+    }
     /* v1.8.5：兼容旧本机数据缺 loggedIn 字段，默认按已登录演示态处理 */
     if (st.loggedIn === undefined) st.loggedIn = true;
     this.setData({ loggedIn: st.loggedIn !== false, regDone: st.regDone === true,
@@ -2179,8 +2210,8 @@ Page({
       readNotices: st.readNotices || [],
       /* v1.7.5 持久化字段回显（重进小程序不丢状态） */
       role: st.role || '', regAvatar: st.regAvatar || '',
-      communityId: st.communityId || 'c001',
-      communityLabel: st.communityLabel || (COMMUNITY_MAP[st.communityId || 'c001'] || {}).label || '紫荆苑社区',
+      communityId: st.communityId || DEF_COMMUNITY_ID,
+      communityLabel: st.communityLabel || (COMMUNITY_MAP[st.communityId || DEF_COMMUNITY_ID] || {}).label || DEF_COMMUNITY_LABEL,
       verifyType: st.verifyType || '', communityApplyStatus: st.communityApplyStatus || '',
       joinApplied: st.joinApplied || [], joinRequests: st.joinRequests || [],
       formDraft: st.formDraft || {}, hostOrderDraft: st.hostOrderDraft || {},
@@ -2201,7 +2232,7 @@ Page({
       faqs: [
         { q: '小金豆怎么换算成钱？', a: '在钱包页点「兑换」，按当日上金所 Au99.99 牌价折算成钱包余额，1 克 ≈ 768 元。兑换是单向的，余额只能在商城消费。' },
         { q: '回收的物品怎么估价？', a: '群主上门验货后，根据品类、成色、市场行情综合估价，按当日金价折算成小金豆，验货通过即刻到账。' },
-        { q: '商城下单后怎么交付？', a: '选择社区服务点自提，群主确认订单后到紫荆苑 3 号架空层服务点现场复验、当面交付。' },
+        { q: '商城下单后怎么交付？', a: '选择社区服务点自提，群主确认订单后到德贤华府 3 号架空层服务点现场复验、当面交付。' },
         { q: '下单后能取消吗？', a: '群主确认前可在订单详情取消，金额原路退回钱包余额；已交付订单如有问题可申请售后。' },
         { q: '如何联系客服？', a: '在「帮助与客服」页点在线客服进入社区群，或复制客服电话 400-800-1234 联系。' }
       ]
@@ -2227,14 +2258,14 @@ Page({
     const ROLE_N = { owner: 748, host: 754 };
     if (ROLE_N[st.role]) om.p_register_pickRole = ROLE_N[st.role];
     if (st.regAvatar) om.p_register_pickAvatar = 763;
-    const CM_N = { c001: 800, c002: 808, c003: 816, c004: 824, c005: 832 };
+    const CM_N = { bt001: 800, bt002: 808, bt003: 816, bt004: 824, bt005: 832 };
     if (CM_N[st.communityId]) om.p_community_pickCommunity = CM_N[st.communityId];
     const VER_N = { house: 908, rent: 913, gate: 918, prop: 923 };
     if (VER_N[st.verifyType]) om.p_verify_house_pickVerifyType = VER_N[st.verifyType];
-    const JOIN_N = { c002: 991, c003: 998, c004: 1005 };
+    const JOIN_N = { bt002: 991, bt003: 998, bt004: 1005 };
     const joined = (st.joinApplied || []).filter(k => JOIN_N[k])[0];
     if (joined) om.p_groups_applyJoinGroup = JOIN_N[joined]; // 数组取第一个命中
-    const HACM_N = { c001: 1057, c002: 1058, c003: 1059 };
+    const HACM_N = { bt001: 1057, bt002: 1058, bt003: 1059 };
     const haCm = (had.cmIds || []).filter(k => HACM_N[k])[0];
     if (haCm) om.p_host_apply_haCmChip = HACM_N[haCm];
     const HASLOT_N = { 1069: 1069, 1070: 1070, 1071: 1071, 1072: 1072 };
@@ -2364,13 +2395,13 @@ Page({
   },
   /* 社区卡：三张分别打开对应群聊并渲染群名 */
   openHomeGroup(e) {
-    const c = e.currentTarget.dataset.c || 'c001';
+    const c = e.currentTarget.dataset.c || 'bt001';
     if (!this.canEnterGroup(c)) return;
     this._homeGroup = c;
     this.navTo('p-group', { _homeGroup: c });
   },
   renderHomeGroup(id) {
-    const g = HOME_GROUPS[id] || HOME_GROUPS.c001;
+    const g = HOME_GROUPS[id] || HOME_GROUPS.bt001;
     this.setData({ 'txt[281]': g.name, 'txt[282]': g.info, 'txt[62]': g.label });
   },
   /* 我的回收单：4 个 tab 真筛选（全部/进行中/已到账/已完成） */
@@ -2631,7 +2662,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.24\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.25\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -2741,13 +2772,17 @@ Page({
     this.navTo('p-community-apply');
   },
   openLocSheet() {
-    const items = ['c001', 'c002', 'c003'].map(k => ({
-      t: COMMUNITY_MAP[k].label, v: COMMUNITY_MAP[k].dist, code: k
-    }));
+    /* v1.8.25：定位菜单从真实小区动态取当前城市最近的 3 个，不再写死任何小区 */
+    const city = this.data.hubCity || this.data.regCity || DEF_CITY;
+    const me = this._myLoc;
+    const items = COMMUNITY_LIST.filter(c => c.city === city && c.open).map(c => ({
+      c: c, km: me ? GEO.distanceKm(me, GEO.coordOf(c)) : null
+    })).sort((a, b) => (a.km == null ? 1e9 : a.km) - (b.km == null ? 1e9 : b.km))
+      .slice(0, 3).map(x => ({ t: x.c.label, v: x.c.area, code: x.c.id }));
     this.openMenuSheet('loc', items, '选择定位小区', '关闭');
   },
   applyLoc(code, dist) {
-    const c = COMMUNITY_MAP[code] || COMMUNITY_MAP.c001;
+    const c = COMMUNITY_MAP[code] || COMMUNITY_MAP[DEF_COMMUNITY_ID];
     const d = dist || c.area || c.dist || '';
     this.setData({ loc: { id: code, label: c.label, dist: d }, communityId: code,
       communityLabel: c.label, locText: c.label + ' · ' + d });
@@ -2809,10 +2844,10 @@ Page({
     /* v1.8.7：既兼容旧 act57-61 传字符串，也兼容新卡片直接传事件 */
     const id = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || e;
     const c = COMMUNITY_MAP[id];
-    if (!c) return;
+    if (!c) { this.toast('该小区暂未开通，请选择其他小区'); return; }
     if (!c.open) { this.toast('该小区暂未开通，请选择其他小区'); return; }
     const rp = c.province || DEF_PROVINCE, rc = c.city || DEF_CITY;
-    const CM_N = { c001: 800, c002: 808, c003: 816, c004: 824, c005: 832 };
+    const CM_N = { bt001: 800, bt002: 808, bt003: 816, bt004: 824, bt005: 832 };
     const patch = { communityId: id, communityLabel: c.label,
       locText: c.label + ' · ' + (c.area || c.dist || ''), regCommunityPicked: true,
       regProvince: rp, regCity: rc, cityList: REGIONS.citiesOf(rp),
@@ -2830,16 +2865,21 @@ Page({
     this.refreshCommunityCount(id);
     this.toast('已选择：' + c.label);
   },
-  /* v1.8.24 附近列表 + 搜索统一入口：先按省/市过滤同城全部小区（不设距离上限，
-     10 公里外的小区同样列出），再按名称/区域/类型/年份真过滤，最后按真实距离升序。
-     定位与搜索共用此入口，杜绝「附近只显示一段、搜索却能找到」的不一致。 */
+  /* v1.8.25 小区中心列表：城市取「定位所在城市」（游客同样按当前位置），
+     无关键词时只显示定位点 10 公里内小区；有关键词时全城搜索、不受距离限制；按真实距离升序。
+     注册页沿用注册城市，与小区中心互不干扰。 */
   filterCommunities(v) {
     const kw = String(v == null ? this.data.communityKw : v).trim().toLowerCase();
-    const p = this.data.regProvince || DEF_PROVINCE;
-    const city = this.data.regCity || DEF_CITY;
+    const onHub = this.data.cur === 'p-community-hub';
+    const p = onHub && this.data.hubProvince ? this.data.hubProvince : (this.data.regProvince || DEF_PROVINCE);
+    const city = onHub && this.data.hubCity ? this.data.hubCity : (this.data.regCity || DEF_CITY);
     const me = this._myLoc;
     const list = COMMUNITY_LIST.filter(c => {
       if ((c.province || DEF_PROVINCE) !== p || (c.city || DEF_CITY) !== city) return false;
+      let km = null;
+      if (me) km = GEO.distanceKm(me, GEO.coordOf(c));
+      /* 附近列表 10 公里封顶；搜索关键字时放开距离，保证全城可找 */
+      if (me && !kw && (km == null || km > 10)) return false;
       if (!kw) return true;
       return (c.label + ' ' + c.area + ' ' + c.kind + ' ' + c.year + ' ' + c.province + ' ' + c.city)
         .toLowerCase().indexOf(kw) >= 0;
@@ -2849,7 +2889,11 @@ Page({
       return Object.assign({}, c, { distKm: km, dist: GEO.fmtDist(km) });
     });
     if (me) list.sort((a, b) => (a.distKm == null ? 1e9 : a.distKm) - (b.distKm == null ? 1e9 : b.distKm));
-    this.setData({ communityKw: kw, communityList: list, communityTotal: list.length });
+    this.setData({
+      communityKw: kw, communityList: list, communityTotal: list.length,
+      hubListTitle: kw ? '搜索结果 · 全城' : '附近小区 · 10 公里内',
+      hubEmptyText: kw ? '没有找到匹配的小区' : '10 公里内暂无小区，可搜索或申请开通'
+    });
   },
   /* ============ v1.8.12 楼栋号 + 固定用户名 ============ */
   buildUserName(city, community, building, serial) {
@@ -2904,7 +2948,7 @@ Page({
     this.commitVerify(v);
   },
   applyJoinGroup(i) {
-    const id = ['c002', 'c003', 'c004'][i] || 'c002';
+    const id = ['bt002', 'bt003', 'bt004'][i] || 'bt002';
     const group = (COMMUNITY_MAP[id] || {}).label + '闲置群';
     if (!this.data.profile.phone) { this.toast('请先登录后再申请入群'); this.navTo('p-login'); return; }
     const arr = (this.store.joinApplied || []).slice();
@@ -3050,7 +3094,7 @@ Page({
   openMembers() {
     this.openMenuSheet('members', [
       { t: '陈叙（群主）', v: '已认证 · 累计回收 128 件', code: 'owner' },
-      { t: '孙女士（业主）', v: '紫荆苑 3 栋 · 已实名', code: 'member' },
+      { t: '孙女士（业主）', v: '德贤华府 3 栋 · 已实名', code: 'member' },
       { t: '待处理入群申请', v: '3 人 · 点击查看', code: 'apply' }
     ], '群成员 · 286 人', '关闭');
   },
@@ -3058,9 +3102,9 @@ Page({
   openJoinApplySheet() {
     this.setData({ joinApprove: 'ok' });
     this.openMenuSheet('joinApplyList', [
-      { t: '刘先生', v: '紫荆苑 6 栋 · 已实名', code: 'A1' },
-      { t: '吴女士', v: '紫荆苑 8 栋 · 想参与回收', code: 'A2' },
-      { t: '赵先生', v: '紫荆苑 2 栋 · 邻居邀请', code: 'A3' }
+      { t: '刘先生', v: '德贤华府 6 栋 · 已实名', code: 'A1' },
+      { t: '吴女士', v: '德贤华府 8 栋 · 想参与回收', code: 'A2' },
+      { t: '赵先生', v: '德贤华府 2 栋 · 邻居邀请', code: 'A3' }
     ], '待处理入群申请 · 3 人', '关闭');
   },
   openMoreMenu(kind) {
@@ -3075,7 +3119,7 @@ Page({
     }
     this.openMenuSheet('group', [
       { t: '群公告', v: '查看 / 编辑群公告', code: 'notice' },
-      { t: '成员管理', v: '286 位成员 · 3 条待处理申请', code: 'members' },
+      { t: '成员管理', v: '97 位成员 · 3 条待处理申请', code: 'members' },
       { t: '社区规则', v: '查看社区公约', code: 'rules' },
       { t: '联系平台客服', v: '400-800-1234', code: 'service' }
     ], '更多操作', '关闭');
@@ -3115,9 +3159,9 @@ Page({
     }
     if (kind === 'joinApplyList') {
       const APPS = {
-        A1: { n: '刘先生', d: '紫荆苑 6 栋 · 已实名 · 推荐入群' },
-        A2: { n: '吴女士', d: '紫荆苑 8 栋 · 已实名 · 想参与回收' },
-        A3: { n: '赵先生', d: '紫荆苑 2 栋 · 已实名 · 邻居邀请' }
+        A1: { n: '刘先生', d: '德贤华府 6 栋 · 已实名 · 推荐入群' },
+        A2: { n: '吴女士', d: '德贤华府 8 栋 · 已实名 · 想参与回收' },
+        A3: { n: '赵先生', d: '德贤华府 2 栋 · 已实名 · 邻居邀请' }
       };
       const a = APPS[code] || item;
       this._joinApplyId = code;
@@ -3153,7 +3197,7 @@ Page({
     }
     /* v1.8.10 门禁拦截 + 群主管理菜单分发 */
     if (kind === 'groupDeny') {
-      const cid = (this.store && this.store.communityId) || 'c001';
+      const cid = (this.store && this.store.communityId) || 'bt001';
       if (code === 'mine') { this.closeSheet(); this.navTo('p-group', { _homeGroup: cid }); }
       else if (code === 'switch') { this.closeSheet(); this.navTo('p-community'); }
       else if (code === 'verify') { this.closeSheet(); this.navTo('p-verify-house'); }
@@ -3404,10 +3448,10 @@ Page({
   /* 回收队列 tab：切换后真实改写列表标题 / 业主 / 状态 */
   hostQueueTab(tab) {
     const MAP = {
-      PUBLISHED: { i: 612, v: '九成新米色单肩小皮包', s: 613, sv: '王女士 · 紫荆苑 3 栋 1602 · 期望 ¥520', st: 614, stv: '待接单', d: 0 },
-      SCHEDULED: { i: 612, v: '淡米色针织开衫 均码', s: 613, sv: '李先生 · 紫荆苑 7 栋 901 · 已约 14:00', st: 614, stv: '待上门', d: 1 },
-      INSPECTING: { i: 612, v: '一柜子春夏衣服和几双鞋', s: 613, sv: '张阿姨 · 紫荆苑 5 栋 502 · 验货中', st: 614, stv: '验货中', d: 2 },
-      PRICED: { i: 612, v: '陶瓷马克杯+香薰蜡烛组', s: 613, sv: '周女士 · 紫荆苑 2 栋 301 · 待发放', st: 614, stv: '待发放', d: 3 },
+      PUBLISHED: { i: 612, v: '九成新米色单肩小皮包', s: 613, sv: '王女士 · 德贤华府 3 栋 1602 · 期望 ¥520', st: 614, stv: '待接单', d: 0 },
+      SCHEDULED: { i: 612, v: '淡米色针织开衫 均码', s: 613, sv: '李先生 · 德贤华府 7 栋 901 · 已约 14:00', st: 614, stv: '待上门', d: 1 },
+      INSPECTING: { i: 612, v: '一柜子春夏衣服和几双鞋', s: 613, sv: '张阿姨 · 德贤华府 5 栋 502 · 验货中', st: 614, stv: '验货中', d: 2 },
+      PRICED: { i: 612, v: '陶瓷马克杯+香薰蜡烛组', s: 613, sv: '周女士 · 德贤华府 2 栋 301 · 待发放', st: 614, stv: '待发放', d: 3 },
       CREDITED: { i: 612, v: '米色单肩小皮包 95新', s: 613, sv: '王女士 · 已发放 0.68 克 · 待上架', st: 614, stv: '克数到账', d: 1 }
     };
     const m = MAP[tab] || MAP.PUBLISHED;
@@ -3445,10 +3489,10 @@ Page({
   /* 收益流水：点流水项弹出详情，不再是空 toast */
   hiFlow(n) {
     const FLOWS = [
-      { t: '上门回收服务费', d: '紫荆苑社区群 · 07-30 16:40', a: '+0.18 克', x: '来自王女士的米色单肩包回收，验货通过后按当日 Au99.99 金价折算入账。' },
+      { t: '上门回收服务费', d: '中冶·德贤华府群 · 07-30 16:40', a: '+0.18 克', x: '来自王女士的米色单肩包回收，验货通过后按当日 Au99.99 金价折算入账。' },
       { t: '商品销售分成', d: '米色单肩小皮包 · 07-29 12:10', a: '+¥660.00', x: '商城订单 DD-20260724-0087 已完成线下交付，分成即时到账。' },
       { t: '补贴分成', d: '平台活动 · 07-28 09:00', a: '+¥120.00', x: '社区回收官本月活跃补贴，活动结束统一结算。' },
-      { t: '上门回收服务费', d: '紫荆苑社区群 · 07-27 17:02', a: '+0.31 克', x: '张阿姨春夏衣物批量回收，验货通过后折算入账。' },
+      { t: '上门回收服务费', d: '中冶·德贤华府群 · 07-27 17:02', a: '+0.31 克', x: '张阿姨春夏衣物批量回收，验货通过后折算入账。' },
       { t: '小金豆兑换', d: '0.50 克 × 768.00 元/克 · 07-15 16:02', a: '−0.50 克 · +¥384.00', x: '小金豆单向兑换为钱包余额，余额仅可在商城消费。' }
     ];
     const f = FLOWS[Number(n) || 0] || FLOWS[0];
@@ -3622,7 +3666,7 @@ Page({
     if (!tags.length) { this.toast('请至少选择 1 个用户画像标签'); return; }
     const serial = this.ensureSerial();
     /* v1.8.15：注册成功后，当前小区注册人数 +1 并同步列表 / 注册页 */
-    const cid = this.data.communityId || (this.store && this.store.communityId) || 'c001';
+    const cid = this.data.communityId || (this.store && this.store.communityId) || 'bt001';
     const inc = Object.assign({}, (this.store && this.store.communityRegCounts) || {});
     inc[cid] = (Number(inc[cid]) || 0) + 1;
     if (this.store) this.store.communityRegCounts = inc;

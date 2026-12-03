@@ -1,5 +1,5 @@
 /*
- * v1.8.23 专项校验：删除演示小区 + 导入呼和浩特小区 + 小区中心 3km 开通小区判定
+ * v1.8.23 专项校验（v1.8.25 适配）：真实小区清单 + 呼和浩特小区 + 小区中心 3km 开通判定
  */
 const fs = require('fs');
 const path = require('path');
@@ -20,10 +20,11 @@ const wxss = read('app.wxss');
 const txt = read('utils/txt.js');
 const pkg = JSON.parse(read('package.json'));
 
-console.log('\n[1] 演示小区从可见列表移除，MAP 保留兼容');
+console.log('\n[1] 演示小区数据彻底删除，清单只含真实小区');
 assert(C.LIST.every(c => !c.demo), '可见 LIST 无演示小区');
-assert(C.DEMO_LIST.length === 5 && C.DEMO_LIST.every(c => c.demo), '5 个演示小区仍在 DEMO_LIST 兼容');
-assert(['c001', 'c002', 'c003', 'c004', 'c005'].every(k => !!C.MAP[k]), '演示小区 MAP 兼容索引可用');
+assert(!C.DEMO_LIST && !C.ALL_LIST, 'DEMO_LIST / ALL_LIST 兼容数据已删除');
+assert(['bt001', 'bt002', 'bt003', 'bt004', 'bt005'].every(k => !!C.MAP[k]), '真实小区 MAP 索引可用');
+assert(Object.keys(C.MAP).length === C.LIST.length, 'MAP 与 LIST 一一对应，无多余兼容条目');
 assert(C.LIST.length === 94, '可见小区 94 个（包头78+呼市16）');
 
 console.log('\n[2] 呼和浩特小区数据');
@@ -45,8 +46,8 @@ assert(G.centerOfCity('包头市') === G.BAOTOU_CENTER, '包头小区仍用包�
 
 console.log('\n[4] 小区中心定位判定与页面');
 assert(js.includes('findNearOpenCommunity(lat, lng, isReal)'), '存在 3km 开通小区判定方法');
-assert(js.includes('if (isReal && km > 3) return;'), 'GPS 实时定位严格按 3km 阈值');
-assert(js.includes('hubNearOpen: near, hubNoOpen: isReal && !near'), '无开通标志仅在真实定位时置位');
+assert(js.includes('if (km > 3) return;'), '严格按 3km 阈值找开通小区');
+assert(js.includes('hubNearOpen: near') && js.includes('hubNoOpen: isReal && !near'), '无开通标志仅在真实定位时置位');
 assert(wxml.includes('附近无开通小区，请申请开通'), '无开通时显示申请开通文案');
 assert(wxml.includes('class="np-hub-noopen-apply"') && wxml.includes('openCommunityApply'), '提供申请开通入口按钮');
 assert(wxml.includes('距你 {{hubNearOpen.dist}}'), '有开通小区时显示真实距离');

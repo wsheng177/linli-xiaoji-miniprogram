@@ -4,8 +4,8 @@
  *      2023 / 2024 / 2025 全年 + 2026 上半年；呼市部分依据房天下 / 百度百科 / 中指研究院 /
  *      内蒙古日报等公开楼盘资料（2015 年后新建 / 交付项目）整理于 2026-12-03。
  * v1.8.20 扩充：包头 2015-2022 年新建 / 交付小区。
- * v1.8.23 变更：新增呼和浩特 2015 年后新建小区 HH_LIST；演示小区（c001-c005）从用户可见
- *      LIST 中移除，仅在 MAP 中保留兼容条目供首页种子 / 群聊 / 后台种子引用，避免已有数据引用崩溃。
+ * v1.8.25 变更：旧示例小区及其兼容索引已删除，种子 / 群聊 / 后台示例与默认小区
+ *      统一改用本清单中的真实小区；不再保留任何旧示例数据。
  * 说明：
  *  1. 官方公示不披露建筑层数，「高层」仅在公开资料明确写明层数/类型时标注，其余标为住宅/小高层。
  *  2. kind / year 为便于理解的描述，不作为交易或权属依据。
@@ -127,23 +127,12 @@ const HH_LIST = [
   { id: 'hh016', label: '华美创客公园', area: '玉泉区 · 西二环南二环', kind: '商住', year: '2018 建成', initial: '美', open: true }
 ];
 
-/* 原有演示小区：v1.8.23 起从用户可见 LIST 移除，仅在 MAP 中保留兼容条目，
-   以免破坏首页种子 / 群聊 / 后台种子与老账号的 c001-c005 引用；用户不可见、不可选。 */
-const DEMO_LIST = [
-  { id: 'c001', label: '紫荆苑社区', area: '演示小区', kind: '社区', year: '演示数据', initial: '紫', open: true, demo: true },
-  { id: 'c002', label: '融侨锦江社区', area: '演示小区', kind: '社区', year: '演示数据', initial: '融', open: true, demo: true },
-  { id: 'c003', label: '江畔名邸社区', area: '演示小区', kind: '社区', year: '演示数据', initial: '江', open: true, demo: true },
-  { id: 'c004', label: '和风家园社区', area: '演示小区', kind: '社区', year: '暂未开通', initial: '和', open: false, demo: true },
-  { id: 'c005', label: '梧桐语小区', area: '演示小区', kind: '社区', year: '暂未开通', initial: '梧', open: false, demo: true }
-];
-
-/* v1.8.23：用户可见列表只含真实小区（包头 + 呼和浩特），演示小区已从列表移除 */
+/* v1.8.25：唯一小区清单 = 包头真实小区 + 呼和浩特真实小区，无演示条目 */
 const LIST = REAL_LIST.concat(HH_LIST);
 /* v1.8.11：包头小区归包头市；v1.8.23 呼市小区归呼和浩特市，供注册页省/市选择真过滤。 */
 const REGION = { province: '内蒙古自治区', city: '包头市' };
 REAL_LIST.forEach(c => { c.province = REGION.province; c.city = '包头市'; });
 HH_LIST.forEach(c => { c.province = REGION.province; c.city = '呼和浩特市'; });
-DEMO_LIST.forEach(c => { c.province = REGION.province; c.city = '包头市'; });
 /* v1.8.21 真实定位：为每个小区派生真实经纬度（所在区真实中心坐标 + 区内稳定偏移），
    供 geo.js 用 Haversine 公式按用户真实 GPS 计算直线距离，取代原写死的演示 dist。 */
 const GEO = require('./geo.js');
@@ -160,7 +149,6 @@ const COVER = {
   block: '/images/community-block.jpg'
 };
 function coverOf(c) {
-  if (c.demo) return COVER.block;
   const k = c.kind || '';
   if (/高层|塔板/.test(k)) return COVER.highrise;
   if (/商住|社区/.test(k)) return COVER.block;
@@ -169,13 +157,11 @@ function coverOf(c) {
   return n % 2 === 0 ? COVER.garden : COVER.highrise;
 }
 LIST.forEach(c => { c.img = coverOf(c); });
-/* v1.8.15 小区注册人数：演示基准数（本机展示）+ 本机新注册增量（store.communityRegCounts）。
-   演示小区沿用首页既有邻居数；真实小区按 id 稳定生成，保证每次打开数字一致。
-   这是本机演示数据，不代表真实平台注册量。 */
-const BASE_MEMBERS = { c001: 286, c002: 412, c003: 655, c004: 198, c005: 120 };
+/* v1.8.25 小区注册人数：本机展示基准 + 本机注册增量（store.communityRegCounts）。
+   真实小区按 id 稳定生成，保证每次打开数字一致；不代表平台真实注册量。 */
 LIST.forEach(c => {
   const n = parseInt((c.id || '').replace(/\D/g, ''), 10) || 0;
-  c.members = BASE_MEMBERS[c.id] || (60 + (n * 37) % 520);
+  c.members = 60 + (n * 37) % 520;
   /* v1.8.16 在线人数：按注册人数稳定派生，仅本机演示展示 */
   c.online = Math.max(3, Math.round(c.members * (0.03 + (n % 5) * 0.01)));
   /* v1.8.21 距离改为真实计算：无 GPS 时用注册城市中心到小区真实坐标的球面距离作基准，
@@ -183,24 +169,8 @@ LIST.forEach(c => {
   const km = GEO.distanceKm(GEO.centerOfCity(c.city), GEO.coordOf(c));
   c.dist = GEO.fmtDist(km);
 });
-/* v1.8.23：MAP 索引 = 真实小区 + 演示小区兼容条目（仅供首页/群聊/后台种子与老账号引用，
-   演示小区不在 LIST 中，用户看不到、选不到）。 */
+/* v1.8.25：MAP 索引 = 全部真实小区，删除演示兼容条目；封面 / 人数映射只覆盖真实小区。 */
 const MAP = {};
 LIST.forEach(c => { MAP[c.id] = c; });
-DEMO_LIST.forEach(c => {
-  const d = Object.assign({}, c);
-  d.lat = GEO.coordOf(d).lat; d.lng = GEO.coordOf(d).lng;
-  d.district = GEO.districtOf(d.area) || '九原区';
-  d.img = coverOf(d);
-  d.members = BASE_MEMBERS[d.id] || 100;
-  d.online = Math.max(3, Math.round(d.members * 0.04));
-  d.dist = GEO.fmtDist(GEO.distanceKm(GEO.BAOTOU_CENTER, GEO.coordOf(d)));
-  MAP[d.id] = d;
-});
 
-/* v1.8.23 ALL_LIST：可见小区 + 演示兼容条目，仅供封面/人数等按 id 建索引时使用，
-   保证老账号默认小区 c001-c005 升级后封面与人数不空白；列表展示仍用 LIST。 */
-const ALL_LIST = LIST.concat(DEMO_LIST.map(c => MAP[c.id]));
-LIST.forEach(c => { if (!Object.prototype.hasOwnProperty.call(c, 'demo')) c.demo = false; });
-
-module.exports = { LIST, ALL_LIST, MAP, COVER, REAL_LIST, HH_LIST, DEMO_LIST };
+module.exports = { LIST, MAP, COVER, REAL_LIST, HH_LIST };

@@ -86,8 +86,8 @@ function makeCtx() {
 
 /* 1) 本小区已认证业主可进群 */
 let ctx = makeCtx();
-assert.strictEqual(ctx.canEnterGroup('c001'), true, '本小区业主被误拦');
-assert.strictEqual(ctx.canEnterGroup('c002'), false, '外小区业主未拦截');
+assert.strictEqual(ctx.canEnterGroup('bt001'), true, '本小区业主被误拦');
+assert.strictEqual(ctx.canEnterGroup('bt002'), false, '外小区业主未拦截');
 assert.strictEqual(ctx.data.menuKind, 'groupDeny', '拦截未弹门禁菜单');
 assert(ctx.data.sheetTitle.indexOf('仅本小区业主可入群') >= 0, '门禁提示文案缺失');
 assert(ctx.data.sheetItems.some(i => i.code === 'mine'), '缺进入本小区群选项');
@@ -97,18 +97,18 @@ console.log('OK 同小区门禁：本小区放行 / 外小区拦截');
 ctx = makeCtx();
 ctx.store.user.verified = false;
 ctx.store.verifyType = '';
-assert.strictEqual(ctx.canEnterGroup('c001'), false, '未认证用户被放行');
+assert.strictEqual(ctx.canEnterGroup('bt001'), false, '未认证用户被放行');
 assert(ctx.data.sheetTitle.indexOf('业主认证') >= 0, '未认证提示文案缺失');
 assert(ctx.data.sheetItems.some(i => i.code === 'verify'), '缺去认证入口');
 console.log('OK 未认证业主拦截');
 
 /* 3) 门禁菜单真落地 */
 ctx = makeCtx();
-ctx.store.communityId = 'c002';
-ctx.showGroupDeny('c001', 'c002', true);
+ctx.store.communityId = 'bt002';
+ctx.showGroupDeny('bt001', 'bt002', true);
 ctx.sheetMenuItem({ currentTarget: { dataset: { code: 'mine', i: 0 } } });
 assert.strictEqual(ctx.navCalls[0][0], 'p-group', '回到本小区群未落地');
-assert.strictEqual(ctx.navCalls[0][1]._homeGroup, 'c002', '回跳群不是当前认证小区');
+assert.strictEqual(ctx.navCalls[0][1]._homeGroup, 'bt002', '回跳群不是当前认证小区');
 console.log('OK 门禁菜单落地');
 
 /* 4) 群主管理入口与权限 */
@@ -183,7 +183,7 @@ console.log('OK 消息撤回 / 群公告编辑联动');
 
 /* 9) 分享商品也受门禁约束 */
 ctx = makeCtx();
-ctx.store.communityId = 'c002';
+ctx.store.communityId = 'bt002';
 ctx.shareGood({ id: 'X1', name: '测试商品', price: 10 }, '测试');
 assert.strictEqual(ctx.data.myMsgs.length, 0, '外小区仍能分享到群');
 console.log('OK 商品分享受门禁约束');

@@ -9,7 +9,7 @@ const DEFAULT = {
     nickname: '陈叙',
     phone: '13800136621',
     avatar: '/images/app-avatar-sq.png',
-    community: '紫荆苑社区闲置群',
+    community: '中冶·德贤华府闲置群',
     verified: true,
     role: 'host',
     gender: '男',
@@ -21,7 +21,7 @@ const DEFAULT = {
   walletFlow: [],       // v1.8.1 钱包本机流水：兑换 / 下单 / 退款
   favorites: [],          // 收藏的商品 id
   addresses: [
-    { id: 'a1', name: '陈叙', phone: '13800136621', region: '福建省 福州市 仓山区', detail: '紫荆苑 3 栋 1602', def: true }
+    { id: 'a1', name: '陈叙', phone: '13800136621', region: '福建省 福州市 仓山区', detail: '德贤华府 3 栋 1602', def: true }
   ],
   history: [],             // 搜索历史关键词
   feedbacks: [],           // 我提交的反馈
@@ -34,8 +34,8 @@ const DEFAULT = {
   /* v1.7.5：32 项真实功能需要的跨会话字段（旧结构由 load() 自动补齐） */
   role: '',                 // owner / host
   regAvatar: '',            // 注册页头像本地路径
-  communityId: 'c001',      // 当前选中小区
-  communityLabel: '紫荆苑社区',
+  communityId: 'bt001',      // 当前选中小区
+  communityLabel: '中冶·德贤华府',
   verifyType: '',           // house / rent / gate / prop
   communityApplyStatus: '', // 小区创建申请状态
   joinApplied: [],          // 已申请入群的小区 id

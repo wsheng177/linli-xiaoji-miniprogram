@@ -36,6 +36,26 @@ function districtOf(area) {
 function centerOfCity(city) {
   return String(city || '').indexOf('呼和浩特') >= 0 ? HOHHOT_CENTER : BAOTOU_CENTER;
 }
+/* v1.8.25：由真实经纬度反推当前所在城市。
+   已录入小区的城市只有包头 / 呼和浩特；两者取更近者，超过 60km 视为未收录城市。
+   这样游客与登录用户的小区中心都按「人所在的城市」展示，不再沿用默认注册城市。 */
+var CITY_CENTERS = [
+  { province: '内蒙古自治区', city: '包头市', center: BAOTOU_CENTER },
+  { province: '内蒙古自治区', city: '呼和浩特市', center: HOHHOT_CENTER }
+];
+function cityOfCoord(lat, lng) {
+  if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+  var me = { lat: lat, lng: lng }, best = null;
+  for (var i = 0; i < CITY_CENTERS.length; i++) {
+    var km = distanceKm(me, CITY_CENTERS[i].center);
+    if (km == null) continue;
+    if (!best || km < best.km) {
+      best = { province: CITY_CENTERS[i].province, city: CITY_CENTERS[i].city, km: km };
+    }
+  }
+  if (!best || best.km > 60) return null;
+  return best;
+}
 function coordOf(c) {
   if (c && typeof c.lat === 'number' && typeof c.lng === 'number') return { lat: c.lat, lng: c.lng };
   var d = districtOf(c && c.area);
@@ -66,6 +86,6 @@ function fmtCoord(lat, lng) {
     Math.abs(lng).toFixed(4) + '°' + (lng >= 0 ? 'E' : 'W');
 }
 module.exports = { DISTRICT_CENTER: DISTRICT_CENTER, BAOTOU_CENTER: BAOTOU_CENTER,
-  HOHHOT_CENTER: HOHHOT_CENTER, centerOfCity: centerOfCity,
+  HOHHOT_CENTER: HOHHOT_CENTER, centerOfCity: centerOfCity, cityOfCoord: cityOfCoord,
   districtOf: districtOf, coordOf: coordOf, distanceKm: distanceKm,
   fmtDist: fmtDist, fmtCoord: fmtCoord };

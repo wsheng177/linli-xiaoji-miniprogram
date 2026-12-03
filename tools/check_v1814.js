@@ -18,7 +18,7 @@ assert(/版本 v1\.8\.\d+/.test(js) && /v1\.8\.\d+/.test(wxml), '页面版本号
 ['community-highrise.jpg', 'community-garden.jpg', 'community-block.jpg'].forEach(f =>
   assert(fs.existsSync(path.join(BASE, 'images', f)), '缺封面图 ' + f));
 assert(CM.COVER && CM.LIST.every(c => c.img), '小区默认封面映射缺失');
-assert.strictEqual(CM.MAP.c001.img, CM.COVER.block, '演示小区默认封面类型不符');
+assert(CM.LIST.every(c => !c.demo), '数据层无任何演示小区条目');
 assert.strictEqual(CM.MAP.bt001.img, CM.COVER.highrise, '高层项目默认封面类型不符');
 assert(store.DEFAULT.communityImages && typeof store.DEFAULT.communityImages === 'object', 'store 缺封面覆盖字段');
 assert(wxss.includes('v1.8.14 小区封面图'), '缺封面图样式段');
@@ -64,7 +64,7 @@ function makeCtx(opts) {
       val: Object.assign({}, cfg.data.val),
       onMap: Object.assign({}, cfg.data.onMap),
       profile: Object.assign({}, cfg.data.profile, { phone: '13800136621' }),
-      communityId: 'c001', communityLabel: '紫荆苑社区',
+      communityId: 'bt001', communityLabel: '中冶·德贤华府',
       isGroupOwner: opts.owner !== false,
       communityImageMap: {}, communityImage: ''
     }),
@@ -92,8 +92,8 @@ function makeCtx(opts) {
 /* 1) 默认映射：每个小区都有封面，当前小区取对应图 */
 let ctx = makeCtx();
 ctx.buildCommunityImageMap();
-assert.strictEqual(Object.keys(ctx.data.communityImageMap).length, CM.ALL_LIST.length, '映射数量不符');
-assert.strictEqual(ctx.data.communityImage, CM.COVER.block, 'c001 默认封面错误');
+assert.strictEqual(Object.keys(ctx.data.communityImageMap).length, CM.LIST.length, '映射数量不符');
+assert.strictEqual(ctx.data.communityImage, CM.COVER.highrise, 'bt001 默认封面错误');
 assert.strictEqual(ctx.data.communityImageMap.bt001, CM.COVER.highrise, '高层默认封面错误');
 console.log('OK 默认封面映射');
 
@@ -103,9 +103,9 @@ ctx.buildCommunityImageMap();
 ctx.chooseCommunityPhoto();
 assert(picked && picked.sourceType[0] === 'album', '未调起相册选图');
 assert.strictEqual(copied.srcPath, '/tmp/picked.jpg', '未复制所选图片');
-assert.strictEqual(ctx.store.communityImages.c001, copied.destPath, '覆盖值未写入 store');
+assert.strictEqual(ctx.store.communityImages.bt001, copied.destPath, '覆盖值未写入 store');
 assert.strictEqual(ctx.data.communityImage, copied.destPath, '当前封面未刷新');
-assert.strictEqual(ctx.data.communityImageMap.c001, copied.destPath, '列表映射未刷新');
+assert.strictEqual(ctx.data.communityImageMap.bt001, copied.destPath, '列表映射未刷新');
 assert(ctx.persistCount > 0, '改图未落盘');
 assert(ctx.toasts.some(t => t.includes('全站同步')), '缺改图成功提示');
 assert(ctx.logs.some(l => l[0] === '更换小区封面图'), '未记操作日志');
@@ -113,11 +113,11 @@ console.log('OK 群主换图闭环');
 
 /* 3) 恢复默认：删除覆盖并回到默认封面 */
 ctx = makeCtx();
-ctx.store.communityImages.c001 = '/tmp/user/custom.jpg';
+ctx.store.communityImages.bt001 = '/tmp/user/custom.jpg';
 ctx.resetCommunityPhoto();
-assert(!ctx.store.communityImages.c001, '未删除自定义图覆盖');
-assert.strictEqual(ctx.data.communityImage, CM.COVER.block, '未回到默认封面');
-assert.strictEqual(ctx.data.communityImageMap.c001, CM.COVER.block, '列表未回到默认封面');
+assert(!ctx.store.communityImages.bt001, '未删除自定义图覆盖');
+assert.strictEqual(ctx.data.communityImage, CM.COVER.highrise, '未回到默认封面');
+assert.strictEqual(ctx.data.communityImageMap.bt001, CM.COVER.highrise, '列表未回到默认封面');
 console.log('OK 恢复默认封面');
 
 /* 4) 非群主不能改图 */

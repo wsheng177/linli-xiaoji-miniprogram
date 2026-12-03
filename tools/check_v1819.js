@@ -21,7 +21,7 @@ assert(cm.LIST.length >= 45, '小区数量不足 45');
 assert(cm.LIST.every(c => typeof c.dist === 'string' && /^\d+\.\d{1,2}km$/.test(c.dist)), '每个小区都有真实 km 格式距离');
 const ids = cm.LIST.map(c => c.id);
 assert(new Set(cm.LIST.map(c => c.dist)).size > 10, '距离值有区分度，不是全部相同');
-const c1 = cm.MAP.c001, again = require(path.join(BASE, 'utils/communities.js')).MAP.c001;
+const c1 = cm.MAP.bt001, again = require(path.join(BASE, 'utils/communities.js')).MAP.bt001;
 assert(c1.dist === again.dist, '距离稳定（同一小区每次读取一致）');
 
 console.log('\n[2] 名称后标注距离');

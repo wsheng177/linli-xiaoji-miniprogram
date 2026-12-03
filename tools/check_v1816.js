@@ -58,7 +58,7 @@ function makeCtx(opts) {
       val: Object.assign({}, cfg.data.val),
       onMap: Object.assign({}, cfg.data.onMap),
       profile: Object.assign({}, cfg.data.profile, { phone: '13800136621' }),
-      communityId: 'c001', communityLabel: '紫荆苑社区',
+      communityId: 'bt001', communityLabel: '中冶·德贤华府',
       regCommunityPicked: true, isGroupOwner: opts.owner !== false
     }),
     store: store.load()
@@ -85,9 +85,9 @@ function makeCtx(opts) {
 /* 1) 人数 / 在线人数映射 */
 let ctx = makeCtx();
 ctx.buildCommunityImageMap();
-assert.strictEqual(Object.keys(ctx.data.communityCountMap).length, CM.ALL_LIST.length, '人数映射数量不符');
-assert.strictEqual(Object.keys(ctx.data.communityOnlineMap).length, CM.ALL_LIST.length, '在线映射数量不符');
-assert(ctx.data.communityOnlineMap.c001 > 0, '当前小区在线人数错误');
+assert.strictEqual(Object.keys(ctx.data.communityCountMap).length, CM.LIST.length, '人数映射数量不符');
+assert.strictEqual(Object.keys(ctx.data.communityOnlineMap).length, CM.LIST.length, '在线映射数量不符');
+assert(ctx.data.communityOnlineMap.bt001 > 0, '当前小区在线人数错误');
 console.log('OK 人数 / 在线人数映射');
 
 /* 2) 搜索过滤真生效 */
@@ -107,7 +107,7 @@ ctx.hubSwitch({ currentTarget: { dataset: { id: 'bt002' } } });
 assert.strictEqual(ctx.data.communityLabel, CM.MAP.bt002.label, '切换小区未改定位');
 assert.strictEqual(ctx.backs, 1, '切换后未返回上一页');
 ctx = makeCtx();
-ctx.hubRegister({ currentTarget: { dataset: { id: 'c004' } } });
+ctx.hubRegister({ currentTarget: { dataset: { id: '__closed__' } } });
 assert(ctx.toasts.some(t => t.includes('暂未开通')), '未开通小区未拦截');
 console.log('OK 注册 / 切换入口闭环');
 

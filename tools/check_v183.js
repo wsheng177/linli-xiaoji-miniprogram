@@ -69,7 +69,7 @@ const ctx = {
   openHomePick(e) { const i = Number(e.currentTarget.dataset.i); if (i >= 0) this.navTo('p-detail', { _pIndex: i }); },
   pickBanner(e) { this.setData({ bannerIdx: Number(e.currentTarget.dataset.i) || 0 }); },
   openHomeCall() { this.openMenuSheet('homeCall', [{code:'publish'},{code:'visit'},{code:'mine'}], '呼叫上门回收'); },
-  openHomeGroup(e) { const c = e.currentTarget.dataset.c || 'c001'; this._homeGroup = c; this.navTo('p-group', { _homeGroup: c }); }
+  openHomeGroup(e) { const c = e.currentTarget.dataset.c || 'bt001'; this._homeGroup = c; this.navTo('p-group', { _homeGroup: c }); }
 };
 
 console.log('== 推荐位联动 ==');
@@ -88,8 +88,8 @@ assert.strictEqual(ctx.data.bannerIdx, 2, '指示器切换失败');
 console.log('OK 指示器切换');
 
 console.log('== 社区群 / 呼叫 ==');
-ctx.openHomeGroup({ currentTarget: { dataset: { c: 'c002' } } });
-assert(calls.some(c => c[0] === 'nav' && c[1] === 'p-group' && c[2]._homeGroup === 'c002'), '社区卡未带群ID跳转');
+ctx.openHomeGroup({ currentTarget: { dataset: { c: 'bt002' } } });
+assert(calls.some(c => c[0] === 'nav' && c[1] === 'p-group' && c[2]._homeGroup === 'bt002'), '社区卡未带群ID跳转');
 ctx.openHomeCall();
 assert(calls.some(c => c[0] === 'sheet' && c[1] === 'homeCall'), '呼叫未弹真实菜单');
 console.log('OK 社区群带参 / 呼叫弹层');

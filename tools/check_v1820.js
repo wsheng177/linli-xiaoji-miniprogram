@@ -41,7 +41,7 @@ assert(cm.LIST.every(c => c.area && c.kind && c.year && c.initial), '展示字�
 /* v1.8.21：距离改为真实球面距离，且新增真实经纬度字段 */
 assert(cm.LIST.every(c => c.img && c.members > 0 && c.online > 0 && /^\d+\.\d{1,2}km$/.test(c.dist)), '封面/人数/在线/距离派生完整');
 assert(cm.LIST.every(c => typeof c.lat === 'number' && typeof c.lng === 'number'), '每个小区有真实经纬度可用于球面距离计算');
-assert(cm.MAP.bt001 && cm.MAP.c001, 'MAP 索引可用');
+assert(cm.MAP.bt001 && cm.MAP.hh001, 'MAP 索引可用');
 
 console.log('\n[4] 页面与版本');
 assert(js.includes('communityAll: COMMUNITY_LIST, communityList: COMMUNITY_LIST'), '列表全量绑定，无数量截断');

@@ -98,7 +98,7 @@ console.log('OK 手机号登录：协议 / 手机号前置校验 + 云端 OTP �
 
 /* 2. 完成注册：身份 / 小区 / 楼栋 / 手机号 / 画像标签必填，用户名按固定格式生成 */
 ctx = makeCtx();
-ctx.data.role = ''; ctx.data.regBuilding = '3栋'; ctx.data.communityLabel = '紫荆苑社区'; ctx.data.regCommunityPicked = true;
+ctx.data.role = ''; ctx.data.regBuilding = '3栋'; ctx.data.communityLabel = '中冶·德贤华府'; ctx.data.regCommunityPicked = true;
 ctx.data.regPhone = '13800136621'; ctx.data.userTags = ['环保达人'];
 ctx.finishRegister();
 assert(ctx.toasts.some(t => t.includes('选择你的身份')), '没选身份竟注册');
@@ -109,7 +109,7 @@ ctx.data.regBuilding = '3栋'; ctx.data.communityLabel = '';
 ctx.finishRegister();
 assert(ctx.toasts.some(t => t.includes('选择所在小区')), '没选小区竟注册');
 assert.strictEqual(ctx.tabCalls.length, 0, '资料不全却跳转首页');
-ctx.data.communityLabel = '紫荆苑社区'; ctx.data.regCommunityPicked = true; ctx.data.regCity = '包头市';
+ctx.data.communityLabel = '中冶·德贤华府'; ctx.data.regCommunityPicked = true; ctx.data.regCity = '包头市';
 ctx.data.regPhone = '';
 ctx.finishRegister();
 assert(ctx.toasts.some(t => t.includes('手机号')), '没填手机号竟注册');
@@ -119,7 +119,7 @@ assert(ctx.toasts.some(t => t.includes('画像')), '没选画像标签竟注册'
 ctx.data.userTags = ['环保达人'];
 ctx.finishRegister();
 assert.strictEqual(ctx.data.loggedIn, true, '资料齐全未登录');
-assert.strictEqual(ctx.data.profile.nickname, '包头市·紫荆苑社区·3栋·第1位用户', '固定用户名未生成');
+assert.strictEqual(ctx.data.profile.nickname, '包头市·中冶·德贤华府·3栋·第1位用户', '固定用户名未生成');
 assert(ctx.tabCalls.includes('home'), '注册成功未回首页');
 console.log('OK 完成注册：五项必填真实拦截 + 固定用户名落地');
 
@@ -170,15 +170,15 @@ console.log('\n=== v1.8.6 小区回显修复校验 ===');
 assert(wxml.includes('{{regCommunityPicked && communityLabel ? communityLabel : txt[402]}}'), '注册页小区仍写死未选择');
 assert(js.includes('从小区选择页返回时'), 'onShow 未同步已选小区');
 ctx.data.regCommunityPicked = false;
-ctx.data.communityLabel = '紫荆苑社区';
-ctx.pickCommunity('c002');
-assert.strictEqual(ctx.data.communityLabel, '融侨锦江社区', '选小区未更新显示');
+ctx.data.communityLabel = '中冶·德贤华府';
+ctx.pickCommunity('bt002');
+assert.strictEqual(ctx.data.communityLabel, '中国铁建·景晟学府', '选小区未更新显示');
 assert.strictEqual(ctx.data.regCommunityPicked, true, '选小区未标记已选');
 ctx.data.regCommunityPicked = false;
 ctx.store.regCommunityPicked = true;
-ctx.store.communityLabel = '江畔名邸社区';
+ctx.store.communityLabel = '保利公园壹号';
 ctx.onShow();
-assert.strictEqual(ctx.data.communityLabel, '江畔名邸社区', '返回注册页未回显已选小区');
+assert.strictEqual(ctx.data.communityLabel, '保利公园壹号', '返回注册页未回显已选小区');
 console.log('OK 小区回显：选中即更新 + 跨页返回从 store 回显');
 
 console.log('\nALL PASS — v1.8.6 校验通过（含 v1.8.5 账号闭环回归）');

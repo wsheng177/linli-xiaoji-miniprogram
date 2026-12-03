@@ -69,7 +69,7 @@ function makeCtx() {
     profile: Object.assign({}, cfg.data.profile, { phone: '13800136621', nickname: '测试用户' }),
     userTags: [], tagDraft: [], regPhone: '13800136621', phoneShared: false,
     regBuilding: '3栋', regSerial: 0, regCity: '包头市',
-    communityLabel: '紫荆苑社区', regCommunityPicked: true, role: 'owner'
+    communityLabel: '中冶·德贤华府', regCommunityPicked: true, role: 'owner'
   }), store: store.load() });
   Object.keys(cfg).forEach(k => { if (typeof cfg[k] === 'function') ctx[k] = cfg[k].bind(ctx); });
   ctx.toasts = []; ctx.tabCalls = []; ctx.logs = [];
