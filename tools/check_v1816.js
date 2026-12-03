@@ -14,8 +14,8 @@ const CM = require(path.join(BASE, 'utils/communities.js'));
 console.log('=== v1.8.16 小区中心 / 扫一扫充值校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.16', '版本号文案未同步');
-assert(js.includes('版本 v1.8.16') && wxml.includes('v1.8.16'), '页面版本号未同步');
+assert.strictEqual(TXT[280], '当前版本 v1.8.17', '版本号文案未同步');
+assert(js.includes('版本 v1.8.17') && wxml.includes('v1.8.17'), '页面版本号未同步');
 assert(wxss.includes('v1.8.16 小区中心'), '缺小区中心样式段');
 assert(CM.LIST.length === 45 && CM.LIST.every(c => Number(c.online) > 0), '小区在线人数基准缺失');
 assert(store.DEFAULT.walletRecharges && Array.isArray(store.DEFAULT.walletRecharges), 'store 缺充值记录字段');

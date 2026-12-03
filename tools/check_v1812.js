@@ -12,8 +12,8 @@ const TXT = require(path.join(BASE, 'utils/txt.js'));
 console.log('=== v1.8.12 楼栋号 / 固定用户名 / 改名审核校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.16', '版本号文案未同步');
-assert(js.includes('版本 v1.8.16') && wxml.includes('v1.8.16'), '页面版本号未同步');
+assert.strictEqual(TXT[280], '当前版本 v1.8.17', '版本号文案未同步');
+assert(js.includes('版本 v1.8.17') && wxml.includes('v1.8.17'), '页面版本号未同步');
 assert.strictEqual(store.DEFAULT.regBuilding, '3栋', 'store 缺默认楼栋号');
 assert.strictEqual(store.DEFAULT.regSerial, 0, 'store 缺注册序号');
 assert.strictEqual(store.DEFAULT.regSerialNext, 1, 'store 缺下一个注册序号');
