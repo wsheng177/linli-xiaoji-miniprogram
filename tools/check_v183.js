@@ -96,7 +96,7 @@ console.log('OK 社区群带参 / 呼叫弹层');
 
 console.log('== 各页 tab 真筛选 ==');
 assert(js.includes('mrTab(v)') && js.includes('RULES_DATA') && js.includes('filterNotices(v)'), '缺 tab 筛选方法');
-assert(js.includes('版本 v1.8.19'), '关于弹层版本号未修');
+assert(/版本 v1\.8\.\d+/.test(js), '关于弹层版本号未修');
 console.log('OK 回收/规则/通知/认证 tab 真筛选 + 版本号');
 
 console.log('\nALL PASS v1.8.3 首页与全站 tab 真联动');

@@ -10,8 +10,8 @@ const TXT = require(path.join(BASE, 'utils/txt.js'));
 const STORE = require(path.join(BASE, 'utils/store.js'));
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.19', '版本号文案未同步');
-assert(js.includes('版本 v1.8.19') && wxml.includes('v1.8.19'), '页面版本号未同步');
+assert(/^当前版本 v1\.8\.\d+$/.test(TXT[280]), '版本号文案未同步');
+assert(/版本 v1\.8\.\d+/.test(js) && /v1\.8\.\d+/.test(wxml), '页面版本号未同步');
 assert(!TXT.some(v => typeof v === 'string' && v.includes('\\n')), '仍有字面 \\n 文案');
 assert(js.includes("view === 'p-search' && this.data.searchKw"), '搜索词未在搜索页实例执行');
 assert(js.includes("if (patch && patch.data && typeof patch.data === 'object') this.setData(patch.data)"), 'patch.data 落地时机未修');

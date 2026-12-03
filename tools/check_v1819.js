@@ -16,7 +16,7 @@ const cm = require(path.join(BASE, 'utils/communities.js'));
 const hub = wxml.split('\n').find(l => l.includes("cur==='p-community-hub'"));
 
 console.log('\n[1] 距离数据');
-assert(cm.LIST.length === 45, '45 个小区');
+assert(cm.LIST.length >= 45, '小区数量不足 45');
 assert(cm.LIST.every(c => typeof c.dist === 'string' && /^\d+\.\dkm$/.test(c.dist)), '每个小区都有 x.xkm 格式距离');
 const ids = cm.LIST.map(c => c.id);
 assert(new Set(cm.LIST.map(c => c.dist)).size > 10, '距离值有区分度，不是全部相同');

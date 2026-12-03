@@ -1,0 +1,50 @@
+/* v1.8.20 专项校验：包头 2015-2022 新建小区批量导入 */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const BASE = path.resolve(__dirname, '..');
+let pass = 0;
+function assert(cond, msg) {
+  if (!cond) { console.error('FAIL: ' + msg); process.exitCode = 1; throw new Error(msg); }
+  pass++; console.log('  ok - ' + msg);
+}
+const cm = require(path.join(BASE, 'utils/communities.js'));
+const js = fs.readFileSync(path.join(BASE, 'pages/index/index.js'), 'utf8');
+const txt = fs.readFileSync(path.join(BASE, 'utils/txt.js'), 'utf8');
+const wxml = fs.readFileSync(path.join(BASE, 'pages/index/index.wxml'), 'utf8');
+
+console.log('\n[1] 数据规模与去重');
+assert(cm.REAL_LIST.length === 76, '真实小区 76 个（原 40 + 新增 36）');
+assert(cm.LIST.length === 81, '总小区 81 个（含 5 个演示）');
+assert(new Set(cm.LIST.map(c => c.id)).size === cm.LIST.length, 'ID 无重复');
+assert(new Set(cm.REAL_LIST.map(c => c.label)).size === cm.REAL_LIST.length, '名称无重复');
+
+console.log('\n[2] 2015-2022 覆盖');
+const years = cm.REAL_LIST.map(c => (c.year || '').match(/20\d\d/) || []).map(m => m[0]).filter(Boolean);
+const yCount = {};
+years.forEach(y => { yCount[y] = (yCount[y] || 0) + 1; });
+[[2015, 2016], [2017, 2018], [2019, 2020], [2021, 2022]].forEach(([a, b]) => {
+  const n = (yCount[String(a)] || 0) + (yCount[String(b)] || 0);
+  assert(n > 0, a + '-' + b + ' 年段有新建/交付小区 ' + n + ' 个');
+});
+const newIds = cm.REAL_LIST.filter(c => { const n = parseInt((c.id || '').replace(/\D/g, ''), 10); return n >= 41 && n <= 76; });
+assert(newIds.length === 36, 'bt041-bt076 共 36 个新增');
+const keyNames = ['中贸府·牡丹园', '万郡·大都城', '松石国际城', '恒大帝景', '万科中央公园', '万科华府里', '富淳家园', '吾悦华府', '保利云上', '包头碧桂园'];
+keyNames.forEach(n => assert(cm.REAL_LIST.some(c => c.label === n), '真实项目已导入：' + n));
+
+console.log('\n[3] 字段完整与派生数据');
+assert(cm.LIST.every(c => c.province === '内蒙古自治区' && c.city === '包头市'), '全部归属包头');
+assert(cm.LIST.every(c => c.area && c.kind && c.year && c.initial), '展示字段齐全');
+assert(cm.LIST.every(c => c.img && c.members > 0 && c.online > 0 && /^\d+\.\dkm$/.test(c.dist)), '封面/人数/在线/距离派生完整');
+assert(cm.MAP.bt001 && cm.MAP.c001, 'MAP 索引可用');
+
+console.log('\n[4] 页面与版本');
+assert(js.includes('communityAll: COMMUNITY_LIST, communityList: COMMUNITY_LIST'), '列表全量绑定，无数量截断');
+assert(/版本 v1\.8\.\d+\\n\\n以社区为单位的闲置回收与邻里交易平台。/.test(js), '关于弹层版本存在');
+assert(/"当前版本 v1\.8\.\d+"/.test(txt), '文案表版本存在');
+assert(/<text class="np-row-r">v1\.8\.\d+<\/text>/.test(wxml), '设置页版本存在');
+const pages = wxml.match(/cur==='p-[\w-]+'/g) || [];
+assert(pages.length === 50 && new Set(pages).size === 50, '50 页结构正常');
+
+console.log('\n[v1.8.20 专项校验] ' + pass + ' 项全部通过 ✅');
+process.exit(0);

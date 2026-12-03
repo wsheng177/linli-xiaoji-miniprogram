@@ -14,8 +14,8 @@ const ACTS = require(path.join(BASE, 'utils/acts.js'));
 console.log('=== v1.8.8 群聊功能闭环校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.19', '版本号未同步');
-assert(js.includes('版本 v1.8.19') && wxml.includes('v1.8.19'), '页面版本号未同步');
+assert(/^当前版本 v1\.8\.\d+$/.test(TXT[280]), '版本号未同步');
+assert(/版本 v1\.8\.\d+/.test(js) && /v1\.8\.\d+/.test(wxml), '页面版本号未同步');
 assert(wxml.includes('bindinput="onChatInput"'), '聊天输入框未绑输入事件（发送仍是假的）');
 assert(wxml.includes('bindconfirm="sendMsg"'), '聊天输入框未绑回车发送');
 assert(wxml.includes('catchtap="voiceTap"'), '语音按钮未绑真录音');

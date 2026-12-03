@@ -2,6 +2,8 @@
  * 包头市新建 / 新交付住宅小区清单
  * 来源：包头市住房和城乡建设局「商品房预售许可证汇总公示」「建设工程竣工验收备案表汇总公示」
  *      2023 / 2024 / 2025 全年 + 2026 上半年，整理于 2026-12-03。
+ * v1.8.20 扩充：2015-2022 年新建 / 交付小区，依据公开楼盘资料（房天下 / 安居客 / 百度百科 /
+ *      中冶置业官网等）交房的真实项目整理，已与既有 40 个去重；kind / year 仅作展示描述。
  * 说明：
  *  1. 官方公示不披露建筑层数，「高层」仅在公开资料明确写明层数/类型时标注，其余标为住宅/小高层。
  *  2. kind / year 为便于理解的描述，不作为交易或权属依据。
@@ -51,7 +53,48 @@ const REAL_LIST = [
   { id: 'bt037', label: '日月华庭', area: '稀土高新区 · 和顺道', kind: '住宅', year: '2025 预售', initial: '日', open: true },
   { id: 'bt038', label: '翰林苑', area: '稀土高新区 · 新光东路', kind: '小高层', year: '2025 交付', initial: '翰', open: true },
   { id: 'bt039', label: '滨江学府', area: '稀土高新区 · 同官村', kind: '住宅', year: '2026 备案', initial: '滨', open: true },
-  { id: 'bt040', label: '黄河龙城·澜湖璞园', area: '稀土高新区 · 滨河新区', kind: '住宅', year: '2023 预售', initial: '湖', open: true }
+  { id: 'bt040', label: '黄河龙城·澜湖璞园', area: '稀土高新区 · 滨河新区', kind: '住宅', year: '2023 预售', initial: '湖', open: true },
+  /* —— v1.8.20 扩充：2015-2016 年新建 / 交付（公开楼盘资料） —— */
+  { id: 'bt041', label: '中贸府·牡丹园', area: '稀土高新区 · 沼潭东路', kind: '住宅', year: '2015 交付', initial: '贸', open: true },
+  { id: 'bt042', label: '三江·尊园', area: '稀土高新区 · 黄河大街', kind: '高层+别墅', year: '2015 交付', initial: '江', open: true },
+  { id: 'bt043', label: '丽晶名邸', area: '稀土高新区 · 富强南路', kind: '住宅', year: '2016 交付', initial: '丽', open: true },
+  { id: 'bt044', label: '加州郡府·融邦', area: '稀土高新区 · 校园南路', kind: '高层 17-18 层', year: '2015 交付', initial: '加', open: true },
+  { id: 'bt045', label: '东亚香堤丽舍', area: '昆都仑区 · 友谊大街', kind: '住宅', year: '2015 交付', initial: '亚', open: true },
+  { id: 'bt046', label: '富力城', area: '九原区 · 建华南路', kind: '高层 24 层', year: '2015 开盘', initial: '富', open: true },
+  { id: 'bt047', label: '松石国际城', area: '青山区 · 110 国道', kind: '高层+小高层', year: '2016 交付', initial: '松', open: true },
+  { id: 'bt048', label: '闽辉禧瑞都·御府', area: '昆都仑区 · 友谊大街', kind: '住宅', year: '2016 交付', initial: '禧', open: true },
+  { id: 'bt049', label: '九星尚居', area: '青山区 · 科学路', kind: '小高层', year: '2016 交付', initial: '九', open: true },
+  { id: 'bt050', label: '昆河壹号', area: '昆都仑区 · 团结大街', kind: '住宅+公寓', year: '2015 交付', initial: '昆', open: true },
+  { id: 'bt051', label: '万郡·大都城', area: '青山区 · 文化路', kind: '钢结构高层', year: '2015 交付', initial: '郡', open: true },
+  { id: 'bt052', label: '保利罗兰香谷', area: '东河区 · 南海大道', kind: '高层 14 层', year: '2016 交付', initial: '兰', open: true },
+  /* —— 2017-2018 年新建 / 交付 —— */
+  { id: 'bt053', label: '中冶世家·华庭', area: '昆都仑区 · 昆河', kind: '住宅', year: '2017 交付', initial: '世', open: true },
+  { id: 'bt054', label: '凯能·爱尚里', area: '青山区 · 富强中路', kind: '高层+多层', year: '2018 交付', initial: '凯', open: true },
+  { id: 'bt055', label: '富力华庭', area: '昆都仑区 · 民族东路', kind: '高层+叠拼', year: '2017 入市', initial: '庭', open: true },
+  { id: 'bt056', label: '绿地·国际花都', area: '九原区 · 新都市区', kind: '高层+叠拼', year: '2017 入市', initial: '绿', open: true },
+  { id: 'bt057', label: '恒大帝景', area: '九原区 · 新市政府', kind: '小高层+高层', year: '2017 交付', initial: '帝', open: true },
+  { id: 'bt058', label: '翡丽湾', area: '青山区 · 文化路', kind: '住宅', year: '2018 交付', initial: '翡', open: true },
+  { id: 'bt059', label: '松石国际城·石榴园', area: '青山区 · 一机北门', kind: '高层+小高层', year: '2018 交付', initial: '榴', open: true },
+  /* —— 2019-2022 年新建 / 交付 —— */
+  { id: 'bt060', label: '万科中央公园', area: '青山区 · 青山路', kind: '高层+洋房', year: '2020 交付', initial: '央', open: true },
+  { id: 'bt061', label: '万科华府里', area: '九原区 · 鲤鱼山北路', kind: '高层', year: '2021 交付', initial: '府', open: true },
+  { id: 'bt062', label: '保利溪湖林语', area: '东河区 · 南海大道', kind: '别墅', year: '2021 交付', initial: '溪', open: true },
+  { id: 'bt063', label: '富淳家园', area: '昆都仑区 · 团结大街', kind: '高层', year: '2022 交付', initial: '淳', open: true },
+
+  /* —— 2015-2022 补充：安居客小区库标注建造年份的真实项目 —— */
+  { id: 'bt064', label: '吾悦桃李郡', area: '昆都仑区 · 甲尔坝', kind: '住宅', year: '2021 建造', initial: '吾', open: true },
+  { id: 'bt065', label: '吾悦华府', area: '昆都仑区 · 稀土大街', kind: '住宅', year: '2021 建造', initial: '悦', open: true },
+  { id: 'bt066', label: '方兴府', area: '昆都仑区 · 校园路', kind: '住宅', year: '2021 建造', initial: '方', open: true },
+  { id: 'bt067', label: '华悦府', area: '昆都仑区 · 青年路', kind: '住宅', year: '2021 建造', initial: '华', open: true },
+  { id: 'bt068', label: '包头碧桂园', area: '九原区 · 巴音高勒公园', kind: '住宅', year: '2021 建造', initial: '碧', open: true },
+  { id: 'bt069', label: '保利云上', area: '昆都仑区 · 兵工路', kind: '住宅', year: '2020 建造', initial: '云', open: true },
+  { id: 'bt070', label: '方兴凤凰台', area: '昆都仑区 · 兵工路西段', kind: '住宅', year: '2020 建造', initial: '凤', open: true },
+  { id: 'bt071', label: '禧瑞都·御苑', area: '昆都仑区 · 友谊大街', kind: '住宅', year: '2020 建造', initial: '瑞', open: true },
+  { id: 'bt072', label: '馥室成双', area: '昆都仑区 · 白云鄂博路', kind: '商住', year: '2017 建造', initial: '馥', open: true },
+  { id: 'bt073', label: '恒大名都', area: '昆都仑区 · 校园路', kind: '住宅', year: '2020 建造', initial: '名', open: true },
+  { id: 'bt074', label: '恒大天玺', area: '昆都仑区 · 黄河大街', kind: '住宅', year: '2018 建造', initial: '玺', open: true },
+  { id: 'bt075', label: '九合·米兰春天', area: '昆都仑区 · 团结大街', kind: '住宅', year: '2018 建造', initial: '米', open: true },
+  { id: 'bt076', label: '钢院学府', area: '昆都仑区 · 学府道', kind: '商住', year: '2022 建造', initial: '钢', open: true }
 ];
 
 /* 原有演示小区：保留以免破坏已有订单/群聊/后台种子数据引用 */

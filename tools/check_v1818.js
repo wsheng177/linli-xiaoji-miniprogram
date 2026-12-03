@@ -29,7 +29,7 @@ assert(hub.includes('class="np-hub-item-full"'), '小区名称下有完整标注
 assert(hub.includes('{{item.province}} · {{item.city}} · {{item.area}} · {{item.label}}'), '标注含省/市/区域/小区名');
 assert(hub.indexOf('np-hub-item-name') < hub.indexOf('np-hub-item-full'), '标注在小区名称之后');
 assert(hub.includes('class="np-hub-item-meta"') && hub.includes('class="np-hub-item-stat"'), '原 meta/stat 信息保留未动');
-assert(cm.LIST.every(c => c.province && c.city && c.area && c.label), '45 个小区均有省/市/区域/名称字段');
+assert(cm.LIST.every(c => c.province && c.city && c.area && c.label), cm.LIST.length + ' 个小区均有省/市/区域/名称字段');
 assert(wxss.includes('.np-hub-item-full{'), '标注样式存在');
 
 console.log('\n[3] 头部规范继承（v1.8.17）');

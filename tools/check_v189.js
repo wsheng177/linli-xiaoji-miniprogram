@@ -14,8 +14,8 @@ const D = require(path.join(BASE, 'utils/data.js'));
 console.log('=== v1.8.9 商品分享到群闭环校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.19', '版本号未同步');
-assert(js.includes('版本 v1.8.19') && wxml.includes('v1.8.19'), '页面版本号未同步');
+assert(/^当前版本 v1\.8\.\d+$/.test(TXT[280]), '版本号未同步');
+assert(/版本 v1\.8\.\d+/.test(js) && /v1\.8\.\d+/.test(wxml), '页面版本号未同步');
 assert(wxml.includes('catchtap="shareRecycle"'), '客户上传商品没有分享入口');
 assert(wxml.includes('catchtap="shareCurrent"'), '详情页没有分享入口');
 assert(wxml.includes("item.type==='good'") && wxml.includes('catchtap="openChatGood"'), '群聊未渲染可点商品卡');

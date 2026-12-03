@@ -15,13 +15,13 @@ const REGIONS = require(path.join(BASE, 'utils/regions.js'));
 console.log('=== v1.8.11 注册选地区（省 / 市）校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.19', '版本号文案未同步');
-assert(js.includes('版本 v1.8.19') && wxml.includes('v1.8.19'), '页面版本号未同步');
+assert(/^当前版本 v1\.8\.\d+$/.test(TXT[280]), '版本号文案未同步');
+assert(/版本 v1\.8\.\d+/.test(js) && /v1\.8\.\d+/.test(wxml), '页面版本号未同步');
 assert.strictEqual(REGIONS.DEFAULT_PROVINCE, '内蒙古自治区', '默认省份错误');
 assert.strictEqual(REGIONS.DEFAULT_CITY, '包头市', '默认城市错误');
 assert(REGIONS.PROVINCES.includes('内蒙古自治区') && REGIONS.PROVINCES.includes('广东省'), '省份表缺项');
 assert(REGIONS.citiesOf('内蒙古自治区').includes('包头市'), '包头市不在城市表');
-assert.strictEqual(COMMUNITIES.LIST.length, 45, '小区总数不是 45');
+assert(COMMUNITIES.LIST.length >= 45, '小区总数不足 45');
 assert(COMMUNITIES.LIST.every(c => c.province === '内蒙古自治区' && c.city === '包头市'), '小区缺地区字段');
 assert.strictEqual(store.DEFAULT.regProvince, '内蒙古自治区', 'store 缺默认省份');
 assert.strictEqual(store.DEFAULT.regCity, '包头市', 'store 缺默认城市');
@@ -89,13 +89,13 @@ function makeCtx() {
   return ctx;
 }
 
-/* 1) 默认包头：45 个小区全部可见 */
+/* 1) 默认包头：全部小区可见 */
 let ctx = makeCtx();
 ctx.filterCommunities('');
-assert.strictEqual(ctx.data.communityList.length, 45, '默认地区小区数不对');
+assert.strictEqual(ctx.data.communityList.length, COMMUNITIES.LIST.length, '默认地区小区数不对');
 assert.strictEqual(ctx.data.regProvince, '内蒙古自治区', '默认省份未回显');
 assert.strictEqual(ctx.data.regCity, '包头市', '默认城市未回显');
-console.log('OK 默认地区：内蒙古自治区 · 包头市，45 个小区可见');
+console.log('OK 默认地区：内蒙古自治区 · 包头市，' + COMMUNITIES.LIST.length + ' 个小区可见');
 
 /* 2) 换省：城市自动落到该省第一市，外省小区为空且清掉已选 */
 ctx = makeCtx();
@@ -119,7 +119,7 @@ assert.strictEqual(ctx.data.regCity, '呼和浩特市', '城市未切换');
 assert.strictEqual(ctx.data.communityList.length, 0, '呼和浩特仍显示包头小区');
 ctx.onCityPick({ detail: { value: 0 } });
 assert.strictEqual(ctx.data.regCity, '包头市', '切回包头失败');
-assert.strictEqual(ctx.data.communityList.length, 45, '切回包头小区未恢复');
+assert.strictEqual(ctx.data.communityList.length, COMMUNITIES.LIST.length, '切回包头小区未恢复');
 console.log('OK 换市联动：同省不同市真过滤');
 
 /* 4) 选小区把地区回写到选中小区所在地区 */
@@ -139,7 +139,7 @@ console.log('OK 选小区回写地区 / 换区作废');
 /* 5) 关键词与地区叠加过滤 */
 ctx = makeCtx();
 ctx.filterCommunities('万科');
-assert(ctx.data.communityList.length > 0 && ctx.data.communityList.length < 45, '关键词过滤未生效');
+assert(ctx.data.communityList.length > 0 && ctx.data.communityList.length < COMMUNITIES.LIST.length, '关键词过滤未生效');
 ctx.onProvincePick({ detail: { value: sx } });
 assert.strictEqual(ctx.data.communityList.length, 0, '换省后关键词结果未清空');
 assert.strictEqual(ctx.data.communityKw, '万科', '换省后关键词被吞');

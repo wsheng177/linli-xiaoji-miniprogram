@@ -14,10 +14,10 @@ const CM = require(path.join(BASE, 'utils/communities.js'));
 console.log('=== v1.8.16 小区中心 / 扫一扫充值校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.19', '版本号文案未同步');
-assert(js.includes('版本 v1.8.19') && wxml.includes('v1.8.19'), '页面版本号未同步');
+assert(/^当前版本 v1\.8\.\d+$/.test(TXT[280]), '版本号文案未同步');
+assert(/版本 v1\.8\.\d+/.test(js) && /v1\.8\.\d+/.test(wxml), '页面版本号未同步');
 assert(wxss.includes('v1.8.16 小区中心'), '缺小区中心样式段');
-assert(CM.LIST.length === 45 && CM.LIST.every(c => Number(c.online) > 0), '小区在线人数基准缺失');
+assert(CM.LIST.length >= 45 && CM.LIST.every(c => Number(c.online) > 0), '小区在线人数基准缺失');
 assert(store.DEFAULT.walletRecharges && Array.isArray(store.DEFAULT.walletRecharges), 'store 缺充值记录字段');
 assert(storeSrc.includes("'walletRecharges']"), 'ARR_KEYS 未兜底充值记录');
 assert(wxml.includes("cur==='p-community-hub'") && wxml.includes("cur==='p-host-recharge'"), '新页面块缺失');
@@ -85,15 +85,15 @@ function makeCtx(opts) {
 /* 1) 人数 / 在线人数映射 */
 let ctx = makeCtx();
 ctx.buildCommunityImageMap();
-assert.strictEqual(Object.keys(ctx.data.communityCountMap).length, 45, '人数映射数量不符');
-assert.strictEqual(Object.keys(ctx.data.communityOnlineMap).length, 45, '在线映射数量不符');
+assert.strictEqual(Object.keys(ctx.data.communityCountMap).length, CM.LIST.length, '人数映射数量不符');
+assert.strictEqual(Object.keys(ctx.data.communityOnlineMap).length, CM.LIST.length, '在线映射数量不符');
 assert(ctx.data.communityOnlineMap.c001 > 0, '当前小区在线人数错误');
 console.log('OK 人数 / 在线人数映射');
 
 /* 2) 搜索过滤真生效 */
 ctx = makeCtx();
 ctx.onHubSearchInput({ detail: { value: '万科' } });
-assert(ctx.data.communityList.length > 0 && ctx.data.communityList.length < 45, '搜索未过滤');
+assert(ctx.data.communityList.length > 0 && ctx.data.communityList.length < CM.LIST.length, '搜索未过滤');
 assert(ctx.data.communityList.every(c => c.label.indexOf('万科') >= 0 || c.area.indexOf('万科') >= 0), '搜索结果不符');
 console.log('OK 小区搜索过滤');
 

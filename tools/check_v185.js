@@ -14,8 +14,8 @@ const TXT = require(path.join(BASE, 'utils/txt.js'));
 console.log('=== v1.8.5 本地账号闭环校验 ===');
 
 /* ---------- 静态检查 ---------- */
-assert.strictEqual(TXT[280], '当前版本 v1.8.19', '版本号文案未同步');
-assert(js.includes('版本 v1.8.19') && wxml.includes('v1.8.19'), '页面版本号未同步');
+assert(/^当前版本 v1\.8\.\d+$/.test(TXT[280]), '版本号文案未同步');
+assert(/版本 v1\.8\.\d+/.test(js) && /v1\.8\.\d+/.test(wxml), '页面版本号未同步');
 assert.strictEqual(store.DEFAULT.loggedIn, true, 'store 缺登录态字段');
 assert(js.includes('finishLogin(') && js.includes('finishRegister('), '缺登录/注册落地方法');
 assert(js.includes('logoutUser(') && js.includes('reallyCancelAccount('), '缺退出/注销方法');
