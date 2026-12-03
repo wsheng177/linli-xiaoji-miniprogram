@@ -1,0 +1,10 @@
+{
+  "name": "jindou-xiaoji",
+  "version": "1.8.21",
+  "private": true,
+  "description": "金豆小集 · 社区闲置回收与邻里交易平台（微信小程序）",
+  "dependencies": {
+    "@tencent-ai/workbuddy-cloud-sdk": "dev",
+    "qrcode-generator": "^2.0.4"
+  }
+}

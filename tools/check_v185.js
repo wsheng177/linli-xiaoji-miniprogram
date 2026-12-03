@@ -79,28 +79,22 @@ function makeCtx() {
   return ctx;
 }
 
-/* 1. 手机号登录：真验证码校验 */
+/* 1. 手机号登录：协议 / 手机号格式前置校验（v1.8.21 起 OTP 校验走云端异步，见静态断言） */
 let ctx = makeCtx();
 ctx._agreed = false;
-ctx.data.phone = '13800136621'; ctx.data.smsCode = '123456'; ctx.data.code = '123456';
+ctx.data.phone = '13800136621'; ctx.data.code = '123456';
 ctx.doPhoneLogin();
 assert(ctx.toasts.some(t => t.includes('用户协议')), '未同意协议竟放行');
 ctx._agreed = true;
 ctx.data.phone = 'abc';
 ctx.doPhoneLogin();
-assert(ctx.toasts.some(t => t.includes('正确的手机号')), '错误手机号竟放行');
-ctx.data.phone = '13800136621'; ctx.data.smsCode = ''; ctx.data.code = '123456';
-ctx.doPhoneLogin();
-assert(ctx.toasts.some(t => t.includes('请先获取验证码')), '未发码竟放行');
-ctx.data.smsCode = '123456'; ctx.data.code = '000000';
-ctx.doPhoneLogin();
-assert(ctx.toasts.some(t => t.includes('验证码不正确')), '错误验证码竟放行');
-assert.strictEqual(ctx.tabCalls.length, 0, '验证码错误却跳转首页');
-ctx.data.code = '123456';
-ctx.doPhoneLogin();
-assert.strictEqual(ctx.data.loggedIn, true, '正确验证码未登录');
-assert(ctx.tabCalls.includes('home'), '登录后未回首页');
-console.log('OK 手机号登录：协议 / 手机号 / 验证码四重校验');
+assert(ctx.toasts.some(t => t.includes('请先获取当前手机号的验证码') || t.includes('正确的手机号')), '错误手机号竟放行');
+/* v1.8.21 真实云登录：源码必须走 sendOtp / verifyOtp / signInWithWechat，不再有本机演示码 */
+assert(js.includes('CLOUD_CLIENT.auth.sendOtp({ phone })'), '短信验证码未走云端 OTP');
+assert(js.includes('CLOUD_CLIENT.auth.verifyOtp({'), '验证码校验未走云端 OTP');
+assert(js.includes('CLOUD_CLIENT.auth.signInWithWechat(code, appid)'), '微信登录未走云端');
+assert(!js.includes('演示码，仅本机可见'), '仍残留本机演示验证码');
+console.log('OK 手机号登录：协议 / 手机号前置校验 + 云端 OTP 链路');
 
 /* 2. 完成注册：身份 / 小区 / 楼栋 / 手机号 / 画像标签必填，用户名按固定格式生成 */
 ctx = makeCtx();
@@ -154,7 +148,7 @@ assert.strictEqual(ctx.data.loggedIn, false, '注销后仍登录');
 assert.strictEqual(ctx.data.favorites.length, 0, '收藏未清空');
 assert.strictEqual(ctx.data.myOrders.length, 0, '订单未清空');
 assert.strictEqual(ctx.data.grams, 0, '克数未清零');
-assert(ctx.toasts.some(t => t.includes('账号已注销')), '缺注销提示');
+assert(ctx.toasts.some(t => t.includes('本机资料已清空')), '缺注销提示');
 console.log('OK 注销账号：二次确认 + 本机数据全清');
 
 /* 5. 游客态引导登录 */

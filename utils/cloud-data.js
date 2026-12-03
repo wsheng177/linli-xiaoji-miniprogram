@@ -1,0 +1,79 @@
+/* 金豆小集 · 云数据库访问层（v1.8.21）
+   每张表用官方 createTableAccess 封装；owner 由服务端 auth.uid() 决定，前端不传 owner_id。
+   所有读写先过登录门禁；未登录返回 NEED_LOGIN，由页面引导登录。 */
+const { cloud } = require('./cloud');
+const { createTableAccess } = require('./workbuddy-data-access');
+
+const NEED_LOGIN = { code: 'NEED_LOGIN', message: '请先登录后再使用这个功能' };
+
+/* 当前会话：返回 { user, error }；未登录返回 error=NEED_LOGIN */
+async function requireSession() {
+  const { data: session, error } = await cloud.auth.getSession();
+  if (error) return { user: null, error: { code: 'AUTH_ERROR', message: error.message || '登录状态获取失败' } };
+  if (!session || !session.user) return { user: null, error: NEED_LOGIN };
+  return { user: session.user, error: null };
+}
+async function currentUser() {
+  const { data: session } = await cloud.auth.getSession();
+  return (session && session.user) || null;
+}
+function ownerName() {
+  const u = this && this._user;
+  return (u && (u.name || u.nickname)) || null;
+}
+
+/* createTableAccess 的 columns 必须是数组，这里把逗号串拆成数组 */
+const cols = s => s.split(',').map(x => x.trim()).filter(Boolean);
+
+/* 每张表：列清单 + 行映射（云端 snake_case → 页面字段） */
+const users = createTableAccess(cloud, {
+  table: 'jdxj_users',
+  columns: cols('id,owner_name,phone,nickname,avatar,community_id,community_label,province,city,building,gender,signature,tags,grams,cash,role'),
+  orderBy: { column: 'updated_at', ascending: false }
+});
+const recycles = createTableAccess(cloud, {
+  table: 'jdxj_recycles',
+  columns: cols('id,biz_id,owner_name,title,category,condition,price,grams,image,community_id,status,host_id,created_at'),
+  orderBy: { column: 'created_at', ascending: false }
+});
+const orders = createTableAccess(cloud, {
+  table: 'jdxj_orders',
+  columns: cols('id,biz_id,owner_name,product_id,title,price,image,status,community_id,pickup,host_id,created_at'),
+  orderBy: { column: 'created_at', ascending: false }
+});
+const walletFlow = createTableAccess(cloud, {
+  table: 'jdxj_wallet_flow',
+  columns: cols('id,biz_id,owner_name,type,grams,cash,title,note,created_at'),
+  orderBy: { column: 'created_at', ascending: false }
+});
+const products = createTableAccess(cloud, {
+  table: 'jdxj_products',
+  columns: cols('id,biz_id,owner_name,name,category,condition,price,old_price,grams,image,community_id,status,badge,created_at'),
+  orderBy: { column: 'created_at', ascending: false }
+});
+const chatMsgs = createTableAccess(cloud, {
+  table: 'jdxj_chat_msgs',
+  columns: cols('id,owner_name,community_id,type,content,voice_path,image_path,good_json,room,created_at'),
+  orderBy: { column: 'created_at', ascending: true }
+});
+const feedbacks = createTableAccess(cloud, {
+  table: 'jdxj_feedbacks',
+  columns: cols('id,owner_name,type,content,images,status,created_at'),
+  orderBy: { column: 'created_at', ascending: false }
+});
+const addresses = createTableAccess(cloud, {
+  table: 'jdxj_addresses',
+  columns: cols('id,owner_name,name,phone,province,city,area,detail,is_default,created_at'),
+  orderBy: { column: 'created_at', ascending: false }
+});
+/* v1.8.21 群主扫码充值：群主写入，目标用户按本人手机号可见 */
+const recharges = createTableAccess(cloud, {
+  table: 'jdxj_recharges',
+  columns: cols('id,target_phone,target_name,target_uid,grams,note,status,created_at'),
+  orderBy: { column: 'created_at', ascending: false }
+});
+
+module.exports = {
+  cloud, NEED_LOGIN, requireSession, currentUser, ownerName,
+  users, recycles, orders, walletFlow, products, chatMsgs, feedbacks, addresses, recharges
+};

@@ -21,7 +21,8 @@ assert(hub.includes('catchtap="refreshHubLocation"'), '刷新按钮绑定 refres
 assert(hub.indexOf('np-hub-cur-stat') < hub.indexOf('np-hub-cur-refresh'), '刷新按钮在当前定位信息之后');
 assert(js.includes('refreshHubLocation() {'), '刷新方法存在');
 assert(js.includes('const st = STORE.load();'), '刷新时重新读取本机数据');
-assert(js.includes('this.buildCommunityImageMap();') && js.slice(js.indexOf('refreshHubLocation()'), js.indexOf('refreshHubLocation()') + 700).includes('this.buildCommunityCountMap();'), '刷新时重算封面与人数');
+const refreshBody = js.slice(js.indexOf('refreshHubLocation()'), js.indexOf('recalcDistances(lat, lng) {'));
+assert(refreshBody.includes('this.buildCommunityImageMap();') && refreshBody.includes('this.buildCommunityCountMap();'), '刷新时重算封面与人数');
 assert(wxss.includes('.np-hub-cur-refresh{'), '刷新按钮样式存在');
 
 console.log('\n[2] 附近小区省市区标注');

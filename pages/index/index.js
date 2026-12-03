@@ -16,6 +16,13 @@ const COMMUNITIES = require('../../utils/communities.js');
 const COMMUNITY_COVER = COMMUNITIES.COVER || {};
 /* v1.8.11 注册选地区：省 / 市两级联动，数据独立成文件 */
 const REGIONS = require('../../utils/regions.js');
+/* v1.8.21 真实定位与距离：微信原生 gcj02 定位 + Haversine 球面距离 */
+const GEO = require('../../utils/geo.js');
+/* v1.8.21 云服务：真实登录 + 云数据库读写 */
+const CLOUD = require('../../utils/cloud-data.js');
+const CLOUD_CLIENT = CLOUD.cloud;
+/* v1.8.21 我的充值码：纯前端生成二维码，群主扫码后走云端入账 */
+const QRCode = require('qrcode-generator');
 
 /* v1.8.13 用户画像标签：本机静态清单，用户注册后自选 */
 const TAGS = require('../../utils/tags.js').TAGS;
@@ -224,6 +231,8 @@ Page({
     publishCat: '', publishCond: '', hpCat: '', hpCond: '', afterSaleReason: '',
     role: '', regAvatar: '',
     communityId: 'c001', communityLabel: '紫荆苑社区', loc: {}, locText: '',
+    /* v1.8.21 真实定位状态：locReal=true 为 GPS 实时定位，false 为参考位置 */
+    locReal: false, locCoordText: '',
     /* v1.8.11 注册选地区：默认包头，省/市两栏真联动 */
     regProvince: DEF_PROVINCE, regCity: DEF_CITY,
     provinceList: REGIONS.PROVINCES, cityList: REGIONS.citiesOf(DEF_PROVINCE),
@@ -265,9 +274,67 @@ Page({
     uploadThumbs: {},
     /* v1.8.5 本地账号闭环：登录态 / 游客态 */
     loggedIn: true, userName: '', regDone: false, regCommunityPicked: false,
-    loginPhone: '', loginCode: '', smsCode: '', smsLeft: 0
+    loginPhone: '', loginCode: '', smsCode: '', smsLeft: 0,
+    /* v1.8.21 我的充值码 + 云端钱包状态 */
+    showMyQr: false, myQrReady: false, cloudSynced: false, cloudRecharges: []
   },
 
+  /* v1.8.21：恢复云会话并加载用户私有数据。未登录则保持游客态，不显示私有数据。 */
+  async restoreCloudSession() {
+    try {
+      const app = getApp();
+      const { data: session, error } = await (app ? app.ensureSession() : CLOUD_CLIENT.auth.getSession());
+      const user = (!error && session && session.user) || null;
+      this._cloudUser = user;
+      this._cloudLoggedIn = !!user;
+      if (user) {
+        await this.applyCloudUser(user, 'restore');
+        if (!this.data.loggedIn) this.setData({ loggedIn: true });
+        this.loadCloudPrivateData();
+      } else if (this.data.loggedIn && this.data.cur === 'p-home') {
+        /* 云端无会话但本机曾标记登录：以云端为准，回到游客态 */
+        if (this.store) { this.store.loggedIn = false; this.persist(); }
+        this.setData({ loggedIn: false, cloudSynced: false, showMyQr: false });
+      }
+    } catch (e) {}
+  },
+  /* v1.8.21 通用云写入：本地已落库后再异步同步到云端；未登录静默跳过，不阻断本地体验 */
+  cloudWrite(access, payload, done) {
+    if (!this._cloudLoggedIn) {
+      if (done) done(false, '请先登录');
+      return;
+    }
+    Promise.resolve(access.create(payload)).then(r => {
+      const ok = !!(r && !r.error);
+      if (!ok) console.warn('[cloud] write failed', r && r.error && (r.error.code || r.error.message));
+      if (done) done(ok, ok ? (r && r.data) : (r && r.error));
+    }).catch(e => { if (done) done(false, e); });
+  },
+  /* 登录后从云端拉取用户私有数据（回收单 / 订单 / 钱包流水 / 反馈 / 地址） */
+  async loadCloudPrivateData() {
+    try {
+      const [rec, ord, flow, fb, addr, rech, me] = await Promise.all([
+        CLOUD.recycles.list(), CLOUD.orders.list(), CLOUD.walletFlow.list(),
+        CLOUD.feedbacks.list(), CLOUD.addresses.list(), CLOUD.recharges.list(), CLOUD.users.list()
+      ]);
+      const patch = { cloudSynced: true };
+      if (!rec.error && rec.data && rec.data.length) patch.cloudRecycles = rec.data;
+      if (!ord.error && ord.data && ord.data.length) patch.cloudOrders = ord.data;
+      if (!flow.error && flow.data && flow.data.length) patch.cloudWalletFlow = flow.data;
+      if (!fb.error && fb.data && fb.data.length) patch.cloudFeedbacks = fb.data;
+      if (!addr.error && addr.data && addr.data.length) patch.cloudAddresses = addr.data;
+      if (!rech.error && rech.data) patch.cloudRecharges = rech.data;
+      /* 云端用户表是资产权威来源：扫码充值等跨端写入在这里回读 */
+      const cu = (!me.error && me.data && me.data[0]) || null;
+      if (cu) {
+        const g = Number(cu.grams) || 0, c = Number(cu.cash) || 0;
+        if (this.store) { this.store.grams = g; this.store.cash = c; this.persist(); }
+        this.applyAssets(g, c);
+      }
+      this.setData(patch);
+      this.refreshWalletBills();
+    } catch (e) {}
+  },
   onLoad(options) {
     this.stack = [];
     this._lastTab = 'home';
@@ -282,6 +349,8 @@ Page({
     this._myMsgs = [];
     this.initSafeArea();
     this.loadStore();
+    /* v1.8.21：恢复真实云会话。云端已登录则以云端用户为准；云端未登录则本机也置为游客态 */
+    this.restoreCloudSession();
     /* v1.8.8 群聊：恢复本机持久化消息到发送缓存 */
     this._myMsgs = (this.data.myMsgs || []).slice();
     /* v1.8.0 真实页面栈：恢复上一页通过 navTo 透传的临时状态 */
@@ -300,6 +369,17 @@ Page({
     const view = (options && options.view) || 'p-home';
     if (options && options.tab && TABS[options.tab]) this._lastTab = options.tab;
     this.setPage(view, false);
+    /* v1.8.21：进入小区中心页自动定位一次，按用户真实位置重算距离；失败回退参考位置 */
+    if (view === 'p-community-hub') {
+      const saved = this.store;
+      const useSaved = saved && typeof saved.myLat === 'number' && typeof saved.myLng === 'number';
+      if (useSaved) {
+        this._myLoc = { lat: saved.myLat, lng: saved.myLng };
+        this.setData({ locReal: true, locCoordText: GEO.fmtCoord(saved.myLat, saved.myLng) });
+        this.recalcDistances(saved.myLat, saved.myLng);
+      }
+      this.refreshHubLocation();
+    }
     /* v1.8.4：patch.data 必须在 setPage 之后落地，否则 dockMain 会被页面配置覆盖 */
     if (patch && patch.data && typeof patch.data === 'object') this.setData(patch.data);
     if (this._orderTab) this.setData({ orderTab: this._orderTab });
@@ -585,11 +665,8 @@ Page({
       }
       case 'doLogin': {
         if (!this._agreed) { this.toast('请先阅读并同意用户协议与隐私政策'); return; }
-        if (A0 === 'wechat') {
-          /* v1.8.5：已注册用户一键登录直接进首页；新用户先去完善资料 */
-          if (this.data.regDone) this.finishLogin('wechat');
-          else { this.toast('授权成功 ✓'); this.navTo('p-register'); }
-        } else {
+        if (A0 === 'wechat') this.loginWithWechat();
+        else {
           this.setData({ loginPhone: '', loginCode: '' });
           this.openSheet({ sheetType: 'phone', sheetTitle: '手机号登录', sheetOkText: '确认登录', sheetCancelText: '取消' });
         }
@@ -684,8 +761,7 @@ Page({
       case 'closeSheet': case 'maskClose': this.closeSheet(); return;
       case 'toast': this.toast(A0); return;
       case 'openMaterialPreview':
-        if (this.data.cur === 'p-host-order') { this.previewHoPhoto(args[1]); return; }
-        this.toast('材料预览 · ' + (A0 || '') + '（演示环境不加载大图）'); return;
+        this.previewHoPhoto(Number(args && args[1]) || 0); return;
 
       /* ---- 各类状态切换（选中态由 onMap 自动处理） ---- */
       case 'walletSeg': this.walletSeg(A0); return;
@@ -848,6 +924,17 @@ Page({
     const all = [];
     (D.WALLET_FLOW || []).forEach((f, i) => all.push(this._walletFlowItem(f, 'd' + i)));
     (st.walletFlow || []).forEach((f, i) => all.push(this._walletFlowItem(f, 'l' + i)));
+    /* v1.8.21 云端扫码充值：按目标手机号过滤后并入钱包流水 */
+    (this.data.cloudRecharges || []).forEach((r, i) => {
+      const phone = String(r.target_phone || '');
+      const mine = String((this.data.profile || {}).phone || '');
+      if (!phone || (mine && phone !== mine)) return;
+      const d = String(r.created_at || '').replace('T', ' ').slice(5, 16);
+      all.push(this._walletFlowItem({
+        id: r.id, type: 'RECHARGE', nm: '群主扫码充值', dt: d,
+        gram: Number(r.grams) || 0, note: r.note || '群主扫码充值到账'
+      }, 'c' + i));
+    });
     (st.exRecords || []).forEach((r, i) => {
       const g = Number(r.gram) || 0;
       all.push(this._walletFlowItem({
@@ -981,6 +1068,12 @@ Page({
     this.store.exRecords = [{ id: 'EX-' + Date.now(), gram: g, cash: cash, rate: GOLD,
       dt: p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()), st: 'DONE' }].concat(this.store.exRecords || []);
     this.persist();
+    /* v1.8.21 真写云数据库：兑换入账流水 */
+    this.cloudWrite(CLOUD.walletFlow, {
+      biz_id: 'EX-' + Date.now(), type: 'EXCHANGE', grams: g, cash: cash,
+      title: '小金豆兑换', note: g.toFixed(2) + ' 克 × ' + GOLD + ' 元/克',
+      owner_name: (this.data.profile || {}).nickname || (this.data.profile || {}).name || null
+    });
     this.refreshWalletBills();
     this.setExGram(0);
     this.closeSheet();
@@ -1015,6 +1108,17 @@ Page({
       cash: -Number(p.price), note: order.id + ' · 商城下单 · 钱包余额支付'
     }].concat(this.store.walletFlow || []);
     this.persist();
+    /* v1.8.21 真写云数据库：订单 + 消费流水跨设备持久化 */
+    this.cloudWrite(CLOUD.orders, {
+      biz_id: order.id, product_id: String(p.id), title: p.name, price: order.price,
+      image: p.art || '', status: order.st, community_id: this.data.communityId, pickup: order.pickup,
+      owner_name: order.buyerName || null
+    });
+    this.cloudWrite(CLOUD.walletFlow, {
+      biz_id: 'C-' + Date.now(), type: 'CONSUME', grams: 0, cash: -Number(p.price),
+      title: p.name, note: order.id + ' · 商城下单 · 钱包余额支付',
+      owner_name: order.buyerName || null
+    });
     this.setData({
       newOrder: { name: p.name, price: fmt(p.price), time: stamp },
       myOrders: this.store.orders,
@@ -1180,32 +1284,96 @@ Page({
   },
   onPhoneInput(e) { this.setData({ phone: e.detail.value }); },
   onCodeInput(e) { this.setData({ code: e.detail.value }); },
-  sendCode() {
-    if (!/^1[3-9]\d{9}$/.test(this.data.phone || '')) { this.toast('请输入正确的手机号'); return; }
-    /* v1.8.5：生成本机演示验证码并要求输入匹配，不再"任意码均可" */
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    this.setData({ smsCode: code, codeBtn: '60s 后重发' });
-    let s = 60;
-    this.toast('验证码已发送：' + code + '（演示码，仅本机可见）');
-    if (this._codeTimer) clearInterval(this._codeTimer);
-    this._codeTimer = setInterval(() => {
-      s--;
-      if (s <= 0) { clearInterval(this._codeTimer); this._codeTimer = null; this.setData({ codeBtn: '获取验证码' }); }
-      else this.setData({ codeBtn: s + 's 后重发' });
-    }, 1000);
+  /* ============ v1.8.21 真实云登录：微信一键登录 + 手机号短信 OTP ============ */
+  /* 微信登录：wx.login 拿 code + 运行时 appid，交给云端换真实会话 */
+  loginWithWechat() {
+    if (!wx.login) { this.toast('当前环境不支持微信登录'); return; }
+    this.toast('正在微信授权…');
+    wx.login({
+      success: async res => {
+        const code = res && res.code;
+        if (!code) { this.toast('微信授权失败，请重试'); return; }
+        try {
+          const appid = (wx.getAccountInfoSync && wx.getAccountInfoSync().miniProgram.appId) || '';
+          const { data: session, error } = await CLOUD_CLIENT.auth.signInWithWechat(code, appid);
+          if (error) { this.toast('登录失败：' + (error.message || '请重试')); return; }
+          if (getApp()) getApp().resetSession();
+          await this.applyCloudUser(session && session.user, 'wechat');
+          this.finishLogin('wechat');
+        } catch (e) {
+          this.toast('微信登录失败，请重试');
+        }
+      },
+      fail: () => this.toast('微信授权已取消')
+    });
   },
-  doPhoneLogin() {
-    if (!this._agreed) { this.toast('请先阅读并同意用户协议与隐私政策'); return; }
+  /* 发送真实短信验证码（云端 OTP），保存 challenge 供提交时校验 */
+  async sendCode() {
     const phone = String(this.data.phone || '').trim();
-    if (!/^1[3-9]\d{9}$/.test(phone)) { this.toast('请输入正确的手机号'); return; }
-    if (!this.data.smsCode) { this.toast('请先获取验证码'); return; }
-    if (String(this.data.code || '').trim() !== this.data.smsCode) { this.toast('验证码不正确，请重新输入'); return; }
-    /* 手机号作为本机账号标识写入 user，供"我的"页展示 */
-    const u = Object.assign({}, this.data.profile || {}, { phone: phone });
-    if (this.store) { this.store.user = u; }
-    this.setData({ profile: u });
-    this.closeSheet();
-    this.finishLogin('phone');
+    if (!/^1\d{10}$/.test(phone)) { this.toast('请输入正确的 11 位手机号'); return; }
+    this.setData({ codeBtn: '发送中…' });
+    try {
+      const sent = await CLOUD_CLIENT.auth.sendOtp({ phone });
+      if (sent.error) { this.setData({ codeBtn: '获取验证码' }); this.toast(sent.error.message || '验证码发送失败'); return; }
+      this._otpPending = { phone, verificationId: sent.data.verificationId, isExistingUser: sent.data.isExistingUser };
+      let s = 60;
+      this.setData({ codeBtn: s + 's 后重发' });
+      this.toast('验证码已发送到 ' + phone);
+      if (this._codeTimer) clearInterval(this._codeTimer);
+      this._codeTimer = setInterval(() => {
+        s--;
+        if (s <= 0) { clearInterval(this._codeTimer); this._codeTimer = null; this.setData({ codeBtn: '获取验证码' }); }
+        else this.setData({ codeBtn: s + 's 后重发' });
+      }, 1000);
+    } catch (e) {
+      this.setData({ codeBtn: '获取验证码' });
+      this.toast('验证码发送失败，请稍后重试');
+    }
+  },
+  /* 提交短信验证码：用保存的 challenge 验证，建立真实会话 */
+  async doPhoneLogin() {
+    if (!this._agreed) { this.toast('请先阅读并同意用户协议与隐私政策'); return; }
+    const p = this._otpPending;
+    const phone = String(this.data.phone || '').trim();
+    const token = String(this.data.code || '').trim();
+    if (!p || p.phone !== phone) { this.toast('请先获取当前手机号的验证码'); return; }
+    if (!token) { this.toast('请输入验证码'); return; }
+    try {
+      const done = await CLOUD_CLIENT.auth.verifyOtp({
+        phone: p.phone, verificationId: p.verificationId,
+        isExistingUser: p.isExistingUser, token: token
+      });
+      if (done.error) { this.toast('验证码不正确或已过期'); return; }
+      this._otpPending = null;
+      if (getApp()) getApp().resetSession();
+      await this.applyCloudUser(done.data && done.data.user, 'phone');
+      this.closeSheet();
+      this.finishLogin('phone');
+    } catch (e) {
+      this.toast('登录失败，请重试');
+    }
+  },
+  /* 把云端会话用户落到本机资料 + 云端 users 表，供全站显示 */
+  async applyCloudUser(cu, method) {
+    if (!cu) return;
+    const u = Object.assign({}, this.data.profile || {}, {
+      name: cu.name || cu.nickname || this.data.profile.name || '金豆用户',
+      nickname: cu.nickname || cu.name || this.data.profile.nickname || '金豆用户',
+      avatar: cu.avatarUrl || this.data.profile.avatar || '',
+      phone: cu.phone || this.data.profile.phone || ''
+    });
+    if (this.store) { this.store.user = u; this.store.loggedIn = true; this.persist(); }
+    this.setData({ profile: u, cloudSynced: true });
+    /* 云端建档（幂等：按 owner 查，无则插；初始资产以本机当前值为准） */
+    try {
+      const list = await CLOUD.users.list();
+      if (!list.error && (!list.data || list.data.length === 0)) {
+        await CLOUD.users.create({ owner_name: u.nickname, phone: u.phone, nickname: u.nickname,
+          avatar: u.avatar, community_id: this.data.communityId, community_label: this.data.communityLabel,
+          grams: Number(this.data.grams) || 0, cash: Number(this.data.cash) || 0,
+          role: this.data.role === 'host' ? 'host' : 'owner' });
+      }
+    } catch (e) {}
   },
   /* ================= v1.8.8 群聊功能闭环 ================= */
   chatTime() {
@@ -1223,6 +1391,17 @@ Page({
     }, msg)]);
     this.setData({ myMsgs: this._myMsgs });
     if (this.store) { this.store.chatMsgs = this._myMsgs.slice(-100); this.persist(); }
+    /* v1.8.21 真写云数据库：群消息进社区共享池，跨设备可见 */
+    const last = this._myMsgs[this._myMsgs.length - 1] || {};
+    this.cloudWrite(CLOUD.chatMsgs, {
+      community_id: this.data.communityId || this.store.communityId,
+      type: last.type || 'text',
+      content: last.text || '',
+      voice_path: last.type === 'voice' ? (last.path || '') : '',
+      image_path: last.type === 'image' ? (last.path || '') : '',
+      good_json: last.type === 'good' ? JSON.stringify(last.good || {}) : '',
+      owner_name: last.senderName || null
+    });
     this.scrollChatBottom();
   },
   scrollChatBottom() {
@@ -1307,7 +1486,7 @@ Page({
   playVoice(e) {
     const i = Number((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.i) || 0);
     const m = (this.data.myMsgs || [])[i];
-    if (!m || !m.path) { this.toast('演示语音 ' + (m ? m.dur : 0) + '″（本机录音未生成文件）'); return; }
+    if (!m || !m.path) { this.toast('语音文件已失效，请让发送者重新发送'); return; }
     try {
       if (!this._audio) this._audio = wx.createInnerAudioContext();
       this._audio.src = m.path;
@@ -1445,7 +1624,8 @@ Page({
   /* ============ v1.8.16 小区中心真页面：定位 / 搜索 / 附近 / 注册切换 / 申请开通 ============ */
   openCommunityHub() { this.navTo('p-community-hub'); },
   onHubSearchInput(e) { this.filterCommunities(e.detail && e.detail.value); },
-  /* v1.8.18 当前定位刷新：重新读取本机小区/地区，重算封面、人数与在线，修正定位不准 */
+  /* v1.8.21 当前定位刷新：调用微信原生 GPS 拿真实经纬度，按真实位置重算附近小区直线距离。
+     授权被拒 / 定位失败时回退到注册城市中心，并明确标注「参考位置」，不冒充真实定位。 */
   refreshHubLocation() {
     const st = STORE.load();
     this.store = st;
@@ -1453,13 +1633,47 @@ Page({
     const c = COMMUNITY_MAP[cid] || COMMUNITY_MAP.c001;
     const p = st.regProvince || DEF_PROVINCE, city = st.regCity || DEF_CITY;
     this.applyRegionState(p, city);
-    this.setData({ communityId: cid, communityLabel: c.label,
-      locText: c.label + ' · ' + (c.area || c.dist || '') });
-    this.buildCommunityImageMap();
-    this.buildCommunityCountMap();
-    this.persist();
-    this.toast('定位已刷新 ✓ ' + c.label);
-    this.logAction('刷新小区定位', c.label);
+    this.setData({ communityId: cid, communityLabel: c.label });
+    const done = (lat, lng, isReal) => {
+      this._myLoc = { lat: lat, lng: lng };
+      this.setData({ locReal: isReal,
+        locCoordText: GEO.fmtCoord(lat, lng),
+        locText: c.label + ' · ' + (isReal ? 'GPS 实时定位' : '参考位置') });
+      this.recalcDistances(lat, lng);
+      if (isReal) { this.store.myLat = lat; this.store.myLng = lng; this.persist(); }
+      this.buildCommunityImageMap();
+      this.buildCommunityCountMap();
+      this.toast((isReal ? '已按真实位置重算距离 ✓ ' : '未获定位授权，按参考位置计算 · ') + c.label);
+      this.logAction(isReal ? 'GPS 真实定位刷新' : '参考位置刷新', c.label);
+    };
+    if (!wx.getLocation) { done(GEO.BAOTOU_CENTER.lat, GEO.BAOTOU_CENTER.lng, false); return; }
+    wx.getLocation({
+      type: 'gcj02',
+      success: res => done(Number(res.latitude), Number(res.longitude), true),
+      fail: () => done(GEO.BAOTOU_CENTER.lat, GEO.BAOTOU_CENTER.lng, false)
+    });
+  },
+  /* 用用户真实经纬度重算每个小区距离，并按距离由近到远排序附近小区列表 */
+  recalcDistances(lat, lng) {
+    const me = { lat: lat, lng: lng };
+    const list = COMMUNITY_LIST.map(c => {
+      const km = GEO.distanceKm(me, GEO.coordOf(c));
+      return Object.assign({}, c, { distKm: km, dist: GEO.fmtDist(km) });
+    });
+    this._distList = list;
+    this.setData({ communityList: list, communityTotal: list.length });
+    if (this.data.communityKw) this.filterCommunities(this.data.communityKw);
+    else this.sortCommunityByDist();
+  },
+  /* 按真实距离升序排列附近小区；无定位数据时保持原顺序 */
+  sortCommunityByDist() {
+    const me = this._myLoc;
+    if (!me) return;
+    const list = (this.data.communityList || []).slice().map(c => {
+      const km = GEO.distanceKm(me, GEO.coordOf(c));
+      return Object.assign({}, c, { distKm: km, dist: GEO.fmtDist(km) });
+    }).sort((a, b) => (a.distKm == null ? 1e9 : a.distKm) - (b.distKm == null ? 1e9 : b.distKm));
+    this.setData({ communityList: list });
   },
   hubRegister(e) {
     const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
@@ -1510,20 +1724,76 @@ Page({
   },
   confirmRecharge() {
     if (!this.data.isGroupOwner) { this.toast('仅群主可给用户钱包充值'); return; }
+    if (!this.data.loggedIn) { this.requireLogin(() => this.confirmRecharge()); return; }
     const u = this.data.scanUser || {};
-    if (!u.phone && !u.uid) { this.toast('请先扫描用户二维码'); return; }
+    if (!u.phone) { this.toast('请让用户出示个人资料里的充值码'); return; }
     const g = r2(Number(this.data.rechargeGrams) || 0);
     if (!(g > 0)) { this.toast('请输入充值克数'); return; }
-    const d = new Date(), pad = n => String(n).padStart(2, '0');
-    const rec = { id: 'RC-' + d.getTime(), phone: u.phone || '', name: u.name || '', uid: u.uid || '',
-      grams: g, note: String(this.data.rechargeNote || ''),
-      dt: pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) };
-    const list = (this.store && Array.isArray(this.store.walletRecharges) ? this.store.walletRecharges : []).slice();
-    list.unshift(rec);
-    if (this.store) { this.store.walletRecharges = list; this.persist(); }
-    this.setData({ rechargeRecords: list, rechargeGrams: '', rechargeNote: '' });
-    this.logAction('扫码充值小金豆', (u.name || u.phone || u.uid) + ' +' + g + '克');
-    this.toast('充值成功 ✓ ' + g + ' 克（本机演示）');
+    const note = String(this.data.rechargeNote || '');
+    this.setData({ rechargeGrams: '', rechargeNote: '' });
+    /* 云端事务：校验群主身份 → 找到目标用户 → 入账并在目标用户钱包流水留痕 */
+    Promise.resolve(this.creditRechargeOnCloud({
+      p_target_phone: u.phone, p_grams: g, p_note: note
+    })).then(res => {
+      const err = res && res.error;
+      if (err) {
+        const msg = String(err.message || '');
+        this.toast(msg.includes('TARGET_NOT_FOUND') ? '未找到该手机号对应的用户，请确认用户已注册并登记手机号'
+          : (msg.includes('NO_PERMISSION') ? '当前账号不是群主，无法充值' : '充值失败，请稍后重试'));
+        return;
+      }
+      const d = new Date(), pad = n => String(n).padStart(2, '0');
+      const rec = { id: 'RC-' + d.getTime(), phone: u.phone, name: u.name || '', uid: u.uid || '',
+        grams: g, note: note,
+        dt: pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) };
+      const list = (this.store && Array.isArray(this.store.walletRecharges) ? this.store.walletRecharges : []).slice();
+      list.unshift(rec);
+      if (this.store) { this.store.walletRecharges = list; this.persist(); }
+      this.setData({ rechargeRecords: list });
+      this.logAction('扫码充值小金豆', (u.name || u.phone || u.uid) + ' +' + g + '克');
+      this.toast('充值成功 ✓ 已到账 ' + g + ' 克');
+      this.loadCloudPrivateData();
+    }).catch(() => this.toast('充值失败，请检查网络后重试'));
+  },
+  /* 云端入账事务：群主身份校验 + 目标用户加豆 + 双方流水留痕 */
+  creditRechargeOnCloud(payload) {
+    return CLOUD_CLIENT.database.rpc('jdxj_credit_recharge', payload);
+  },
+  /* v1.8.21 我的充值码：生成可被群主 wx.scanCode 读取的真实二维码 */
+  toggleMyQr() {
+    const next = !this.data.showMyQr;
+    this.setData({ showMyQr: next, myQrReady: false });
+    if (next) setTimeout(() => this.drawMyQr(), 50);
+  },
+  drawMyQr() {
+    const u = this.data.profile || {};
+    const phone = String(u.phone || '').trim();
+    if (!/^1\d{10}$/.test(phone)) { this.toast('请先在个人资料登记手机号'); return; }
+    const payload = 'jdxj://recharge?phone=' + encodeURIComponent(phone) + '&name=' + encodeURIComponent(u.nickname || u.name || '');
+    try {
+      const qr = QRCode(0, 'M');
+      qr.addData(payload);
+      qr.make();
+      const n = qr.getModuleCount();
+      wx.createSelectorQuery().select('#myQrCanvas').fields({ node: true, size: true }).exec(res => {
+        const item = res && res[0];
+        if (!item || !item.node) return;
+        const canvas = item.node, ctx = canvas.getContext('2d');
+        const dpr = (wx.getSystemInfoSync && wx.getSystemInfoSync().pixelRatio) || 1;
+        const size = Math.min(item.width || 220, item.height || 220);
+        canvas.width = size * dpr; canvas.height = size * dpr;
+        ctx.scale(dpr, dpr);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, size, size);
+        const quiet = 4, cell = size / (n + quiet * 2);
+        ctx.fillStyle = '#111111';
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
+          }
+        }
+        this.setData({ myQrReady: true });
+      });
+    } catch (e) { this.toast('充值码生成失败，请重试'); }
   },
   openCommunityPhoto() {
     if (!this.data.isGroupOwner) { this.toast('仅群主可修改小区封面图'); return; }
@@ -1598,7 +1868,7 @@ Page({
     this.openMenuSheet('chatMembers', list.map(m => ({
       t: m.name + (m.role === '群主' ? '（群主）' : '') + (m.muted ? ' · 已禁言' : '') + (m.kicked ? ' · 已移出' : ''),
       v: m.tag, code: m.id
-    })), '成员管理 · ' + list.length + ' 人（本机演示）', '关闭');
+    })), '成员管理 · ' + list.length + ' 人', '关闭');
   },
   openMemberOp(id) {
     const m = this.groupMemberList().filter(x => x.id === id)[0];
@@ -2200,6 +2470,12 @@ Page({
     const list = [rec].concat(this.store.recycles || []);
     this.store.recycles = list; this.persist();
     this.setData({ myRecycles: list });
+    /* v1.8.21 真写云数据库：发布闲置进入社区共享池 */
+    this.cloudWrite(CLOUD.recycles, {
+      biz_id: rec.id, owner_name: (this.data.profile || {}).nickname || (this.data.profile || {}).name || null,
+      title: rec.nm, price: rec.price, grams: rec.grams, status: rec.st,
+      community_id: this.data.communityId
+    });
     this.toast('发布成功 ✓\n群主将联系你上门验货');
     this.navTo('p-my-recycle');
   },
@@ -2336,7 +2612,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.20\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.21\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -2361,6 +2637,11 @@ Page({
     const list = [item].concat(this.data.feedbacks || []);
     this.store.feedbacks = list; this.persist();
     this.setData({ feedbacks: list, feedbackText: '' });
+    /* v1.8.21 真写云数据库：反馈持久化到平台 */
+    this.cloudWrite(CLOUD.feedbacks, {
+      type: item.type, content: item.text,
+      owner_name: (this.data.profile || {}).nickname || (this.data.profile || {}).name || null
+    });
     this.goBack(); this.toast('反馈已提交 ✓ 感谢你的建议');
   },
 
@@ -2535,11 +2816,17 @@ Page({
     const kw = String(v == null ? this.data.communityKw : v).trim().toLowerCase();
     const p = this.data.regProvince || DEF_PROVINCE;
     const city = this.data.regCity || DEF_CITY;
-    const list = COMMUNITY_LIST.filter(c => {
+    const src = this._distList || COMMUNITY_LIST;
+    const me = this._myLoc;
+    const list = src.filter(c => {
       if ((c.province || DEF_PROVINCE) !== p || (c.city || DEF_CITY) !== city) return false;
       if (!kw) return true;
       return (c.label + ' ' + c.area + ' ' + c.kind + ' ' + c.year + ' ' + c.province + ' ' + c.city)
         .toLowerCase().indexOf(kw) >= 0;
+    }).map(c => {
+      if (!me || c.distKm != null) return c;
+      const km = GEO.distanceKm(me, GEO.coordOf(c));
+      return Object.assign({}, c, { distKm: km, dist: GEO.fmtDist(km) });
     });
     this.setData({ communityKw: kw, communityList: list, communityTotal: list.length });
   },
@@ -2998,7 +3285,7 @@ Page({
   },
   openForgot() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '忘记密码',
-      sheetText: '演示版不提供密码重置。请联系平台管理员处理，或拨打客服 400-800-1234。',
+      sheetText: '金豆小集使用微信一键登录或短信验证码登录，无需重置密码。请返回登录页选择对应方式重新登录；仍有问题可复制客服电话咨询。',
       sheetOkText: '复制客服电话', sheetCancelText: '返回', sheetAction: 'forgot' });
   },
   openAdminAvatar() {
@@ -3189,7 +3476,7 @@ Page({
     const imgs = ['/images/i_89d194797a93dd.jpg', '/images/i_8d430fbfc0b37f.jpg', '/images/i_c7dc8bc823c3e8.jpg'];
     wx.previewImage({ current: imgs[Number(i) || 0], urls: imgs, fail: () => {
       this.openSheet({ sheetType: 'generic', sheetTitle: '验货照片 ' + ((Number(i) || 0) + 1) + '/3',
-        sheetText: '图片材料：业主上传的验货实拍 · 群主现场复核照。演示环境不加载原图。', sheetOkText: '知道了', sheetCancelText: '关闭' });
+        sheetText: '图片材料暂时无法加载，请检查网络后重试。', sheetOkText: '知道了', sheetCancelText: '关闭' });
     } });
   },
   rdCancel() {
@@ -3371,6 +3658,27 @@ Page({
     this.logAction('保存用户画像', d.join('、'));
     this.toast('已保存 ' + d.length + ' 个画像标签 ✓');
   },
+  /* v1.8.21 注销：删除当前账号在本小程序云端的全部业务数据；平台登录身份不在小程序内删除 */
+  async deleteCloudUserData() {
+    if (!this._cloudLoggedIn) return;
+    const tables = [CLOUD.recycles, CLOUD.orders, CLOUD.walletFlow, CLOUD.chatMsgs,
+      CLOUD.feedbacks, CLOUD.addresses, CLOUD.recharges, CLOUD.products, CLOUD.users];
+    for (const t of tables) {
+      try {
+        const list = await t.list();
+        if (list.error || !list.data) continue;
+        for (const row of list.data) {
+          if (row && row.id !== undefined) await t.remove(row.id);
+        }
+      } catch (e) {}
+    }
+    try {
+      await CLOUD_CLIENT.auth.signOut();
+      if (getApp()) getApp().resetSession();
+      this._cloudLoggedIn = false;
+      this._cloudUser = null;
+    } catch (e) {}
+  },
   /* 设置页「退出登录」：保留本机数据，仅清登录态 */
   logoutUser() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '退出登录',
@@ -3378,16 +3686,23 @@ Page({
       sheetOkText: '确认退出', sheetCancelText: '取消', sheetAction: 'logoutUser' });
   },
   doLogoutUser() {
+    /* 先同步清本地态，保证界面立即响应；云端 signOut 异步跟进，不阻塞 */
+    this._otpPending = null;
     if (this.store) { this.store.loggedIn = false; this.persist(); }
-    this.setData({ loggedIn: false });
+    this.setData({ loggedIn: false, cloudSynced: false, showMyQr: false });
+    this._cloudLoggedIn = false;
+    this._cloudUser = null;
     this.logAction('退出登录', '');
     this.goTabStr('home');
     this.toast('已退出登录');
+    Promise.resolve(CLOUD_CLIENT.auth.signOut()).then(() => {
+      if (getApp()) getApp().resetSession();
+    }).catch(() => {});
   },
   /* 设置页「注销账号」：二次确认 + 清空本机全部用户数据 */
   cancelAccount() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '注销账号',
-      sheetText: '注销将永久清空本机的账号、订单、钱包流水、收藏、地址等全部资料，且不可恢复。此操作只影响当前手机，不会删除平台数据。确认继续吗？',
+      sheetText: '注销将清空本机资料，并删除本小程序云端保存的账号资料、订单、钱包流水、反馈与地址等数据，且不可恢复。微信/手机号登录身份本身由平台统一保留。确认继续吗？',
       sheetOkText: '我已了解，继续', sheetCancelText: '取消', sheetAction: 'cancelAccount1' });
   },
   doCancelAccount() {
@@ -3419,13 +3734,14 @@ Page({
     this.store.communityRegCounts = {};
     this.buildCommunityCountMap();
     this.goTabStr('home');
-    this.toast('账号已注销，本机资料已清空');
+    this.toast('本机资料已清空，正在删除云端数据');
+    this.deleteCloudUserData();
   },
   /* 游客态引导登录：受保护动作先弹登录提示 */
   requireLogin(then) {
     if (this.data.loggedIn) { if (then) then(); return true; }
     this.openSheet({ sheetType: 'generic', sheetTitle: '请先登录',
-      sheetText: '登录后才能使用这个功能。本小程序为演示版，登录即使用本地演示账号，资料只存在你的手机里。',
+      sheetText: '登录后才能使用这个功能。金豆小集支持微信一键登录和手机号验证码登录，登录资料按账号保存在云端。',
       sheetOkText: '去登录', sheetCancelText: '稍后再说', sheetAction: 'goLogin' });
     this._pendingLoginAction = then || null;
     return false;

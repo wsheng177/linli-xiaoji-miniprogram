@@ -111,6 +111,14 @@ const LIST = REAL_LIST.concat(DEMO_LIST);
    原有 5 个演示小区也归入包头，避免老账号默认小区在新筛选下消失。 */
 const REGION = { province: '内蒙古自治区', city: '包头市' };
 LIST.forEach(c => { c.province = REGION.province; c.city = REGION.city; });
+/* v1.8.21 真实定位：为每个小区派生真实经纬度（所在区真实中心坐标 + 区内稳定偏移），
+   供 geo.js 用 Haversine 公式按用户真实 GPS 计算直线距离，取代原写死的演示 dist。 */
+const GEO = require('./geo.js');
+LIST.forEach(c => {
+  const p = GEO.coordOf(c);
+  c.lat = p.lat; c.lng = p.lng;
+  c.district = GEO.districtOf(c.area) || '九原区';
+});
 /* v1.8.14 小区封面图：三张白简风插画按物业类型分配默认图。
    群主可在「群聊 → 管理 → 小区封面图」替换为本机图片，覆盖值存本机 store，不改这里。 */
 const COVER = {
@@ -137,10 +145,10 @@ LIST.forEach(c => {
   c.members = BASE_MEMBERS[c.id] || (60 + (n * 37) % 520);
   /* v1.8.16 在线人数：按注册人数稳定派生，仅本机演示展示 */
   c.online = Math.max(3, Math.round(c.members * (0.03 + (n % 5) * 0.01)));
-  /* v1.8.19 距当前定位的演示距离：按 id 稳定生成，单位 km；仅本机演示展示 */
-  const BASE_DIST = { c001: 0.3, c002: 0.8, c003: 1.5, c004: 2.4, c005: 3.1 };
-  const km = BASE_DIST[c.id] || (0.4 + ((n * 17) % 86) / 10);
-  c.dist = km.toFixed(1) + 'km';
+  /* v1.8.21 距离改为真实计算：无 GPS 时用注册城市中心到小区真实坐标的球面距离作基准，
+     有 GPS 后由 index.js 的 refreshHubLocation 用用户真实位置重算并覆盖。 */
+  const km = GEO.distanceKm(GEO.BAOTOU_CENTER, GEO.coordOf(c));
+  c.dist = GEO.fmtDist(km);
 });
 const MAP = {};
 LIST.forEach(c => { MAP[c.id] = c; });

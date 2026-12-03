@@ -31,7 +31,7 @@ assert(wxml.includes('catchtap="toggleUserTag"'), '画像弹层缺多选交互')
 /* 电话隐私：脱敏展示 + 群主入口 + 隐私政策 */
 assert(wxml.includes('{{contactBuyerPhone'), '群主订单页未展示买家电话');
 assert(wxml.includes('catchtap="openBuyerContact"'), '群主订单页缺联系买家入口');
-assert(wxml.includes('未提交订单前，群主/回收官只能看到脱敏号码'), '隐私政策未说明下单后可见');
+assert(wxml.includes('你提交订单后，完整号码按订单履约范围可见'), '隐私政策未说明下单后可见');
 assert(wxml.includes('np-privacy-line'), '资料页缺电话可见范围说明');
 
 /* 方法存在 */

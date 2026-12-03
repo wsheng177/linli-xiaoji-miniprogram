@@ -126,24 +126,28 @@ assert(scanOpt && typeof scanOpt.success === 'function', '未调起扫一扫');
 assert(ctx.navs.some(n => n[0] === 'p-host-recharge' && n[1].data.scanUser.phone === '13900001111'), '扫码未跳充值页');
 console.log('OK 扫一扫跳转充值');
 
-/* 6) 充值闭环：记录落盘 + 页面刷新；非群主拦截 */
-ctx = makeCtx();
-ctx.setData({ scanUser: { phone: '13900001111', name: '王女士', uid: '' }, rechargeGrams: '0.50', rechargeNote: '测试' });
-ctx.confirmRecharge();
-assert.strictEqual(ctx.store.walletRecharges.length, 1, '充值记录未落盘');
-assert.strictEqual(ctx.store.walletRecharges[0].grams, 0.5, '充值克数错误');
-assert.strictEqual(ctx.data.rechargeRecords.length, 1, '充值记录未刷新到页面');
-assert(ctx.toasts.some(t => t.includes('充值成功')), '缺充值成功提示');
-assert(ctx.logs.some(l => l[0] === '扫码充值小金豆'), '未记操作日志');
-ctx = makeCtx({ owner: false });
-ctx.scanForRecharge();
-assert(ctx.toasts.some(t => t.includes('仅群主')), '非群主扫码未拦截');
-console.log('OK 充值闭环与权限拦截');
+/* 6) 充值闭环：记录落盘 + 页面刷新；非群主拦截（云事务在测试里打桩） */
+(async () => {
+  ctx = makeCtx();
+  ctx.creditRechargeOnCloud = () => Promise.resolve({ data: null, error: null });
+  ctx.setData({ scanUser: { phone: '13900001111', name: '王女士', uid: '' }, rechargeGrams: '0.50', rechargeNote: '测试' });
+  ctx.confirmRecharge();
+  await new Promise(r => setImmediate(r));
+  assert.strictEqual(ctx.store.walletRecharges.length, 1, '充值记录未落盘');
+  assert.strictEqual(ctx.store.walletRecharges[0].grams, 0.5, '充值克数错误');
+  assert.strictEqual(ctx.data.rechargeRecords.length, 1, '充值记录未刷新到页面');
+  assert(ctx.toasts.some(t => t.includes('充值成功')), '缺充值成功提示');
+  assert(ctx.logs.some(l => l[0] === '扫码充值小金豆'), '未记操作日志');
+  ctx = makeCtx({ owner: false });
+  ctx.scanForRecharge();
+  assert(ctx.toasts.some(t => t.includes('仅群主')), '非群主扫码未拦截');
+  console.log('OK 充值闭环与权限拦截');
 
-/* 7) 旧本机数据兼容 */
-global.wx.getStorageSync = () => ({ walletRecharges: null, communityRegCounts: null });
-assert.deepStrictEqual(store.load().walletRecharges, [], '旧数据充值字段未兜底');
-console.log('OK 旧数据兼容');
+  /* 7) 旧本机数据兼容 */
+  global.wx.getStorageSync = () => ({ walletRecharges: null, communityRegCounts: null });
+  assert.deepStrictEqual(store.load().walletRecharges, [], '旧数据充值字段未兜底');
+  console.log('OK 旧数据兼容');
 
-console.log('\nALL PASS — v1.8.16 小区中心 / 扫一扫充值校验通过');
-process.exit(0);
+  console.log('\nALL PASS — v1.8.16 小区中心 / 扫一扫充值校验通过');
+  process.exit(0);
+})();

@@ -1510,3 +1510,12 @@ image[catchtap="goBack"]{cursor:pointer}
 
 /* ===== v1.8.19 附近小区距离标注（可整段删除回退） ===== */
 .np-hub-item-dist{margin-left:6px;font-size:10px;font-weight:400;color:#C07A25;background:#FFF7F0;padding:1px 5px;border-radius:8px;vertical-align:middle}
+
+/* ===== v1.8.21 真实定位来源标注（可整段删除回退） ===== */
+.np-hub-cur-geo{font-size:10px;color:#1E9E6A;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ===== v1.8.21 我的充值码 / 云端状态（可整段删除回退） ===== */
+.np-qr-wrap{margin:12px;padding:18px 12px 14px;background:#FFF;border:1px solid #EFEFF2;border-radius:14px;display:flex;flex-direction:column;align-items:center}
+.np-qr-canvas{width:220px;height:220px;background:#FFF}
+.np-qr-tip{margin-top:10px;font-size:12px;color:#4A4A50;text-align:center;line-height:1.5}
+.np-qr-tip-sub{margin-top:3px;font-size:10px;color:#9A9A9E}

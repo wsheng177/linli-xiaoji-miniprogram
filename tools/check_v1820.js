@@ -35,7 +35,9 @@ keyNames.forEach(n => assert(cm.REAL_LIST.some(c => c.label === n), '真实项�
 console.log('\n[3] 字段完整与派生数据');
 assert(cm.LIST.every(c => c.province === '内蒙古自治区' && c.city === '包头市'), '全部归属包头');
 assert(cm.LIST.every(c => c.area && c.kind && c.year && c.initial), '展示字段齐全');
-assert(cm.LIST.every(c => c.img && c.members > 0 && c.online > 0 && /^\d+\.\dkm$/.test(c.dist)), '封面/人数/在线/距离派生完整');
+/* v1.8.21：距离改为真实球面距离，且新增真实经纬度字段 */
+assert(cm.LIST.every(c => c.img && c.members > 0 && c.online > 0 && /^\d+\.\d{1,2}km$/.test(c.dist)), '封面/人数/在线/距离派生完整');
+assert(cm.LIST.every(c => typeof c.lat === 'number' && typeof c.lng === 'number'), '每个小区有真实经纬度可用于球面距离计算');
 assert(cm.MAP.bt001 && cm.MAP.c001, 'MAP 索引可用');
 
 console.log('\n[4] 页面与版本');

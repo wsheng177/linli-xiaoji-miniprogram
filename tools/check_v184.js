@@ -121,10 +121,10 @@ navCalls.length = 0;
 ctx._agreed = false;
 ctx.execOne("doLogin('wechat')", {}, 0);
 assert.strictEqual(navCalls.length, 0, '未同意协议竟然放行');
-ctx._agreed = true;
-ctx.execOne("doLogin('wechat')", {}, 0);
-assert.strictEqual(navCalls[0][1], 'p-register');
-console.log('OK 登录：账号/密码/验证码/协议均真实校验');
+/* v1.8.21：微信登录改为真实 wx.login + 云端 signInWithWechat，不再跳演示注册页 */
+assert(js.includes("if (A0 === 'wechat') this.loginWithWechat();"), '微信登录未走真实登录');
+assert(js.includes('loginWithWechat() {') && js.includes('wx.login({'), 'loginWithWechat 未调用 wx.login');
+console.log('OK 登录：协议校验 + 真实微信登录链路');
 
 /* 申请确认勾选 */
 navCalls.length = 0;
