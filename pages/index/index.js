@@ -230,6 +230,8 @@ Page({
     this.stack = [];
     this._lastTab = 'home';
     this._pIndex = 0;
+    /* v1.8.9：群内分享商品的临时快照，只由群聊卡片显式传入，不自动跨页透传 */
+    this._sharedGood = null;
     this._curOrder = null;
     this._buy = null;
     this._exGram = 0.10;
@@ -248,7 +250,7 @@ Page({
       if (app.globalData) app.globalData.navPatch = null;
     } catch (e) {}
     if (patch && typeof patch === 'object') {
-      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup'].forEach(k => {
+      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup', '_sharedGood'].forEach(k => {
         if (patch[k] !== undefined) this[k] = patch[k];
       });
       if (patch.walletTab) this.setData({ walletTab: patch.walletTab });
@@ -373,9 +375,10 @@ Page({
       ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup'].forEach(k => {
         if (p[k] !== undefined) this[k] = p[k];
       });
+      this._sharedGood = p._sharedGood || null;
       this.setPage(id, false);
       if (p.data && typeof p.data === 'object') this.setData(p.data);
-      if (p._pIndex !== undefined) this.renderDetail(p._pIndex);
+      if (p._pIndex !== undefined) this.renderDetail(p._pIndex, this._sharedGood);
       if (p._curOrder) this.renderOrderDetail(p._curOrder);
       if (p._homeGroup) this.renderHomeGroup(p._homeGroup);
       if (id === 'p-search' && p.data && p.data.searchKw) this.doSearch();
@@ -837,12 +840,15 @@ Page({
     this.setTextsOf('gBig', [(p / GOLD).toFixed(2)]);
     this.setTextsOf('gPrice', ['¥' + fmt(p)]);
   },
-  renderDetail(i) {
-    const p = PRODUCTS[i] || PRODUCTS[0];
+  renderDetail(i, sharedGood) {
+    /* v1.8.9：群内分享卡可以带商品快照进来，详情按快照渲染而不是永远取商城第 1 件 */
+    const shared = sharedGood !== undefined ? sharedGood : this._sharedGood;
+    const p = shared || PRODUCTS[i] || PRODUCTS[0];
     if (!p) return;
     /* v1.8.2：商品图、原价、头像首字、验货说明全部跟着商品走 */
     this.setData({
-      detailImg: MALL_IMGS[i] || MALL_IMGS[0] || '', detailIdx: i,
+      detailImg: shared ? (shared.img || MALL_IMGS[i] || MALL_IMGS[0] || '') : (MALL_IMGS[i] || MALL_IMGS[0] || ''),
+      detailIdx: shared ? -1 : i,
       'txt[359]': String(p.price),
       'txt[360]': p.old ? '¥' + String(p.old) : '',
       'txt[361]': p.name,
@@ -851,12 +857,14 @@ Page({
       'txt[364]': (p.from || '社区群') + ' · 上门验货',
       'txt[368]': p.cond || '',
       'txt[370]': p.cat || '',
-      'txt[374]': p.badge ? '群主已验货 · ' + p.badge : '群主已验货，配件齐全',
+      'txt[374]': shared ? ('群内分享 · ' + (p.badge || '邻居自主上传，可约看实物的'))
+        : (p.badge ? '群主已验货 · ' + p.badge : '群主已验货，配件齐全'),
       isFav: (this.store.favorites || []).indexOf(p.id) >= 0
     });
     /* 浏览足迹：同一商品只留最新一条，最多 20 条 */
     const d0 = new Date(), z = n => String(n).padStart(2, '0');
     const fp = { id: p.id, name: p.name, price: p.price, cond: p.cond, art: p.art, from: p.from,
+      good: shared ? shared : null,
       dt: z(d0.getMonth() + 1) + '-' + z(d0.getDate()) + ' ' + z(d0.getHours()) + ':' + z(d0.getMinutes()) };
     const fps = [fp].concat((this.store.footprints || []).filter(x => x.id !== p.id)).slice(0, 20);
     this.store.footprints = fps; this.persist();
@@ -1271,9 +1279,57 @@ Page({
       sheetText: '紫荆苑社区闲置群 · 群公告\n\n' + txt,
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
-  openChatGood() {
-    /* 打开群内分享的闲置商品详情：复用商城第 0 件演示商品 */
-    this.exec("openDetail('0')");
+  /* ============ v1.8.9 商品分享到群：上传 / 在售 → 群卡片 → 点开看真详情 ============ */
+  _rememberGood(g) {
+    if (!g || !g.id) return;
+    const list = (this.store.sharedGoods || []).filter(x => String(x.id) !== String(g.id));
+    list.unshift(g);
+    this.store.sharedGoods = list.slice(0, 50);
+  },
+  shareGood(g, label) {
+    if (!g) { this.toast('商品不存在或已下架'); return; }
+    this._rememberGood(g);
+    this.persist();
+    this.pushChatMsg({ type: 'good', good: g });
+    this.logAction('分享商品到群', (label || '商品') + ' · ' + g.name);
+    this.navTo('p-group', { data: { _pendingToast: '已分享到群 · 点开卡片看详情' } });
+  },
+  /* 客户上传的闲置（回收单）分享到群 */
+  shareRecycle(e) {
+    const id = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || '';
+    const rec = (this.data.myRecycles || []).filter(x => x.id === id)[0];
+    if (!rec) { this.toast('请先发布闲置，再分享到群'); return; }
+    const u = this.data.profile || this.store.user || {};
+    const good = {
+      id: rec.id, name: rec.nm, price: Number(rec.price) || 0, old: 0, grams: rec.grams,
+      cat: '社区闲置', cond: '待群主验货', art: '', badge: '邻居自主上传',
+      owner: u.nickname || u.name || '我', from: u.community || this.store.communityLabel || '紫荆苑社区群',
+      img: '', st: rec.st || 'PUBLISHED', dt: rec.dt || ''
+    };
+    this.shareGood(good, '客户上传');
+  },
+  /* 商城在售商品分享到群（详情页 / 我的商品卡） */
+  shareProduct(e) {
+    const el = e && e.currentTarget && e.currentTarget.dataset || {};
+    let p = null;
+    if (el.id !== undefined && el.id !== '') p = PRODUCTS.filter(x => String(x.id) === String(el.id))[0];
+    if (!p) p = PRODUCTS[Number(el.i) || 0] || PRODUCTS[0];
+    if (!p) return;
+    this.shareGood(Object.assign({}, p), '商城在售');
+  },
+  /* 详情页「分享到群」：分享当前正在看的那件，而不是固定第 1 件 */
+  shareCurrent() {
+    if (this._sharedGood) { this.shareGood(Object.assign({}, this._sharedGood), '群内商品'); return; }
+    const p = PRODUCTS[this._pIndex] || PRODUCTS[0];
+    if (!p) return;
+    this.shareGood(Object.assign({}, p), '商城在售');
+  },
+  openChatGood(e) {
+    const i = Number((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.i) || 0);
+    const m = (this.data.myMsgs || [])[i];
+    if (m && m.good) { this.navTo('p-detail', { _pIndex: 0, _sharedGood: m.good }); return; }
+    /* 兼容 v1.8.8 的静态演示商品卡 */
+    this.navTo('p-detail', { _pIndex: 0 });
   },
   /* ================= 通用能力：电话 / 复制 / 操作日志 ================= */
   /* ================= 通用能力：电话 / 复制 / 操作日志 ================= */
@@ -1317,9 +1373,12 @@ Page({
     const u = st.user;
     const artName = { bag: '包', shoes: '鞋', knit: '衣', perfume: '妆', bear: '熊', mug: '杯', blocks: '积木', makeup: '彩' };
     const favs = (st.favorites || []).map(id => {
-      const p = PRODUCTS.filter(x => x.id === id)[0] || {};
+      const p = PRODUCTS.filter(x => x.id === id)[0]
+        || (st.sharedGoods || []).filter(x => String(x.id) === String(id))[0] || {};
       return Object.assign({}, p, { artName: artName[p.art] || '物' });
     }).filter(x => x.id);
+    /* v1.8.9：聊天消息恢复时同步内部缓存，避免重启后第一条消息冲掉历史 */
+    this._myMsgs = Array.isArray(st.chatMsgs) ? st.chatMsgs.slice() : [];
     this.setData({
       profile: u,
       grams: st.grams, cash: st.cash,
@@ -1620,6 +1679,8 @@ Page({
   openFootprintDetail(e) {
     const fp = this.data.footprints[Number(e.currentTarget.dataset.i)];
     if (!fp) return;
+    /* v1.8.9：群内分享的商品不在商城静态列表里，用足迹里的快照直接打开 */
+    if (fp.good) { this.navTo('p-detail', { _pIndex: 0, _sharedGood: fp.good }); return; }
     const i = PRODUCTS.map(x => x.id).indexOf(fp.id);
     if (i < 0) { this.toast('该宝贝已下架'); return; }
     this.navTo('p-detail', { _pIndex: i });
@@ -1641,7 +1702,8 @@ Page({
     const st = this.store;
     const artName = { bag: '包', shoes: '鞋', knit: '衣', perfume: '妆', bear: '熊', mug: '杯', blocks: '积木', makeup: '彩' };
     const favs = (st.favorites || []).map(id => {
-      const p = PRODUCTS.filter(x => x.id === id)[0] || {};
+      const p = PRODUCTS.filter(x => x.id === id)[0]
+        || (st.sharedGoods || []).filter(x => String(x.id) === String(id))[0] || {};
       return Object.assign({}, p, { artName: artName[p.art] || '物' });
     }).filter(x => x.id);
     this.setData({ favorites: favs });
@@ -1650,7 +1712,7 @@ Page({
     /* v1.8.2：收藏按钮用当前详情页商品索引，避免永远收藏第 1 件 */
     const di = e.currentTarget.dataset.i;
     const i = (di === undefined || di === null || di === '') ? (this.data.detailIdx || 0) : (Number(di) || 0);
-    const p = PRODUCTS[i]; if (!p) return;
+    const p = this._sharedGood || PRODUCTS[i]; if (!p) return;
     const favs = (this.store.favorites || []).slice();
     const k = favs.indexOf(p.id);
     if (k >= 0) { favs.splice(k, 1); this.toast('已取消收藏'); }
@@ -1670,8 +1732,9 @@ Page({
   openFavDetail(e) {
     const fav = this.data.favorites[Number(e.currentTarget.dataset.i)];
     if (!fav) return;
-    const i = PRODUCTS.map(p => p.id).indexOf(fav.id);
-    this.navTo('p-detail', { _pIndex: i >= 0 ? i : 0 });
+    const i = PRODUCTS.map(p => String(p.id)).indexOf(String(fav.id));
+    if (i < 0) { this.navTo('p-detail', { _pIndex: 0, _sharedGood: fav }); return; }
+    this.navTo('p-detail', { _pIndex: i });
   },
 
   /* ================= 地址 ================= */
@@ -1745,7 +1808,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.8\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.9\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n演示版：登录使用本机账号，资料只存在你的手机，不会上传第三方。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 

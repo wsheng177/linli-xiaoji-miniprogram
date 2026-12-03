@@ -58,14 +58,16 @@ const DEFAULT = {
   regCommunityPicked: false,   // 注册流程中是否真实选过小区（必填校验用）
   /* v1.8.8 群聊：本机聊天消息（文字/语音/图片）与免打扰开关 */
   chatMsgs: [],
-  chatMute: false
+  chatMute: false,
+  /* v1.8.9 群聊商品：分享过的商品快照（客户上传 / 商城在售），供收藏与足迹回查 */
+  sharedGoods: []
 };
 
 /* 新增字段做类型兜底，避免旧版本写入的 null / 非数组导致页面报错 */
 const OBJ_KEYS = ['settings', 'formDraft', 'hostOrderDraft', 'hostPublishDraft',
   'hostApplyDraft', 'orderNotes', 'hostOrders', 'materials'];
 const ARR_KEYS = ['favorites', 'addresses', 'history', 'feedbacks', 'readNotices',
-  'orders', 'recycles', 'footprints', 'joinApplied', 'joinRequests', 'walletFlow', 'exRecords', 'chatMsgs'];
+  'orders', 'recycles', 'footprints', 'joinApplied', 'joinRequests', 'walletFlow', 'exRecords', 'chatMsgs', 'sharedGoods'];
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 

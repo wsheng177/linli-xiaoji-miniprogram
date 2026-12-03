@@ -143,3 +143,4 @@ assert.strictEqual(ctx.store.walletFlow[0].type, 'REFUND', '取消退款未记�
 console.log('OK 订单页：状态筛选 / 新单详情 / 取消退款状态与流水联动');
 
 console.log('\nALL PASS — v1.8.2 商城页联动校验全部通过');
+process.exit(0);
