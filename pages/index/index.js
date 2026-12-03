@@ -212,9 +212,12 @@ Page({
     sheetItems: [], menuKind: '', noticeKind: '', noticeDraft: '',
     pwdVisible: false, captcha: '7YNG',
     adminNotice: '', adminAvatar: '',
+    acTab: 'PENDING',
     ahTab: 'PENDING', agTab: 'PENDING_REVIEW', aoTab: 'dispute', asTab: 'EXCHANGE', auTab: 'user',
     ahList: [], agList: [], aoList: [], asList: [], auList: [],
-    ahTabText: '', agTabText: '', aoTabText: '', asTabText: '', auTabText: ''
+    ahTabText: '', agTabText: '', aoTabText: '', asTabText: '', auTabText: '',
+    /* v1.8.4 材料上传：n → 本机图片路径，点击上传格真选图并回显 */
+    uploadThumbs: {}
   },
 
   onLoad(options) {
@@ -240,13 +243,15 @@ Page({
       ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup'].forEach(k => {
         if (patch[k] !== undefined) this[k] = patch[k];
       });
-      if (patch.data && typeof patch.data === 'object') this.setData(patch.data);
       if (patch.walletTab) this.setData({ walletTab: patch.walletTab });
     }
     const view = (options && options.view) || 'p-home';
     if (options && options.tab && TABS[options.tab]) this._lastTab = options.tab;
     this.setPage(view, false);
+    /* v1.8.4：patch.data 必须在 setPage 之后落地，否则 dockMain 会被页面配置覆盖 */
+    if (patch && patch.data && typeof patch.data === 'object') this.setData(patch.data);
     if (this._orderTab) this.setData({ orderTab: this._orderTab });
+    this.syncOrderTabMap(this.data.orderTab);
     /* v1.8.3 首页真联动：推荐商品 + banner 自动轮播 + 群聊头部按来源群渲染 */
     this.refreshHomePicks();
     this.startBanner();
@@ -258,6 +263,8 @@ Page({
     /* 详情页在新实例里需重新渲染一次（原逻辑在同页 setPage 后立即 renderDetail） */
     if (view === 'p-detail' && this.store) this.renderDetail(this._pIndex || 0);
     if (view === 'p-order-detail') this.renderOrderDetail(this._curOrder || (D.MALL_ORDERS || [])[0]);
+    /* v1.8.4：从首页搜索带词进搜索页，在新实例里真执行搜索 */
+    if (view === 'p-search' && this.data.searchKw) this.doSearch();
     if (this.data._pendingToast) {
       const msg = this.data._pendingToast;
       this.setData({ _pendingToast: '' });
@@ -354,9 +361,16 @@ Page({
     const fallback = () => {
       // 页面栈满（微信上限 10 层）等异常：退回旧的单页切换，功能不中断
       this.stack.push(id);
+      const p = patch || {};
+      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup'].forEach(k => {
+        if (p[k] !== undefined) this[k] = p[k];
+      });
       this.setPage(id, false);
-      if (patch && patch._pIndex !== undefined) this.renderDetail(patch._pIndex);
-      if (patch && patch.data) this.setData(patch.data);
+      if (p.data && typeof p.data === 'object') this.setData(p.data);
+      if (p._pIndex !== undefined) this.renderDetail(p._pIndex);
+      if (p._curOrder) this.renderOrderDetail(p._curOrder);
+      if (p._homeGroup) this.renderHomeGroup(p._homeGroup);
+      if (id === 'p-search' && p.data && p.data.searchKw) this.doSearch();
     };
     try {
       wx.navigateTo({
@@ -386,6 +400,12 @@ Page({
     /* 已是栈底：回当前 tab 根，不再触发小程序退出 */
     this.stack = [];
     this.setPage(TABS[this._lastTab] || 'p-home', false);
+  },
+  /* v1.8.4：从「我的」按状态进订单页时，高亮要跟着 orderTab 走，不能永远停在「全部」 */
+  syncOrderTabMap(tab) {
+    const MAP = { ALL: 1673, PENDING_HOST: 1674, TO_DELIVER: 1675, DONE: 1676, AFTER_SALE: 1677 };
+    const n = MAP[tab] || 1673;
+    this.setData({ 'onMap.p_orders_orTab': n });
   },
 
   /* ================= 事件代理 ================= */
@@ -486,10 +506,22 @@ Page({
       }
       case 'openExchange': this.navTo('p-exchange'); return;
       case 'skipRegister': this.goTabStr('home'); return;
-      case 'doAdminLogin':
+      case 'doAdminLogin': {
+        /* v1.8.4：登录按钮不再无条件放行，账号 / 密码 / 验证码都要真校验 */
+        const acc = (this.getVal('alAcc') || '').trim();
+        const pwd = this.getVal('alPwd') || '';
+        const cap = (this.getVal('alCap') || '').trim().toUpperCase();
+        if (!acc) { this.toast('请输入运营账号'); return; }
+        if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(pwd)) { this.toast('密码需至少 8 位且包含字母和数字'); return; }
+        if (cap !== String(this.data.captcha || '').toUpperCase()) { this.toast('验证码不正确，请查看右侧图形码'); return; }
+        if (this.data.onMap.p_admin_login_togCheck === 1969) {
+          this.store.adminRemember = acc; this.persist();
+        }
         this.navTo('p-admin');
-        this.toast('登录成功 ✓ 欢迎回到运营看板'); return;
+        this.toast('登录成功 ✓ 欢迎回到运营控制台'); return;
+      }
       case 'doLogin':
+        if (!this._agreed) { this.toast('请先阅读并同意用户协议与隐私政策'); return; }
         if (A0 === 'wechat') { this.toast('授权成功 ✓'); this.navTo('p-register'); }
         else this.openSheet({ sheetType: 'phone', sheetTitle: '手机号登录', sheetOkText: '确认登录', sheetCancelText: '取消' });
         return;
@@ -588,10 +620,13 @@ Page({
       case 'hgdTab': this.hgdTab(A0); return;
       case 'switchCycle': this.switchCycle(A0); return;
       case 'hiFlow': this.hiFlow(A0); return;
-      case 'orTab':
-        this.setData({ orderTab: A0 || 'ALL' });
-        this.toast('已切换：' + (ORDER_ST_LABEL[A0] || '全部'));
+      case 'orTab': {
+        const tab = A0 || 'ALL';
+        this.setData({ orderTab: tab });
+        this.syncOrderTabMap(tab);
+        this.toast('已切换：' + (ORDER_ST_LABEL[tab] || '全部'));
         return;
+      }
       case 'mrTab': this.mrTab(A0); return;
       case 'ruTab': this.ruTab(A0); return;
       case 'ntTab': this.ntTab(A0); return;
@@ -600,15 +635,22 @@ Page({
       case 'callHost':
         wx.makePhoneCall({ phoneNumber: '13800136621', fail: () => {} });
         this.logAction('呼叫群主', A0 || ''); return;
-      case 'upAdd': this.toast('已添加' + (A0 || '材料') + '照片 ✓'); this.logAction('上传照片', A0 || ''); return;
-      case 'upDel': this.toast('照片已删除'); return;
-      case 'togCheck': this.toast('已选择 ✓'); return;
+      case 'upAdd': this.uploadMaterial(ds.grp, Number(ds.n), A0 || '材料'); return;
+      case 'upDel': this.removeMaterial(ds.grp, Number(ds.n)); return;
+      case 'togCheck': {
+        /* v1.8.4：后台「记住账号」勾选真落库；其余勾选态由 onTap 的 onMap 驱动 */
+        if (ds.grp === 'p_admin_login_togCheck') {
+          const on = this.data.onMap[ds.grp] === Number(ds.n);
+          const acc = on ? (this.getVal('alAcc') || '').trim() : '';
+          this.store.adminRemember = acc; this.persist();
+          this.toast(on ? '已记住账号' : '已取消记住账号');
+        } else this.toast('已选择 ✓');
+        return;
+      }
       case 'hgdPrice': this.hgdPrice(A0); return;
       case 'hgdOff': this.hgdOff(A0); return;
-      case 'adminApprove':
-        this.toast('审核已通过 ✓'); this.logAction('审核通过', A0 || ''); return;
-      case 'adminReject':
-        this.toast('已驳回申请'); this.logAction('审核驳回', A0 || ''); return;
+      case 'adminApprove': this.adminReview(A0, Number(A1) || 0, true); return;
+      case 'adminReject': this.adminReview(A0, Number(A1) || 0, false); return;
       case 'auBan':
         this.toast('已封禁用户：' + A0); this.logAction('封禁用户', A0 || ''); return;
       case 'submitArbitration':
@@ -1036,13 +1078,15 @@ Page({
     let s = 60;
     this.setData({ codeBtn: s + 's 后重发' });
     this.toast('验证码已发送（演示环境任意验证码均可）');
-    const t = setInterval(() => {
+    if (this._codeTimer) clearInterval(this._codeTimer);
+    this._codeTimer = setInterval(() => {
       s--;
-      if (s <= 0) { clearInterval(t); this.setData({ codeBtn: '获取验证码' }); }
+      if (s <= 0) { clearInterval(this._codeTimer); this._codeTimer = null; this.setData({ codeBtn: '获取验证码' }); }
       else this.setData({ codeBtn: s + 's 后重发' });
     }, 1000);
   },
   doPhoneLogin() {
+    if (!this._agreed) { this.toast('请先阅读并同意用户协议与隐私政策'); return; }
     if (!/^1[3-9]\d{9}$/.test(this.data.phone || '')) { this.toast('请输入正确的手机号'); return; }
     this.closeSheet(); this.toast('登录成功 ✓'); this.goTabStr('home');
   },
@@ -1122,12 +1166,12 @@ Page({
       hostNotice: st.hostNotice || '', orderNotes: st.orderNotes || {},
       hgdPrices: st.hgdPrices || {}, hgdOffIds: st.hgdOffIds || {},
       adminNotice: st.adminNotice || '', adminAvatar: st.adminAvatar || '',
+      uploadThumbs: st.materials || {}, 'val[1960]': st.adminRemember || '',
       searchKw: '', searchResult: [], searched: false,
       hotWords: ['小白鞋', '米色包', '针织开衫', '香水', '泰迪熊', '儿童玩具'],
       fbTypes: ['功能问题', '商品问题', '服务建议', '其他'],
       fbType: '功能问题', feedbackText: '',
       openFaq: -1,
-      cacheSize: '12.6 KB',
       faqs: [
         { q: '小金豆怎么换算成钱？', a: '在钱包页点「兑换」，按当日上金所 Au99.99 牌价折算成钱包余额，1 克 ≈ 768 元。兑换是单向的，余额只能在商城消费。' },
         { q: '回收的物品怎么估价？', a: '群主上门验货后，根据品类、成色、市场行情综合估价，按当日金价折算成小金豆，验货通过即刻到账。' },
@@ -1138,6 +1182,7 @@ Page({
     });
     this.applyAssets(st.grams, st.cash);
     this.refreshWalletBills();
+    this.refreshCacheSize();
     /* v1.7.5 §17：把持久化的语义值反写进 onMap，重启后原有高亮绑定自然回显。
        无持久值时保持 ONMAP0 默认（不写 0），只有 togSwitch 明确关闭时清高亮。 */
     const om = Object.assign({}, this.data.onMap);
@@ -1234,7 +1279,18 @@ Page({
     this.setData({ bannerIdx: i });
   },
   onHide() { this.stopBanner(); },
-  onUnload() { this.stopBanner(); },
+  /* v1.8.4：从子页返回时恢复轮播，并把本地新增的订单 / 流水 / 推荐位刷新一遍 */
+  onShow() {
+    if (this.data && this.data.cur === 'p-home') this.startBanner();
+    if (!this.store) return;
+    this.refreshWalletBills();
+    this.refreshHomePicks();
+    this.setData({ myOrders: (this.store.orders || []).slice() });
+  },
+  onUnload() {
+    this.stopBanner();
+    if (this._codeTimer) { clearInterval(this._codeTimer); this._codeTimer = null; }
+  },
   openBanner(e) {
     const i = Number(e.currentTarget.dataset.i) || 0;
     const target = HOME_BANNERS[i] || 'p-publish';
@@ -1262,8 +1318,9 @@ Page({
   mrTab(v) {
     const map = { '全部': 'ALL', '进行中': 'ING', '已到账': 'CREDITED', '已完成': 'DONE' };
     const f = map[v] || v || 'ALL';
-    const counts = { ALL: 6, ING: 4, CREDITED: 1, DONE: 1 };
-    const n = counts[f] === undefined ? 6 : counts[f];
+    /* v1.8.4：第 5 张「克数到账」= 已到账，第 6/7 张「争议中 / 已取消」= 已完成/已结束 */
+    const counts = { ALL: 7, ING: 4, CREDITED: 1, DONE: 2 };
+    const n = counts[f] === undefined ? 7 : counts[f];
     this.setData({ mrFilter: f, mrEmpty: n === 0 });
     this.toast('已筛选：' + (v || '全部') + ' · ' + n + ' 笔');
   },
@@ -1285,7 +1342,9 @@ Page({
   acTab(v) {
     const map = { '待审核': 'PENDING', '已通过': 'APPROVED', '已驳回': 'REJECTED', '全部': 'ALL' };
     const f = map[v] || v || 'PENDING';
-    this.setData({ auTab: f }); this.toast('已筛选认证记录：' + (v || '待审核'));
+    /* v1.8.4：原来误写 auTab，导致后台「小区审核」4 个 tab 只切高亮不换状态 */
+    this.setData({ acTab: f });
+    this.toast('已筛选小区审核：' + (v || '待审核'));
   },
 
   /* ================= 通用导航 ================= */
@@ -1461,21 +1520,24 @@ Page({
   },
   setDefault(e) {
     const id = e.currentTarget.dataset.id;
-    const a = this.data.addrEdit;
     const cur = (this.data.addresses || []).filter(x => x.id === id)[0];
-    const list = (this.data.addresses || []).map(x => Object.assign({}, x, { def: x.id === id ? !cur.def : x.def }));
+    if (!cur) return;
+    const turningOff = !!cur.def;
+    /* v1.8.4：默认地址唯一，不能同时出现两个「默认」标签 */
+    const list = (this.data.addresses || []).map(x => Object.assign({}, x, { def: turningOff ? false : x.id === id }));
     this.store.addresses = list; this.persist();
     this.setData({ addresses: list });
-    this.toast(cur.def ? '已取消默认' : '已设为默认地址');
+    this.toast(turningOff ? '已取消默认' : '已设为默认地址');
   },
   delAddress(e) {
     const id = e.currentTarget.dataset.id;
     const list = (this.data.addresses || []).filter(x => x.id !== id);
+    if (list.length && !list.some(x => x.def)) list[0] = Object.assign({}, list[0], { def: true });
     this.store.addresses = list; this.persist();
     this.setData({ addresses: list, addrCount: list.length });
     this.toast('地址已删除');
   },
-  pickAddress(e) { this.toast('已选择该地址'); },
+  pickAddress(e) { this.setDefault(e); },
 
   /* ================= 设置 ================= */
   toggleSetting(e) {
@@ -1486,12 +1548,14 @@ Page({
     this.setData({ settings: st });
   },
   clearCache() {
-    this.setData({ cacheSize: '0 KB' });
-    this.toast('缓存已清理 ✓');
+    /* 只清临时界面状态，不动账号 / 订单 / 地址 / 钱包等用户数据 */
+    this.setData({ searchKw: '', searchResult: [], searched: false, feedbackText: '', openFaq: -1 });
+    this.refreshCacheSize();
+    this.toast('临时状态已清理，用户数据已保留');
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.3\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n资料存放在本机，不会上传第三方。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.4\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n资料存放在本机，不会上传第三方。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -1523,9 +1587,8 @@ Page({
   onHomeSearchInput(e) { this.setData({ val7: e.detail.value }); },
   goSearch() {
     const kw = (this.data.val7 || this.data.mallKeyword || '').trim();
-    this.setData({ searchKw: kw });
-    this.navTo('p-search');
-    if (kw) this.doSearch();
+    /* v1.8.4：搜索词必须带到新页面实例再执行，原来在旧实例 doSearch 结果根本不显示 */
+    this.navTo('p-search', { data: { searchKw: kw } });
   },
   onSearchInput(e) { this.setData({ searchKw: e.detail.value }); },
   doSearch() {
@@ -1997,12 +2060,13 @@ Page({
   /* ---- §9 同根因提交类：真实落库 ---- */
   submitCommunityApply() {
     if (this.store.communityApplyStatus === 'PENDING') { this.toast('小区申请审核中，请耐心等待'); return; }
+    if (this.data.onMap.p_community_apply_togCheck !== 891) { this.toast('请先确认信息真实有效'); return; }
     this.store.communityApplyStatus = 'PENDING';
     this.setData({ communityApplyStatus: 'PENDING' });
     this.persist(); this.logAction('提交小区创建申请', this.data.communityLabel);
     this.toast('小区申请已提交，等待审核');
-    this.navTo('p-community');
-    this.setData({ dockMain: '审核中 ✓' }); // setPage 会重置 dockMain，故放在跳页之后
+    /* v1.8.4：按钮态通过 patch.data 透传，新实例 setPage 后仍然生效 */
+    this.navTo('p-community', { data: { dockMain: '审核中 ✓' } });
   },
   submitHouseVerify() {
     const v = this.data.verifyType || (this.store.user || {}).verifyType;
@@ -2017,6 +2081,7 @@ Page({
     if (!cm.length) { this.toast('请至少选择 1 个服务小区'); return; }
     if (!slots.length) { this.toast('请至少选择 1 个可上门时段'); return; }
     if (!exp) { this.toast('请选择是否有从业经验'); return; }
+    if (this.data.onMap.p_host_apply_togCheck !== 1082) { this.toast('请先阅读并同意《社区回收官服务规范》'); return; }
     const draft = Object.assign({}, this.store.hostApplyDraft || {}, { cmIds: cm, slots, exp, at: nowZh() });
     this.store.hostApplyDraft = draft;
     this.setData({ hostApplyDraft: draft, haSubmitted: true });
@@ -2154,7 +2219,8 @@ Page({
   },
   rdCancel() {
     const list = (this.store.recycles || []).slice();
-    if (list.length) list[0] = Object.assign({}, list[0], { st: 'CANCELLED', note: '已取消' });
+    if (!list.length) { this.toast('暂无可取消的回收单'); return; }
+    list[0] = Object.assign({}, list[0], { st: 'CANCELLED', note: '已取消' });
     this.store.recycles = list;
     this.setData({ myRecycles: list }); this.persist();
     this.logAction('取消回收单', (list[0] || {}).id || '');
@@ -2179,6 +2245,67 @@ Page({
     this.persist(); this.logAction('创建回收单', type);
     this.toast(a0 === 'appointment' ? '已预约上门 ✓' : '已发布回收意向 ✓');
     this.navTo('p-my-recycle');
+  },
+
+  /* ================= v1.8.4：材料上传 / 后台审核 / 缓存 ================= */
+  uploadMaterial(grp, n, label) {
+    if (!(n >= 0)) return;
+    const done = path => {
+      const t = Object.assign({}, this.data.uploadThumbs || {});
+      t[n] = path;
+      this.store.materials = t; this.persist();
+      this.setData({ uploadThumbs: t });
+      this.logAction('上传' + (label || '材料') + '照片', path);
+      this.toast('已添加' + (label || '材料') + '照片 ✓');
+    };
+    if (wx.chooseMedia) {
+      wx.chooseMedia({ count: 1, mediaType: ['image'], sourceType: ['album', 'camera'],
+        success: res => {
+          const f = res.tempFiles && res.tempFiles[0];
+          if (f && f.tempFilePath) STORE.persistAvatar(f.tempFilePath, done);
+        }, fail: () => {} });
+    } else if (wx.chooseImage) {
+      wx.chooseImage({ count: 1, sourceType: ['album', 'camera'],
+        success: res => {
+          const p = res.tempFilePaths && res.tempFilePaths[0];
+          if (p) STORE.persistAvatar(p, done);
+        }, fail: () => {} });
+    } else this.toast('当前环境不支持选图');
+  },
+  removeMaterial(grp, n) {
+    if (!(n >= 0)) return;
+    const t = Object.assign({}, this.data.uploadThumbs || {});
+    delete t[n];
+    const om = Object.assign({}, this.data.onMap);
+    if (grp) om[grp] = 0;
+    this.store.materials = t; this.persist();
+    this.setData({ uploadThumbs: t, onMap: om });
+    this.toast('照片已删除');
+  },
+  adminReview(kind, idx, ok) {
+    const label = ok ? '通过' : '驳回';
+    if (kind === 'community') {
+      const txt = this.data.txt.slice();
+      txt[1105] = ok ? '已通过' : '已驳回';
+      const n = ok ? 2121 : 2122;
+      this.setData({ txt, acTab: ok ? 'APPROVED' : 'REJECTED', 'onMap.p_admin_community_acTab': n });
+    } else {
+      const key = kind === 'goods' ? 'agList' : 'ahList';
+      const list = (this.data[key] || []).slice();
+      if (!list.length) { this.toast('暂无待审核记录'); return; }
+      const i = Math.min(Math.max(Number(idx) || 0, 0), list.length - 1);
+      const st = kind === 'goods' ? (ok ? 'ON_SALE' : 'REJECTED') : (ok ? 'APPROVED' : 'REJECTED');
+      const stText = kind === 'goods' ? (ok ? '在售' : '已驳回') : (ok ? '已通过' : '已驳回');
+      list[i] = Object.assign({}, list[i], { status: st, statusText: stText });
+      this.setData({ [key]: list });
+    }
+    this.logAction('审核' + label, kind);
+    this.toast('审核已' + label + ' ✓');
+  },
+  refreshCacheSize() {
+    let kb = 0;
+    try { const info = wx.getStorageInfoSync && wx.getStorageInfoSync(); kb = (info && info.currentSize) || 0; } catch (e) {}
+    this.setData({ cacheSize: kb ? kb + ' KB' : '0 KB' });
   },
 
   toast(msg) {

@@ -1,0 +1,192 @@
+/* v1.8.4 全站 BUG 复查校验（不进小程序包） */
+const path = require('path');
+const fs = require('fs');
+const assert = require('assert');
+const BASE = path.resolve(__dirname, '..');
+
+const js = fs.readFileSync(path.join(BASE, 'pages/index/index.js'), 'utf8');
+const wxml = fs.readFileSync(path.join(BASE, 'pages/index/index.wxml'), 'utf8');
+const TXT = require(path.join(BASE, 'utils/txt.js'));
+const STORE = require(path.join(BASE, 'utils/store.js'));
+
+/* ---------- 静态检查 ---------- */
+assert.strictEqual(TXT[280], '当前版本 v1.8.4', '版本号文案未同步');
+assert(js.includes('版本 v1.8.4') && wxml.includes('v1.8.4'), '页面版本号未同步');
+assert(!TXT.some(v => typeof v === 'string' && v.includes('\\n')), '仍有字面 \\n 文案');
+assert(js.includes("view === 'p-search' && this.data.searchKw"), '搜索词未在搜索页实例执行');
+assert(js.includes("if (patch && patch.data && typeof patch.data === 'object') this.setData(patch.data)"), 'patch.data 落地时机未修');
+assert(js.includes("this.syncOrderTabMap(this.data.orderTab)"), '订单页深链高亮未同步');
+assert(/counts = \{ ALL: 7, ING: 4, CREDITED: 1, DONE: 2 \}/.test(js), '回收页筛选计数未修');
+assert(wxml.includes("mrFilter==='ALL'||mrFilter==='CREDITED'"), '已到账卡片未单独筛选');
+assert(wxml.includes('uploadThumbs[877]') && wxml.includes('uploadThumbs[1802]'), '上传缩略图绑定不完整');
+assert(js.includes('uploadMaterial(') && js.includes('removeMaterial('), '材料上传未真实落库');
+assert(js.includes('adminReview('), '后台审核按钮仍是空 toast');
+assert(js.includes("case 'togCheck': {"), '记住账号勾选未真实落库');
+assert(js.includes("密码需至少 8 位且包含字母和数字"), '后台登录未做密码校验');
+assert(js.includes("验证码不正确"), '后台登录未做验证码校验');
+assert(js.includes('onShow() {') && js.includes('this.startBanner()'), '返回首页后轮播未恢复');
+assert(js.includes('pickAddress(e) { this.setDefault(e); }'), '地址卡点击仍是假选择');
+console.log('OK 静态检查：版本 / 文案 / 上传 / 审核 / 登录 / 轮播 / 筛选绑定');
+
+/* ---------- 运行时 mock 检查 ---------- */
+let cfg = null;
+const navCalls = [];
+const toasts = [];
+global.Page = o => { cfg = o; };
+global.App = () => {};
+global.getApp = () => ({ globalData: {} });
+global.getCurrentPages = () => [{}, {}];
+global.wx = {
+  getStorageSync: () => null,
+  setStorageSync: () => {},
+  removeStorageSync: () => {},
+  getWindowInfo: () => ({ statusBarHeight: 20 }),
+  getMenuButtonBoundingClientRect: () => ({ top: 24, bottom: 56 }),
+  setNavigationBarColor: () => {},
+  navigateTo: o => navCalls.push(['navigateTo', o]),
+  reLaunch: o => navCalls.push(['reLaunch', o]),
+  navigateBack: o => navCalls.push(['navigateBack', o]),
+  showToast: () => {},
+  hideToast: () => {},
+  showLoading: () => {},
+  hideLoading: () => {},
+  makePhoneCall: () => {},
+  previewImage: () => {},
+  chooseImage: () => {},
+  chooseMedia: o => o.success && o.success({ tempFiles: [{ tempFilePath: '/tmp/material.png' }] }),
+  setClipboardData: () => {},
+  getStorageInfoSync: () => ({ currentSize: 3 }),
+  getFileSystemManager: () => ({ copyFile: o => o.success && o.success() }),
+  env: { USER_DATA_PATH: '/tmp' }
+};
+
+require(path.join(BASE, 'pages/index/index.js'));
+const ctx = Object.assign({}, cfg, { data: Object.assign({}, cfg.data) });
+ctx.setData = patch => {
+  Object.keys(patch || {}).forEach(k => {
+    const m = /^([^.\[]+)(?:\.([^\[]+))?(?:\[(\d+)\])?$/.exec(k);
+    if (!m) return;
+    const [, root, sub, idx] = m;
+    if (sub && idx !== undefined) {
+      ctx.data[root] = ctx.data[root] || {};
+      ctx.data[root][sub] = ctx.data[root][sub] || {};
+      ctx.data[root][sub][idx] = patch[k];
+    } else if (sub) {
+      ctx.data[root] = ctx.data[root] || {};
+      ctx.data[root][sub] = patch[k];
+    } else if (idx !== undefined) {
+      ctx.data[root] = ctx.data[root] || {};
+      ctx.data[root][idx] = patch[k];
+    } else ctx.data[root] = patch[k];
+  });
+};
+Object.keys(cfg).forEach(k => { if (typeof cfg[k] === 'function') ctx[k] = cfg[k].bind(ctx); });
+ctx.store = STORE.load();
+ctx.toast = msg => toasts.push(String(msg));
+ctx.navTo = (id, patch) => navCalls.push(['navTo', id, patch]);
+ctx.data.val = Object.assign({}, ctx.data.val);
+
+/* 订单深链高亮 */
+ctx.syncOrderTabMap('PENDING_HOST');
+assert.strictEqual(ctx.data.onMap.p_orders_orTab, 1674, '待确认订单高亮错误');
+ctx.syncOrderTabMap('DONE');
+assert.strictEqual(ctx.data.onMap.p_orders_orTab, 1676, '已完成订单高亮错误');
+console.log('OK 订单深链：orderTab 与高亮同步');
+
+/* 首页搜索带词跳转 */
+navCalls.length = 0;
+ctx.data.val7 = '小白鞋';
+ctx.goSearch();
+assert.strictEqual(navCalls[0][1], 'p-search');
+assert.strictEqual(navCalls[0][2].data.searchKw, '小白鞋');
+console.log('OK 首页搜索：关键词透传到搜索页实例');
+
+/* 登录校验 */
+navCalls.length = 0;
+ctx.data.val[1960] = 'admin';
+ctx.data.val[1962] = '123';
+ctx.data.val[1966] = '7YNG';
+ctx.data.captcha = '7YNG';
+ctx.execOne('doAdminLogin()', {}, 0);
+assert.strictEqual(navCalls.length, 0, '弱密码竟然放行');
+assert(toasts.some(t => t.includes('密码需至少 8 位')), '缺密码提示');
+ctx.data.val[1962] = 'admin1234';
+ctx.data.val[1966] = 'XXXX';
+ctx.execOne('doAdminLogin()', {}, 0);
+assert.strictEqual(navCalls.length, 0, '错误验证码竟然放行');
+ctx.data.val[1966] = '7YNG';
+ctx.execOne('doAdminLogin()', {}, 0);
+assert.strictEqual(navCalls[0][1], 'p-admin');
+navCalls.length = 0;
+ctx._agreed = false;
+ctx.execOne("doLogin('wechat')", {}, 0);
+assert.strictEqual(navCalls.length, 0, '未同意协议竟然放行');
+ctx._agreed = true;
+ctx.execOne("doLogin('wechat')", {}, 0);
+assert.strictEqual(navCalls[0][1], 'p-register');
+console.log('OK 登录：账号/密码/验证码/协议均真实校验');
+
+/* 申请确认勾选 */
+navCalls.length = 0;
+ctx.store.communityApplyStatus = '';
+ctx.data.onMap.p_community_apply_togCheck = 0;
+ctx.submitCommunityApply();
+assert.strictEqual(navCalls.length, 0, '未确认信息竟然可提交');
+ctx.data.onMap.p_community_apply_togCheck = 891;
+ctx.submitCommunityApply();
+assert.strictEqual(navCalls[0][1], 'p-community');
+assert.strictEqual(navCalls[0][2].data.dockMain, '审核中 ✓');
+ctx.data.haCmIds = ['c001'];
+ctx.data.haSlots = ['周末'];
+ctx.data.haExp = '有';
+ctx.data.onMap.p_host_apply_togCheck = 0;
+toasts.length = 0;
+ctx.submitHostApply();
+assert(toasts.some(t => t.includes('服务规范')), '群主申请未校验服务规范');
+console.log('OK 申请表单：确认勾选真实拦截，跳页按钮态透传');
+
+/* 地址默认唯一 */
+ctx.data.addresses = [{ id: 'a1', def: true }, { id: 'a2', def: false }];
+ctx.store.addresses = ctx.data.addresses;
+ctx.setDefault({ currentTarget: { dataset: { id: 'a2' } } });
+assert.strictEqual(ctx.data.addresses.filter(x => x.def).length, 1);
+assert.strictEqual(ctx.data.addresses[1].def, true);
+ctx.pickAddress({ currentTarget: { dataset: { id: 'a1' } } });
+assert.strictEqual(ctx.data.addresses[0].def, true);
+assert.strictEqual(ctx.data.addresses[1].def, false);
+ctx.delAddress({ currentTarget: { dataset: { id: 'a1' } } });
+assert.strictEqual(ctx.data.addresses.length, 1);
+assert.strictEqual(ctx.data.addresses[0].def, true, '删除默认地址后未自动补位');
+console.log('OK 地址：默认唯一 + 删除后自动补位');
+
+/* 材料上传与删除 */
+ctx.data.uploadThumbs = {};
+ctx.uploadMaterial('g', 877, '材料');
+assert(/^\/tmp\/avatar_\d+\.png$/.test(ctx.data.uploadThumbs[877]), '上传图未落地为本机路径');
+assert.strictEqual(ctx.store.materials[877], ctx.data.uploadThumbs[877]);
+ctx.data.onMap.g = 877;
+ctx.removeMaterial('g', 877);
+assert.strictEqual(ctx.data.uploadThumbs[877], undefined);
+assert.strictEqual(ctx.data.onMap.g, 0);
+console.log('OK 材料：选图本机持久化，删除同步清空格子');
+
+/* 后台审核 */
+ctx.data.agList = [{ id: 'G1', status: 'PENDING_REVIEW', statusText: '待审核' }];
+ctx.adminReview('goods', 0, true);
+assert.strictEqual(ctx.data.agList[0].status, 'ON_SALE');
+assert.strictEqual(ctx.data.agList[0].statusText, '在售');
+ctx.data.txt = ctx.data.txt.slice();
+ctx.adminReview('community', 0, false);
+assert.strictEqual(ctx.data.txt[1105], '已驳回');
+assert.strictEqual(ctx.data.acTab, 'REJECTED');
+console.log('OK 后台审核：商品 / 小区状态真实改变');
+
+/* 返回首页轮播恢复 */
+ctx.data.cur = 'p-home';
+ctx.onShow();
+assert(ctx._bannerTimer, 'onShow 未恢复轮播');
+ctx.stopBanner();
+console.log('OK 页面返回：首页轮播计时器恢复');
+
+console.log('\nALL PASS — v1.8.4 全站 BUG 复查校验通过');
+process.exit(0);

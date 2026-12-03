@@ -121,3 +121,5 @@ assert(calls.some(c => c[0] === 'navigateBack'), '返回未走页面栈');
 console.log('OK 明细页返回：navigateBack，不退出小程序');
 
 console.log('\n>>> v1.8.1 钱包联动全部通过');
+ctx.stopBanner();       // onLoad 启动的轮播计时器会吊住 Node 进程
+process.exit(0);

@@ -48,14 +48,17 @@ const DEFAULT = {
   hostOrders: {},           // 订单状态 {orderId: ACCEPTED/IGNORED}
   adminNotice: '',          // 平台公告
   adminAvatar: '',          // 运营账号头像本地路径
+  adminRemember: '',        // 运营登录「记住账号」
+  materials: {},            // 材料上传格 n → 本机图片路径
+  exRecords: [],            // 兑换记录
   haSyncedAt: ''            // 最近一次社区资料同步时间
 };
 
 /* 新增字段做类型兜底，避免旧版本写入的 null / 非数组导致页面报错 */
 const OBJ_KEYS = ['settings', 'formDraft', 'hostOrderDraft', 'hostPublishDraft',
-  'hostApplyDraft', 'orderNotes', 'hostOrders'];
+  'hostApplyDraft', 'orderNotes', 'hostOrders', 'materials'];
 const ARR_KEYS = ['favorites', 'addresses', 'history', 'feedbacks', 'readNotices',
-  'orders', 'recycles', 'footprints', 'joinApplied', 'joinRequests', 'walletFlow'];
+  'orders', 'recycles', 'footprints', 'joinApplied', 'joinRequests', 'walletFlow', 'exRecords'];
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
