@@ -26,6 +26,8 @@ const GEO = require('../../utils/geo.js');
 /* v1.8.21 云服务：真实登录 + 云数据库读写 */
 const CLOUD = require('../../utils/cloud-data.js');
 const CLOUD_CLIENT = CLOUD.cloud;
+/* v1.8.32 用户私有散数据云端同步：收藏/足迹/搜索/设置/群管理等换设备不丢 */
+const STATE_SYNC = require('../../utils/state-sync.js');
 /* v1.8.21 我的充值码：纯前端生成二维码，群主扫码后走云端入账 */
 const QRCode = require('qrcode-generator');
 
@@ -350,6 +352,20 @@ Page({
         const g = Number(cu.grams) || 0, c = Number(cu.cash) || 0;
         if (this.store) { this.store.grams = g; this.store.cash = c; this.persist(); }
         this.applyAssets(g, c);
+      }
+      /* v1.8.32：拉取用户私有散数据（收藏/足迹/搜索/设置/注册增量/封面/群管理），
+         只回填本机为空的字段，避免覆盖本机新操作；拿到 rowId 供后续增量同步。 */
+      if (STATE_SYNC && this.store) {
+        const st = await STATE_SYNC.fetch();
+        if (st && !st.error && st.row) {
+          this._stateRowId = st.row.id;
+          const force = this._forceCloudMerge === true;
+          if (STATE_SYNC.mergeFromRow(this.store, st.row, force)) {
+            STORE.save(this.store);
+            this.refreshSyncedViews();
+          }
+          this._forceCloudMerge = false;
+        }
       }
       this.setData(patch);
       this.refreshWalletBills();
@@ -1472,6 +1488,18 @@ Page({
   /* 把云端会话用户落到本机资料 + 云端 users 表，供全站显示 */
   async applyCloudUser(cu, method) {
     if (!cu) return;
+    /* v1.8.32：账号身份键变化时，本机可能残留上一个账号的私有散数据。
+       标记强制以云端为准，并重置状态行 id，避免收藏/足迹跨账号串号。 */
+    const who = String(cu.id || cu.openid || cu.phone || cu.name || cu.nickname || '');
+    if (who && this._cloudIdentity && who !== this._cloudIdentity) {
+      this._stateRowId = null;
+      this._forceCloudMerge = true;
+      if (this.store) {
+        ['favorites', 'footprints', 'history', 'readNotices', 'communityRegCounts', 'communityImages', 'groupMembers'].forEach(k => { this.store[k] = Array.isArray(this.store[k]) ? [] : {}; });
+        STORE.save(this.store);
+      }
+    }
+    if (who) this._cloudIdentity = who;
     const u = Object.assign({}, this.data.profile || {}, {
       name: cu.name || cu.nickname || this.data.profile.name || '金豆用户',
       nickname: cu.nickname || cu.name || this.data.profile.nickname || '金豆用户',
@@ -2405,6 +2433,22 @@ Page({
     Object.keys(hpo).forEach(k => { if (hpo[k] && BADGE_I[k]) txtPatch['txt[' + BADGE_I[k] + ']'] = '已下架'; });
     this.setData(Object.assign({ onMap: om }, txtPatch));
   },
+  /* v1.8.32：云端合并后把 store 回填到页面（新设备登录时本机为空，需整表回显） */
+  refreshSyncedViews() {
+    try { if (typeof this.loadStore === 'function') this.loadStore(); } catch (e) {}
+  },
+  /* v1.8.32：用户私有散数据云端同步（防抖 2s）。本地已先写先渲染，这里只做异步上传，
+     未登录静默跳过，失败不回滚本地——断网/授权过期都不影响本机体验。 */
+  scheduleStateSync() {
+    if (!this._cloudLoggedIn || !STATE_SYNC || !this.store) return;
+    if (this._stateSyncTimer) clearTimeout(this._stateSyncTimer);
+    this._stateSyncTimer = setTimeout(() => {
+      this._stateSyncTimer = null;
+      STATE_SYNC.save(this.store, this._stateRowId).then(r => {
+        if (r && r.rowId) this._stateRowId = r.rowId;
+      }).catch(() => {});
+    }, 2000);
+  },
   persist() {
     this.store.grams = this.data.grams;
     this.store.cash = this.data.cash;
@@ -2414,6 +2458,8 @@ Page({
     this.store.regBuilding = this.data.regBuilding || DEF_BUILDING;
     this.store.regSerial = Number(this.data.regSerial) || 0;
     STORE.save(this.store);
+    /* v1.8.32：用户私有散数据异步上云，换设备/重装后可从云端恢复 */
+    this.scheduleStateSync();
   },
 
   /* ================= v1.8.3 首页真联动 ================= */
@@ -2773,7 +2819,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.31\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.32\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -3986,7 +4032,7 @@ Page({
   async deleteCloudUserData() {
     if (!this._cloudLoggedIn) return;
     const tables = [CLOUD.recycles, CLOUD.orders, CLOUD.walletFlow, CLOUD.chatMsgs,
-      CLOUD.feedbacks, CLOUD.addresses, CLOUD.recharges, CLOUD.products, CLOUD.users];
+      CLOUD.feedbacks, CLOUD.addresses, CLOUD.recharges, CLOUD.products, CLOUD.users, CLOUD.userState];
     for (const t of tables) {
       try {
         const list = await t.list();
@@ -4012,6 +4058,9 @@ Page({
   doLogoutUser() {
     /* 先同步清本地态，保证界面立即响应；云端 signOut 异步跟进，不阻塞 */
     this._otpPending = null;
+    /* v1.8.32：换账号登录时状态行 id 必须重置，否则会把新账号数据写到旧账号行 */
+    if (this._stateSyncTimer) { clearTimeout(this._stateSyncTimer); this._stateSyncTimer = null; }
+    this._stateRowId = null;
     if (this.store) { this.store.loggedIn = false; this.persist(); }
     this.setData({ loggedIn: false, cloudSynced: false, showMyQr: false });
     this._cloudLoggedIn = false;
@@ -4035,6 +4084,9 @@ Page({
       sheetOkText: '确认注销', sheetCancelText: '我再想想', sheetAction: 'cancelAccount2' });
   },
   reallyCancelAccount() {
+    /* v1.8.32：取消待上传的防抖任务，避免注销后把刚清空的本机状态又写回云端 */
+    if (this._stateSyncTimer) { clearTimeout(this._stateSyncTimer); this._stateSyncTimer = null; }
+    this._stateRowId = null;
     try { wx.removeStorageSync(STORE.KEY); } catch (e) {}
     this.store = STORE.reset();
     this.store.loggedIn = false; this.store.regDone = false;

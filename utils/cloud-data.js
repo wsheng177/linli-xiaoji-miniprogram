@@ -80,7 +80,16 @@ const goldPrice = createTableAccess(cloud, {
   orderBy: { column: 'updated_at', ascending: false }
 });
 
+/* v1.8.32 用户私有散数据：收藏 / 足迹 / 搜索历史 / 已读通知 / 设置 / 注册人数增量 /
+   小区封面 / 群成员与群规则。一个用户一行，JSON 列整包存；owner 由服务端 auth.uid() 决定，
+   前端只传字段名，不传 owner_id。这样换设备登录后能从云端恢复，不再依赖本机笔记本。 */
+const userState = createTableAccess(cloud, {
+  table: 'jdxj_user_state',
+  columns: cols('id,owner_name,favorites,footprints,history,read_notices,settings,community_reg_counts,community_images,group_members,group_rules,updated_at'),
+  orderBy: { column: 'updated_at', ascending: false }
+});
+
 module.exports = {
   cloud, NEED_LOGIN, requireSession, currentUser, ownerName,
-  users, recycles, orders, walletFlow, products, chatMsgs, feedbacks, addresses, recharges, goldPrice
+  users, recycles, orders, walletFlow, products, chatMsgs, feedbacks, addresses, recharges, goldPrice, userState
 };

@@ -1,2 +1,30 @@
+# 依赖
 node_modules/
+miniprogram_npm/
+
+# 编辑器 / 系统
 .DS_Store
+Thumbs.db
+*.swp
+
+# 微信开发者工具私有配置（含本机路径，非运行必需）
+project.private.config.json
+
+# 密钥 / 凭证（CI 上传密钥、任何私钥，绝不入库）
+*.key
+*.pem
+*.p12
+private.*.json
+*.secret
+.env
+.env.*
+
+# WorkBuddy 本地应用卡标记（非源码，按设备生成）
+.genie
+.wbapp_*.genie
+# 注意：.wbapp_*.privacy.json 是隐私接口声明、上传必需，必须入库，不能忽略
+
+# 本地临时 / 备份产物
+*.zip
+*.tar.gz
+*.log

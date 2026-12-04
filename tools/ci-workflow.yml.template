@@ -1,0 +1,42 @@
+# 金豆小集 · GitHub Actions 上传体验版模板（v1.8.32）
+# 用法：把本文件复制到仓库根目录 .github/workflows/upload.yml，
+#       并在仓库 Settings → Secrets and variables → Actions 里加 2 个 Secret：
+#         MINIPROGRAM_PRIVATE_KEY  = 微信公众平台生成的 private.key 全文
+#         （可选）CI_DESC 自定义上传备注
+# 触发：push 到 main 时自动上传体验版；也可在 Actions 页手动触发。
+
+name: 上传金豆小集体验版
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 安装依赖
+        run: |
+          npm install
+          npm install --no-save miniprogram-ci
+
+      - name: 写入上传私钥
+        run: |
+          printf '%s' "$MINIPROGRAM_PRIVATE_KEY" > /tmp/private.key
+        env:
+          MINIPROGRAM_PRIVATE_KEY: ${{ secrets.MINIPROGRAM_PRIVATE_KEY }}
+
+      - name: 上传体验版
+        run: node tools/ci-upload.js
+        env:
+          MINIPROGRAM_KEY_PATH: /tmp/private.key
+          CI_DESC: ${{ secrets.CI_DESC }}
