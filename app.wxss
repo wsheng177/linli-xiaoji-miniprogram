@@ -1580,3 +1580,6 @@ image[catchtap="goBack"]{cursor:pointer}
 .tab-mid .tm-ic{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#FF8A3D,#E1251B);display:flex;align-items:center;justify-content:center;margin-top:-22px;box-shadow:0 4px 14px rgba(226,37,27,.3);border:3px solid #fff;box-sizing:border-box}
 .tab-mid .tm-img{width:24px;height:24px;display:block;filter:brightness(0) invert(1)}
 .tab-mid .tm-lb{font-size:10px;letter-spacing:.3px;color:#E1251B;font-weight:800}
+
+/* v1.8.36 通知播报栏未读角标 */
+.hn-badge{display:inline-block;min-width:13px;height:13px;line-height:13px;text-align:center;margin-left:3px;padding:0 3px;border-radius:7px;background:#E1251B;color:#fff;font-size:9px;font-weight:700;vertical-align:middle}

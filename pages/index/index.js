@@ -201,6 +201,8 @@ Page({
     mrFilter: 'ALL', mrEmpty: false,
     rulesTab: '回收规则', rulesTitle: '回收规则', rulesItems: RULES_DATA['回收规则'],
     noticeFilter: 'ALL', noticeEmpty: false,
+    /* v1.8.36 真实通知列表：从回收单/订单/流水/反馈/认证生成 */
+    noticeList: [], noticeUnread: 0,
     statusColor: '#fff',
     sbh: 20, cap: 44,
     showTab: true, tabOn: 'home',
@@ -512,6 +514,8 @@ Page({
     };
     if (push) this.stack.push(id);
     this.setData(data);
+    /* v1.8.36 进入通知页/首页时刷新真实通知 */
+    if (id === 'p-notifications' || id === 'p-home') this.refreshNotices();
     // 安全默认：离开后台登录页立即复位密码明文状态
     if (id !== 'p-admin-login' && this.data.pwdVisible) this.setData({ pwdVisible: false });
     // 同步真机状态栏文字颜色（custom 导航下由 frontColor 控制）
@@ -806,11 +810,11 @@ Page({
         wx.setClipboardData({ data: String(A0 || '') });
         this.toast('已复制：' + A0); return;
       case 'markAllRead':
-        this.store.readNotices = [0,1,2,3,4,5]; this.persist();
-        this.setData({ readNotices: this.store.readNotices });
-        this.toast('已全部标为已读 ✓'); return;
+        this.markAllRead(); return;
       case 'markRead':
-        this.markRead(Number(A0)||0); return;
+        this.markRead(String(A0||'')); return;
+      case 'openNotice':
+        this.openNotice(String(ds.id||'')); return;
       case 'submitAftersale': this.submitAftersale(); return;
       case 'sendBargain': this.sendBargain(); return;
       case 'createRecycleOrder':
@@ -2283,12 +2287,108 @@ Page({
     this.persist();
   },
 
-  markRead(i) {
+  /* ===== v1.8.36 真实通知：全部来自本机真实业务数据，无写死文案 ===== */
+  buildNotices() {
+    const st = this.store || {};
+    const p = this.data.profile || {};
+    const list = [];
+    const ICON = {
+      AUDIT: '/images/i_4696d4d832144b.png',
+      RECYCLE: '/images/i_f07ec8cfdb806f.png',
+      MALL: '/images/i_4696d4d832144b.png',
+      PLATFORM: '/images/i_f07ec8cfdb806f.png'
+    };
+    const BG = { AUDIT: "linear-gradient(135deg,#4E86A8,#3A5FE0)", RECYCLE: "linear-gradient(135deg,#FF8A3D,#E1251B)", MALL: "linear-gradient(135deg,#6D97FF,#3A5FE0)", PLATFORM: "linear-gradient(135deg,#8A6BE8,#6D4CC4)" };
+    const COLOR = { AUDIT: "#E1251B", RECYCLE: "#E1251B", MALL: "transparent", PLATFORM: "transparent" };
+    const push = (id, cat, title, desc, time) => {
+      if (!id) return;
+      list.push({ id: id, cat: cat, title: title, desc: desc, time: time || "",
+        icon: ICON[cat], bg: BG[cat], color: COLOR[cat] });
+    };
+    /* 1) 审核/认证：以真实验证状态生成，不再写死 */
+    if (p.verified || st.verifyType) {
+      push('N-AUTH', 'AUDIT', '住户认证已通过',
+        (st.communityLabel || p.community || '本小区') + ' · 认证材料审核通过，可以加入社区群了',
+        st.verifiedAt || '今天');
+    }
+    /* 2) 回收订单：取本机真实回收单最近一条 */
+    const recs = (st.recycles || []).slice();
+    if (recs.length) {
+      const r = recs[0];
+      push('N-REC-' + r.id, 'RECYCLE', '回收单' + (((D.STATUS_MAP||{})[r.st]||{}).t || '已提交'),
+        (r.id||'') + ' · ' + (r.type||'回收意向') + '，群主将尽快接单上门',
+        r.at || r.dt || '');
+    }
+    /* 3) 克数到账：取真实钱包流水里最近一条回收入账 */
+    /* 只用本机真实流水，不掺静态演示种子，避免假通知 */
+    const flows = (st.walletFlow || []).slice();
+    const credit = flows.filter(f => (Number(f.gram)||0) > 0)[0];
+    if (credit) {
+      push('N-FLOW-' + (credit.id||credit.dt), 'RECYCLE', '克数已到账',
+        (credit.nm||'回收成交') + ' · +' + Number(credit.gram).toFixed(2) + ' 克已入钱包',
+        credit.dt || '');
+    }
+    /* 4) 商城订单：取本机真实下单最近一条 */
+    const orders = (st.orders || []).slice();
+    if (orders.length) {
+      const o = orders[0];
+      push('N-ORD-' + o.id, 'MALL', '商城订单' + (((D.STATUS_MAP||{})[o.st]||{}).t || '已提交'),
+        (o.id||'') + ' · ' + (o.title||'商品') + ' 已下单，等待群主处理',
+        o.dt || '');
+    }
+    /* 5) 我的反馈：取最近一条提交反馈 */
+    const fbs = (st.feedbacks || []).slice();
+    if (fbs.length) {
+      const f = fbs[0];
+      push('N-FB-' + (f.id||f.time), 'PLATFORM', '反馈已收到',
+        (f.content||f.type||'您提交的意见') + ' · 客服将在三个工作日内联系',
+        f.time || f.at || '');
+    }
+    return list;
+  },
+  refreshNotices() {
+    const list = this.buildNotices();
+    const read = this.store.readNotices || [];
+    const unread = list.filter(n => read.indexOf(n.id) < 0).length;
+    const f = this.data.noticeFilter || 'ALL';
+    const shown = f === 'ALL' ? list.length : list.filter(n => n.cat === f).length;
+    this.setData({ noticeList: list, noticeUnread: unread, readNotices: read.slice(), noticeEmpty: shown === 0 });
+    this.refreshNoticeTicker(list, read);
+  },
+  refreshNoticeTicker(list, read) {
+    const unread = (list||[]).filter(n => read.indexOf(n.id) < 0);
+    const msg = unread.map(n => n.title + (n.desc ? " · " + n.desc : ""));
+    const src = msg.length ? msg : HOME_NOTICES.slice();
+    if (!src.length) return;
+    const i = this.data.noticeIdx % src.length;
+    this.setData({ noticeTicker: src[i] });
+  },
+  markRead(id) {
+    if (!id) return;
     const r = (this.store.readNotices || []).slice();
-    if (r.indexOf(i) < 0) r.push(i);
+    if (r.indexOf(id) < 0) r.push(id);
     this.store.readNotices = r; this.persist();
     this.setData({ readNotices: r });
+    this.refreshNotices();
     this.toast('已标为已读 ✓');
+  },
+  markAllRead() {
+    const list = this.buildNotices();
+    const r = (this.store.readNotices || []).slice();
+    list.forEach(n => { if (r.indexOf(n.id) < 0) r.push(n.id); });
+    this.store.readNotices = r; this.persist();
+    this.setData({ readNotices: r });
+    this.refreshNotices();
+    this.toast('已全部标为已读 ✓');
+  },
+  openNotice(e) {
+    const id = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || (typeof e === 'string' ? e : '');
+    if (!id) return;
+    this.markRead(id);
+    const n = (this.data.noticeList||[]).filter(x => x.id === id)[0];
+    if (!n) return;
+    const map = { AUDIT: 'p-verify-house', RECYCLE: 'p-my-recycle', MALL: 'p-orders', PLATFORM: 'p-feedback' };
+    this.navTo(map[n.cat] || 'p-notifications');
   },
   /* ================= 本地持久化数据 ================= */
   loadStore() {
@@ -2494,8 +2594,13 @@ Page({
     this.stopNoticeTicker();
     this._noticeTimer = setInterval(() => {
       if (!this.data || this.data.cur !== 'p-home') return;
-      const i = (this.data.noticeIdx + 1) % HOME_NOTICES.length;
-      this.setData({ noticeIdx: i, noticeTicker: HOME_NOTICES[i] });
+      const list = this.data.noticeList || [];
+      const read = this.store ? (this.store.readNotices || []) : [];
+      const unread = list.filter(n => read.indexOf(n.id) < 0);
+      const msg = unread.map(n => n.title + (n.desc ? " · " + n.desc : ""));
+      const src = msg.length ? msg : HOME_NOTICES;
+      const i = ((this.data.noticeIdx || 0) + 1) % src.length;
+      this.setData({ noticeIdx: i, noticeTicker: src[i] });
     }, 3200);
   },
   stopNoticeTicker() {
@@ -2526,6 +2631,7 @@ Page({
     }
     if (this.data && this.data.cur === 'p-home') { this.startBanner(); this.startNoticeTicker(); }
     if (!this.store) return;
+    this.refreshNotices();
     this.refreshWalletBills();
     this.refreshHomePicks();
     this.setData({ myOrders: (this.store.orders || []).slice() });
@@ -2602,7 +2708,8 @@ Page({
   filterNotices(v) {
     const map = { '全部': 'ALL', '回收订单': 'RECYCLE', '审核进度': 'AUDIT', '商城订单': 'MALL', '平台通知': 'PLATFORM' };
     const f = map[v] || 'ALL';
-    const n = { ALL: 6, RECYCLE: 2, AUDIT: 1, MALL: 2, PLATFORM: 1 }[f] || 0;
+    const list = this.data.noticeList || [];
+    const n = f === 'ALL' ? list.length : list.filter(x => x.cat === f).length;
     this.setData({ noticeFilter: f, noticeEmpty: n === 0 });
     this.toast('已筛选通知：' + (v || '全部') + ' · ' + n + ' 条');
   },
@@ -2839,7 +2946,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.35\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.36\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
