@@ -286,6 +286,7 @@ Page({
     /* v1.8.16 小区中心 / 扫一扫充值 */
     communityImageMap: {}, communityImage: '', communityCountMap: {}, communityRegCount: 0,
     communityOnlineMap: {}, communityHubKw: '',
+    cloudProducts: [], cloudProductsLoaded: false,
     /* v1.8.55 场所介绍：当前场所真实字段 + 后台可编辑的额外信息 */
     venueIntro: null, venueIntroSet: {},
     /* v1.8.56 管理端：开通申请处理 + 新建场所（AI 生成介绍） */
@@ -580,6 +581,7 @@ Page({
     /* v1.8.57 后台五组 Tab / 群成员：进入即拉云端 */
     if (['p-admin', 'p-admin-community', 'p-admin-host', 'p-admin-goods', 'p-admin-order', 'p-admin-settle', 'p-admin-user'].indexOf(id) >= 0) this.loadAdminBoards();
     if (id === 'p-group' || id === 'p-groups') this.loadGroupCloud();
+    if (id === 'p-mall') this.loadMallCloud();
     // 安全默认：离开后台登录页立即复位密码明文状态
     if (id !== 'p-admin-login' && this.data.pwdVisible) this.setData({ pwdVisible: false });
     this.refreshWalletPrivacy();
@@ -1273,11 +1275,24 @@ Page({
       exGram: g.toFixed(2), exCash: fmt(r2(g * GOLD)),
       sheetOkText: '确认兑换', sheetCancelText: '再想想' });
   },
-  confirmExchange() {
+  async confirmExchange() {
     const g = this._exGram;
     const cash = r2(g * GOLD);
-    const grams = r2(this.data.grams - g);
-    const newCash = r2(this.data.cash + cash);
+    /* v1.8.60 资产一致：先走云端原子扣减（校验克数足够），成功后以云端返回余额为准；
+       未登录或云端余额不足时回退本机演示扣款（云端克数为 0 的演示账号） */
+    let cloudG = null, cloudC = null;
+    if (this._cloudLoggedIn) {
+      try {
+        const res = await CLOUD.walletExchange(g, cash);
+        if (res && !res.error && res.data) {
+          cloudG = Number(res.data.new_grams); cloudC = Number(res.data.new_cash);
+        } else if (res && res.error && String(res.error.message || '').indexOf('INSUFFICIENT') >= 0) {
+          this.toast('云端小金豆不足，本次按本机演示资产处理');
+        }
+      } catch (e) {}
+    }
+    const grams = cloudG != null ? r2(cloudG) : r2(this.data.grams - g);
+    const newCash = cloudC != null ? r2(cloudC) : r2(this.data.cash + cash);
     this.setData({ newFlow: { title: '小金豆兑换 · +¥' + fmt(cash),
       desc: nowZh() + ' · ' + g.toFixed(2) + ' 克 × ' + GOLD.toFixed(2) + ' 元/克 · 已存入钱包余额' } });
     this.applyAssets(grams, newCash);
@@ -1297,7 +1312,7 @@ Page({
     this.closeSheet();
     this.toast('兑换成功 ✓\n' + g.toFixed(2) + ' 克 → ¥' + fmt(cash) + ' 已存入钱包');
   },
-  confirmBuy() {
+  async confirmBuy() {
     const p = this._buy;
     if (!p) { this.closeSheet(); return; }
     if (this.data.cash + 1e-6 < p.price) {
@@ -1305,11 +1320,24 @@ Page({
       this.toast('余额不足，还差 ¥' + fmt(p.price - this.data.cash) + '\n先把小金豆兑换成余额吧');
       this.navTo('p-exchange'); return;
     }
-    const newCash = r2(this.data.cash - p.price);
+    /* v1.8.60 资产一致：先走云端扣款事务（校验余额足够），成功后以云端余额为准；
+       未登录或云端余额不足的演示账号回退本机扣款。订单号先生成，供云端流水关联。 */
+    const bizId = 'DD-' + Date.now();
+    let cloudCash = null;
+    if (this._cloudLoggedIn) {
+      try {
+        const res = await CLOUD.orderPay(bizId, Number(p.price), p.name);
+        if (res && !res.error && res.data) cloudCash = Number(res.data.new_cash);
+        else if (res && res.error && String(res.error.message || '').indexOf('INSUFFICIENT') >= 0) {
+          this.toast('云端余额不足，本次按本机演示资产处理');
+        }
+      } catch (e) {}
+    }
+    const newCash = cloudCash != null ? r2(cloudCash) : r2(this.data.cash - p.price);
     const stamp = nowZh();
     /* v1.8.2：下单必须生成真实订单并落库，否则订单页永远看不到新单 */
     const order = {
-      id: 'DD-' + Date.now(), gid: p.id, title: p.name, price: Number(p.price),
+      id: bizId, gid: p.id, title: p.name, price: Number(p.price),
       st: 'PENDING_HOST', dt: stamp, payFrom: 'balance',
       pickup: '德贤华府 3 号架空层 · 服务点', host: p.owner || '社区回收官',
       hostIni: (p.owner || '群').slice(0, 1), art: p.art,
@@ -1351,12 +1379,25 @@ Page({
     this.closeSheet();
     this.navTo('p-orders', { data: { _pendingToast: '预订成功 ✓\n已用钱包余额支付 ¥' + fmt(p.price) } });
   },
-  doCancelOrder(id) {
-    /* v1.8.2：本机新下单的订单同样支持取消退款，并同步状态 */
+  async doCancelOrder(id) {
+    /* v1.8.2 本机订单取消退款；v1.8.60 安全修复：只允许取消真实存在的订单，
+       找不到不再默认退 158 元（旧逻辑可对静态演示单反复退款白拿余额）。
+       已登录时同步云端取消；云端若存在真实扣款流水则由事务原路退款。 */
     const mine = (this.store && this.store.orders) || [];
-    const o = (D.MALL_ORDERS || []).concat(mine).filter(x => x.id === id)[0]
-      || mine[0] || (D.MALL_ORDERS || [])[0] || {};
-    const amount = Number(o.price) || 158;
+    const cloudMine = (this.data.cloudOrders || []);
+    const o = mine.filter(x => x.id === id && x.st !== 'CANCELLED')[0]
+      || cloudMine.filter(x => (x.biz_id || x.id) === id && x.status !== 'CANCELLED')[0]
+      || mine.filter(x => x.st !== 'CANCELLED')[0]
+      || cloudMine.filter(x => x.status !== 'CANCELLED')[0]
+      || null;
+    if (!o) { this.toast('没有可取消的订单'); return; }
+    const amount = Number(o.price) || 0;
+    if (!(amount > 0)) { this.toast('订单金额异常，无法退款'); return; }
+    if (this._cloudLoggedIn) {
+      CLOUD.orderCancel(o.biz_id || o.id).then(r => {
+        if (r && r.error) console.warn('orderCancel cloud fail', r.error.message || r.error);
+      }).catch(() => {});
+    }
     if (mine.length) {
       this.store.orders = mine.map(x => x.id === o.id ? Object.assign({}, x, { st: 'CANCELLED' }) : x);
       this.setData({ myOrders: this.sortedOrders() });
@@ -1632,10 +1673,9 @@ Page({
     try {
       const list = await CLOUD.users.list();
       if (!list.error && (!list.data || list.data.length === 0)) {
+        /* v1.8.60 安全：建档只写资料列；grams/cash/role 由云端默认值（0/0/owner），客户端不可指定 */
         await CLOUD.users.create({ owner_name: u.nickname, phone: u.phone, nickname: u.nickname,
-          avatar: u.avatar, community_id: this.data.communityId, community_label: this.data.communityLabel,
-          grams: Number(this.data.grams) || 0, cash: Number(this.data.cash) || 0,
-          role: this.data.role === 'host' ? 'host' : 'owner' });
+          avatar: u.avatar, community_id: this.data.communityId, community_label: this.data.communityLabel });
       }
     } catch (e) {}
   },
@@ -3470,7 +3510,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.59\n\n以社区为单位的闲置回收与邻里交易平台。校园与社区共用同一套流程。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.60\n\n以社区为单位的闲置回收与邻里交易平台。校园与社区共用同一套流程。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -4644,21 +4684,65 @@ Page({
   },
   /* ===== v1.7.6 群主工作台：真联动（数据驱动 txt，杜绝假功能） ===== */
   /* 回收队列 tab：切换后真实改写列表标题 / 业主 / 状态 */
-  hostQueueTab(tab) {
-    const MAP = {
-      PUBLISHED: { i: 612, v: '九成新米色单肩小皮包', s: 613, sv: '王女士 · 德贤华府 3 栋 1602 · 期望 ¥520', st: 614, stv: '待接单', d: 0 },
-      SCHEDULED: { i: 612, v: '淡米色针织开衫 均码', s: 613, sv: '李先生 · 德贤华府 7 栋 901 · 已约 14:00', st: 614, stv: '待上门', d: 1 },
-      INSPECTING: { i: 612, v: '一柜子春夏衣服和几双鞋', s: 613, sv: '张阿姨 · 德贤华府 5 栋 502 · 验货中', st: 614, stv: '验货中', d: 2 },
-      PRICED: { i: 612, v: '陶瓷马克杯+香薰蜡烛组', s: 613, sv: '周女士 · 德贤华府 2 栋 301 · 待发放', st: 614, stv: '待发放', d: 3 },
-      CREDITED: { i: 612, v: '米色单肩小皮包 95新', s: 613, sv: '王女士 · 已发放 0.68 克 · 待上架', st: 614, stv: '克数到账', d: 1 }
+  hostQueueTab(tab) { return this.loadHostQueueCloud(tab); },
+  /* v1.8.60 假功能真化：回收队列优先显示云端真实回收单（按状态过滤），
+     云端无数据 / 断网 / 未登录时回退演示种子 */
+  async loadHostQueueCloud(tab) {
+    const SEED = {
+      PUBLISHED: { v: '九成新米色单肩小皮包', s: '王女士 · 德贤华府 3 栋 1602 · 期望 ¥520', stv: '待接单', d: 0 },
+      SCHEDULED: { v: '淡米色针织开衫 均码', s: '李先生 · 德贤华府 7 栋 901 · 已约 14:00', stv: '待上门', d: 1 },
+      INSPECTING: { v: '一柜子春夏衣服和几双鞋', s: '张阿姨 · 德贤华府 5 栋 502 · 验货中', stv: '验货中', d: 2 },
+      PRICED: { v: '陶瓷马克杯+香薰蜡烛组', s: '周女士 · 德贤华府 2 栋 301 · 待发放', stv: '待发放', d: 3 },
+      CREDITED: { v: '米色单肩小皮包 95新', s: '王女士 · 已发放 0.68 克 · 待上架', stv: '克数到账', d: 1 }
     };
-    const m = MAP[tab] || MAP.PUBLISHED;
+    const ORDER = ['PUBLISHED', 'SCHEDULED', 'INSPECTING', 'PRICED', 'CREDITED'];
+    const ST = { PUBLISHED: '待接单', SCHEDULED: '待上门', INSPECTING: '验货中', PRICED: '待发放', CREDITED: '克数到账' };
+    this.data.hostQueueSel = tab;
+    let rows = null;
+    try {
+      const res = await CLOUD.adminListBiz('RECYCLE');
+      if (res && !res.error && Array.isArray(res.data)) rows = res.data;
+    } catch (e) {}
+    const list = rows ? rows.filter(r => (r.status || '') === tab) : null;
     const patch = {};
-    patch['txt[' + m.i + ']'] = m.v; patch['txt[' + m.s + ']'] = m.sv; patch['txt[' + m.st + ']'] = m.stv;
-    this.setData(patch);
-    this.data.hostQueueSel = tab; this._hostQueueIdx = m.d;
-    this.toast('已切换：' + (m.stv || '全部') + ' · 1 单');
+    if (list && list.length) {
+      const r = list[0];
+      const stv = ST[r.status] || r.status || '处理中';
+      patch['txt[612]'] = r.title || '回收单';
+      patch['txt[613]'] = ((r.owner_name || '业主') + ' · ' + (r.community_id || '')).replace(/ ·\s*$/, '');
+      patch['txt[614]'] = stv;
+      this._hostQueueIdx = Math.max(0, ORDER.indexOf(r.status));
+      this.setData(patch);
+      this.toast('已切换：' + stv + ' · ' + list.length + ' 单');
+    } else {
+      const m = SEED[tab] || SEED.PUBLISHED;
+      patch['txt[612]'] = m.v; patch['txt[613]'] = m.s; patch['txt[614]'] = m.stv;
+      this._hostQueueIdx = m.d;
+      this.setData(patch);
+      this.toast(rows ? ('已切换：' + m.stv + ' · 暂无该状态真实回收单') : ('已切换：' + m.stv + '（演示）'));
+    }
     this.logAction('切换回收队列', tab);
+  },
+  /* v1.8.60 假功能真化：商城展示云端真实在售商品（群主/用户上架），
+     与静态演示货架并存；失败静默走空态 */
+  async loadMallCloud(force) {
+    if (this.data.cloudProductsLoaded && !force) return;
+    try {
+      const res = await CLOUD.products.list({ pageSize: 20 });
+      const stText = s => ({ ON_SALE: '在售', APPROVED: '在售', PENDING_REVIEW: '审核中',
+        OFF_SHELF: '已下架', SOLD: '已售' }[s] || s || '');
+      const rows = (res && !res.error && Array.isArray(res.data) ? res.data : [])
+        .filter(r => (r.status || '') !== 'OFF_SHELF')
+        .slice(0, 20)
+        .map(r => ({
+          bizId: r.biz_id || r.id, name: r.name || '闲置好物',
+          ownerName: r.owner_name || '群友', cond: r.condition || '',
+          price: Number(r.price) || 0,
+          community: (r.community_id || '').toUpperCase(),
+          statusText: stText(r.status)
+        }));
+      this.setData({ cloudProducts: rows, cloudProductsLoaded: true });
+    } catch (e) {}
   },
   /* 我的商品 tab：切换后按状态过滤卡片显示（wx:if 驱动） */
   hgdTab(tab) {

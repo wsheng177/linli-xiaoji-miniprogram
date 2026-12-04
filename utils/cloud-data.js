@@ -173,10 +173,21 @@ async function myOps() {
   return cloud.database.rpc('jdxj_my_ops');
 }
 
+/* v1.8.60 资产事务：兑换 / 下单扣款 / 取消订单退款，云端原子扣减，余额以云端为准 */
+async function walletExchange(grams, cash) {
+  return cloud.database.rpc('jdxj_wallet_exchange', { p_grams: Number(grams) || 0, p_cash: Number(cash) || 0 });
+}
+async function orderPay(bizId, price, title) {
+  return cloud.database.rpc('jdxj_order_pay', { p_biz_id: String(bizId || ''), p_price: Number(price) || 0, p_title: title || '' });
+}
+async function orderCancel(bizId) {
+  return cloud.database.rpc('jdxj_order_cancel', { p_biz_id: String(bizId || '') });
+}
+
 module.exports = {
   cloud, NEED_LOGIN, requireSession, currentUser, ownerName,
   users, recycles, orders, walletFlow, products, chatMsgs, feedbacks, addresses, recharges, goldPrice, userState,
   venueInfo, saveVenueInfo, venueCustom, addVenueCustom, adminListApplies, adminSetApplyStatus,
   ops, adminListOps, adminSetOpStatus, opsUpsert, adminListUsers, adminListBiz, adminSetBizStatus,
-  adminSetUserRole, adminSetProductPrice, hostMembers, myOps
+  adminSetUserRole, adminSetProductPrice, hostMembers, myOps, walletExchange, orderPay, orderCancel
 };

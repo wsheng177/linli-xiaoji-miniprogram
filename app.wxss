@@ -1715,3 +1715,17 @@ image[catchtap="goBack"]{cursor:pointer}
 .np-hub-noopen-apply{margin:2px 12px 10px}
 /* 场所介绍页：信息行标签不压缩、行内容首行对齐 */
 .vi-info-row .vi-k{flex-shrink:0}
+
+/* ===== v1.8.60 商城云端在售区块 ===== */
+.mall-cloud-sec{margin:12px 14px 20px;padding:12px;background:#fff;border:1px solid #E3E6E9;border-radius:12px}
+.mall-cloud-hd{font-size:13px;font-weight:700;color:#333335;display:flex;align-items:baseline;gap:6px}
+.mall-cloud-n{font-size:11px;font-weight:400;color:#9BA1A8}
+.mall-cloud-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F0F2F4}
+.mall-cloud-item:last-child{border-bottom:none}
+.mall-cloud-main{flex:1;min-width:0}
+.mall-cloud-name{font-size:13px;font-weight:600;color:#333335;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mall-cloud-meta{font-size:11px;color:#9BA1A8;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mall-cloud-side{flex-shrink:0;text-align:right}
+.mall-cloud-price{font-size:14px;font-weight:700;color:#C08A17}
+.mall-cloud-st{font-size:10px;color:#1F4D3A;background:#DCE9E1;border:1px solid #B7CFC2;border-radius:8px;padding:1px 7px;margin-top:4px;display:inline-block;line-height:16px}
+.mall-cloud-empty{font-size:11px;color:#9BA1A8;padding:10px 0 2px;text-align:center}
