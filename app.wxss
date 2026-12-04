@@ -747,6 +747,8 @@ page{background:#F6F4F1}
 .orange-head .mp-img:active,.chat-nav .mp-img:active{opacity:.5}
 
 /* ---- 3. 内容区间距与圆角统一（外边距 14px / 圆角 16px） ---- */
+/* v1.8.46 游客隐私遮罩：星号用浅色，与真实数字区分，避免误读为金额 */
+.gc-priv{color:#B8B3AA;letter-spacing:1px}
 /* v1.8.44：原轮播固定高度 148px!important 会盖掉金价卡高度，改为 auto 让内容自适应 */
 .banner{margin:12px 14px 0!important;border-radius:16px!important;height:auto!important;min-height:188px}
 .big-grid{padding:12px 14px 0!important;gap:12px!important}

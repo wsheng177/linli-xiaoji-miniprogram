@@ -213,7 +213,7 @@ Page({
     cash: (D.USER && D.USER.cash) || 680,
     cashTxt: '680.00', walletTotal: '2116.16', goldPrice: '768.00', goldChangeTxt: '—', goldChangeUp: true, goldGrams: '1.87', goldGramValue: '1436.16', goldJewelryPrice: '', goldJewelryBrand: '', goldBankPrice: '', goldBankBrand: '',
     /* v1.8.31 动态金价展示：日期口径 + 涨跌 + 数据源，云端拉取后刷新 */
-    goldDate: '', goldChange: '', goldSrc: '', goldLive: false,
+    goldDate: '', goldChange: '', goldSrc: '', goldLive: false, walletPrivate: true,
     mallShow: PRODUCTS.map(() => true),
     mallOrder: PRODUCTS.map((_, i) => i),
     /* v1.8.2：可见位置 → 真实商品动作，排序后点卡片不再打开错商品 */
@@ -307,6 +307,11 @@ Page({
     showMyQr: false, myQrReady: false, cloudSynced: false, cloudRecharges: []
   },
 
+  /* v1.8.46 游客隐私：未登录时钱包资产用 **** 遮罩，避免显示 0 或泄露本机旧值 */
+  refreshWalletPrivacy() {
+    const hidden = this.data.loggedIn !== true;
+    if (this.data.walletPrivate !== hidden) this.setData({ walletPrivate: hidden });
+  },
   /* v1.8.21：恢复云会话并加载用户私有数据。未登录则保持游客态，不显示私有数据。 */
   async restoreCloudSession() {
     try {
@@ -325,6 +330,7 @@ Page({
         this.setData({ loggedIn: false, cloudSynced: false, showMyQr: false });
       }
     } catch (e) {}
+    finally { this.refreshWalletPrivacy(); }
   },
   /* v1.8.21 通用云写入：本地已落库后再异步同步到云端；未登录静默跳过，不阻断本地体验 */
   cloudWrite(access, payload, done) {
@@ -518,6 +524,7 @@ Page({
     if (id === 'p-notifications' || id === 'p-home') this.refreshNotices();
     // 安全默认：离开后台登录页立即复位密码明文状态
     if (id !== 'p-admin-login' && this.data.pwdVisible) this.setData({ pwdVisible: false });
+    this.refreshWalletPrivacy();
     // 同步真机状态栏文字颜色（custom 导航下由 frontColor 控制）
     try {
       // v1.4：橙红页与群聊已统一为白底头部，状态栏跟随深浅自动切换
@@ -2712,6 +2719,8 @@ Page({
   goPage(e) {
     const p = e.currentTarget.dataset.p;
     if (!p) return;
+    /* v1.8.46 游客态：钱包资产已遮罩，点卡直接引导登录，不进钱包页 */
+    if (p === 'p-wallet' && this.data.walletPrivate) { this.openLoginPage(); return; }
     this.navTo(p);
     if (p === 'p-favorites') this.refreshFavorites();
   },
@@ -2951,7 +2960,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.45\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.46\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
