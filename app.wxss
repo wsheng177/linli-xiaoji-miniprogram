@@ -1575,3 +1575,8 @@ image[catchtap="goBack"]{cursor:pointer}
 .np-ca-input{height:46px;line-height:24px;padding:10px 12px}
 .admin-in.mp-input{height:41px;line-height:41px}
 .ex-num.mp-input{height:40px;line-height:40px}
+/* v1.8.35 底部导航中间凸起群聊按钮 */
+.tab-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;color:#B0B0B0;position:relative}
+.tab-mid .tm-ic{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#FF8A3D,#E1251B);display:flex;align-items:center;justify-content:center;margin-top:-22px;box-shadow:0 4px 14px rgba(226,37,27,.3);border:3px solid #fff;box-sizing:border-box}
+.tab-mid .tm-img{width:24px;height:24px;display:block;filter:brightness(0) invert(1)}
+.tab-mid .tm-lb{font-size:10px;letter-spacing:.3px;color:#E1251B;font-weight:800}

@@ -581,6 +581,8 @@ Page({
   },
 
   goTab(e) { this.goTabStr(e.currentTarget.dataset.tab); },
+  /* v1.8.35 底部中间群聊入口：统一走 navTo 门禁，进当前小区聊天 */
+  goGroupChat() { this.navTo('p-group', { _homeGroup: this._homeGroup || 'bt001' }); },
   goTabStr(t) {
     if (!TABS[t]) return;
     this._lastTab = t;
@@ -2837,7 +2839,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.34\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.35\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
