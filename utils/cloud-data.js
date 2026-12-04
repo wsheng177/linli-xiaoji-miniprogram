@@ -72,8 +72,15 @@ const recharges = createTableAccess(cloud, {
   columns: cols('id,target_phone,target_name,target_uid,grams,note,status,created_at'),
   orderBy: { column: 'created_at', ascending: false }
 });
+/* v1.8.31 每日金价：公开可读（游客也能看），仅由每日抓取任务的 migrate/write 身份写入，
+   客户端无 insert/update 策略。id 固定为 current，只保留一行当日价。 */
+const goldPrice = createTableAccess(cloud, {
+  table: 'jdxj_gold_price',
+  columns: cols('id,price,prev_close,change_pct,trade_date,source,updated_at'),
+  orderBy: { column: 'updated_at', ascending: false }
+});
 
 module.exports = {
   cloud, NEED_LOGIN, requireSession, currentUser, ownerName,
-  users, recycles, orders, walletFlow, products, chatMsgs, feedbacks, addresses, recharges
+  users, recycles, orders, walletFlow, products, chatMsgs, feedbacks, addresses, recharges, goldPrice
 };

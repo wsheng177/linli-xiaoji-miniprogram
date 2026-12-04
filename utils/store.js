@@ -18,6 +18,8 @@ const DEFAULT = {
   },
   grams: 1.87,
   cash: 680,
+  /* v1.8.31 每日金价本机缓存：云端拉取失败时兜底，权威值在云端 jdxj_gold_price */
+  gold: { price: 768, change_pct: '', trade_date: '', source: '', updatedAt: 0 },
   walletFlow: [],       // v1.8.1 钱包本机流水：兑换 / 下单 / 退款
   favorites: [],          // 收藏的商品 id
   addresses: [

@@ -32,7 +32,9 @@ const QRCode = require('qrcode-generator');
 /* v1.8.13 用户画像标签：本机静态清单，用户注册后自选 */
 const TAGS = require('../../utils/tags.js').TAGS;
 
-const GOLD = Number(D.GOLD) || 768;
+/* v1.8.31 动态金价：默认兜底 768，启动后由 loadGoldPrice() 从云端金价表刷新。
+   用 let 而非 const，使折算/兑换全站统一读到当日最新金价。 */
+let GOLD = Number(D.GOLD) || 768;
 const PRODUCTS = D.PRODUCTS || [];
 const PAGE_META = D.PAGE_META || {};
 const DOCKS = D.DOCKS || {};
@@ -202,6 +204,8 @@ Page({
     grams: (D.USER && D.USER.grams) || 1.87,
     cash: (D.USER && D.USER.cash) || 680,
     cashTxt: '680.00', goldPrice: '768.00',
+    /* v1.8.31 动态金价展示：日期口径 + 涨跌 + 数据源，云端拉取后刷新 */
+    goldDate: '', goldChange: '', goldSrc: '', goldLive: false,
     mallShow: PRODUCTS.map(() => true),
     mallOrder: PRODUCTS.map((_, i) => i),
     /* v1.8.2：可见位置 → 真实商品动作，排序后点卡片不再打开错商品 */
@@ -418,6 +422,8 @@ Page({
     /* v1.8.3 首页真联动：推荐商品 + banner 自动轮播 + 群聊头部按来源群渲染 */
     this.refreshHomePicks();
     this.startBanner();
+    /* v1.8.31 动态金价：先套本机缓存，再异步拉云端当日价刷新首页金价条与全站折算 */
+    this.loadGoldPrice();
     /* v1.8.10 门禁兜底：冷启动/直接带 view=p-group 时也只放本小区认证业主进来 */
     if (view === 'p-group') {
       if (!this.canEnterGroup(this._homeGroup || 'bt001', true)) {
@@ -905,6 +911,57 @@ Page({
         this.toast(F[fn] || ('已响应 · ' + fn)); return;
       }
     }
+  },
+
+  /* ================= v1.8.31 动态金价 ================= */
+  /* 从云数据库 jdxj_gold_price（公开可读）取每日金价，刷新首页金价条与全站折算基准。
+     流程：云端读取成功 → 更新 GOLD + 本机缓存 + 首页 txt[3]/txt[5]/txt[6]；
+           失败 → 保留本机上次缓存（启动时若已套用）或默认 768，绝不锁死在写死值。
+     本机缓存仅作断网/接口失败兜底，权威值始终在云端，由每日自动抓取任务更新。 */
+  loadGoldPrice() {
+    const apply = (info) => {
+      const price = Number(info && info.price);
+      if (!isFinite(price) || price <= 0) return false;
+      GOLD = price;
+      const change = String(info.change_pct || '').trim();
+      const date = String(info.trade_date || '').trim();
+      const src = String(info.source || '').trim();
+      const patch = {
+        goldPrice: price.toFixed(2),
+        goldChange: change, goldDate: date, goldSrc: src, goldLive: true
+      };
+      /* 首页金色横条：txt[3]=价格、txt[5]=涨跌、txt[6]=口径（带日期） */
+      const txt = this.data.txt.slice();
+      /* 全站静态文案里写死的 768.00（钱包/兑换规则等）统一换成当日价，避免展示与新价不一致 */
+      for (let i = 0; i < txt.length; i++) {
+        if (typeof txt[i] === 'string' && txt[i].indexOf('768.00') >= 0) {
+          txt[i] = txt[i].split('768.00').join(price.toFixed(2));
+        }
+      }
+      txt[3] = price.toFixed(2);
+      if (change) txt[5] = change.replace('+', '▲').replace('-', '▼');
+      txt[6] = date ? (date + ' · 每日更新') : '每日更新';
+      patch.txt = txt;
+      this.setData(patch);
+      /* 用新金价重算已展示的资产折算，保证金价条与钱包折算一致 */
+      this.applyAssets();
+      if (this.store) {
+        this.store.gold = { price: price, change_pct: change, trade_date: date, source: src, updatedAt: Date.now() };
+        this.persist();
+      }
+      return true;
+    };
+    /* 先套用本机缓存，保证首屏不显示写死的 768 */
+    const cache = this.store && this.store.gold;
+    if (cache && Number(cache.price) > 0) apply(cache);
+    /* 再异步拉云端权威值 */
+    if (!CLOUD.goldPrice || typeof CLOUD.goldPrice.list !== 'function') return;
+    return CLOUD.goldPrice.list().then(res => {
+      if (res && res.error) return false;
+      const rows = (res && res.data) || [];
+      if (!rows.length) return false;
+      return apply(rows[0]);
+    }).catch(() => false);
   },
 
   /* ================= 资产与钱包闭环 ================= */
@@ -2716,7 +2773,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.30\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.31\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
