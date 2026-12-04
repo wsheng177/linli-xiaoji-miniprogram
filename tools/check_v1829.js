@@ -27,8 +27,8 @@ assert(desc.length <= 30, 'desc 不超过 30 字符（当前 ' + desc.length + '
 assert(desc.indexOf('选择小区位置') < 0, 'desc 不含导致超限的「选择小区位置」长文案');
 assert(desc === '用于显示你与附近小区的真实距离', 'desc 回到 v1.8.26 已验证可上传的原文');
 
-console.log('\n[2] 未开通接口声明仍保持撤销');
-assert(!(appJson.requiredPrivateInfos || []).includes('chooseLocation'), '后台未开通时不声明 chooseLocation');
+console.log('\n[2] 接口开通后声明恢复（v1.8.30）');
+assert((appJson.requiredPrivateInfos || []).includes('chooseLocation'), '后台开通后声明 chooseLocation');
 assert((appJson.requiredPrivateInfos || []).includes('getLocation'), 'getLocation 声明保留');
 
 console.log('\n[3] 地图选点代码与失败提示保留，功能不回退');
@@ -37,12 +37,11 @@ assert(js.includes('wx.chooseLocation({'), '微信地图选点调用保留');
 assert(js.includes('地图选点暂不可用'), '接口未开通时的友好提示保留');
 assert(js.includes('wx.getSetting({'), '授权前置检查保留');
 
-console.log('\n[4] 版本号一致 v1.8.29');
-assert(pkg.version === '1.8.29', 'package.json 版本 1.8.29');
-assert(js.includes('版本 v1.8.29'), '关于页版本 v1.8.29');
-assert(wxml.includes('v1.8.29'), '页面版本 v1.8.29');
-assert(txt.includes('当前版本 v1.8.29'), '文案表版本 v1.8.29');
-assert(!js.includes('v1.8.28') && !wxml.includes('v1.8.28') && !txt.includes('当前版本 v1.8.28'), '无 v1.8.28 残留');
+console.log('\n[4] 版本号一致（通用写法，不写死版本）');
+assert(/^1\.\d+\.\d+$/.test(pkg.version), 'package.json 版本号格式正确（' + pkg.version + '）');
+assert(js.includes('版本 v' + pkg.version), '关于页版本一致');
+assert(wxml.includes('v' + pkg.version), '页面版本一致');
+assert(txt.includes('当前版本 v' + pkg.version), '文案表版本一致');
 
 console.log('\n[5] 代码包清洁：非运行文件不进入上传包');
 assert(!fs.existsSync(path.join(root, '申请接口材料')), '申请材料目录不在代码包内');

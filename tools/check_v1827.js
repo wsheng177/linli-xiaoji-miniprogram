@@ -21,8 +21,8 @@ const appJson = JSON.parse(read('app.json'));
 const js = read('pages/index/index.js');
 const pkg = JSON.parse(read('package.json'));
 
-console.log('\n[1] 隐私接口与权限声明（v1.8.28 修正：后台未开通 chooseLocation 前不得声明，否则上传/审核被拦截）');
-assert(!(appJson.requiredPrivateInfos || []).includes('chooseLocation'), '后台接口未开通时 app.json 不声明 chooseLocation，避免上传被拦截');
+console.log('\n[1] 隐私接口与权限声明（v1.8.30：后台已开通 chooseLocation，声明恢复）');
+assert((appJson.requiredPrivateInfos || []).includes('chooseLocation'), 'app.json 已声明 chooseLocation（后台接口已开通）');
 assert((appJson.requiredPrivateInfos || []).includes('getLocation'), 'getLocation 声明保留，定位不受影响');
 assert(appJson.permission && appJson.permission['scope.userLocation'] &&
   appJson.permission['scope.userLocation'].desc.length > 0 &&

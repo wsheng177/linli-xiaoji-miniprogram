@@ -21,9 +21,9 @@ const pkg = JSON.parse(read('package.json'));
 const project = JSON.parse(read('project.config.json'));
 const js = read('pages/index/index.js');
 
-console.log('\n[1] 未开通接口不声明，避免上传被拦截');
+console.log('\n[1] 接口开通后声明恢复（v1.8.30）');
 const priv = appJson.requiredPrivateInfos || [];
-assert(priv.indexOf('chooseLocation') < 0, 'app.json 未声明未开通的 chooseLocation');
+assert(priv.indexOf('chooseLocation') >= 0, 'app.json 已恢复 chooseLocation 声明（后台已开通）');
 assert(priv.indexOf('getLocation') >= 0, 'getLocation 声明保留');
 assert(!fs.existsSync(path.join(BASE, '申请接口材料')), '申请材料已移出代码包目录');
 

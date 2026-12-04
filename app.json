@@ -17,5 +17,5 @@
       "desc": "用于显示你与附近小区的真实距离"
     }
   },
-  "requiredPrivateInfos": ["getLocation"]
+  "requiredPrivateInfos": ["getLocation", "chooseLocation"]
 }
