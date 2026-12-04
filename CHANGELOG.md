@@ -11,6 +11,15 @@
 
 ---
 
+## v1.8.28 — 2026-12-04（修复试用版上传失败）
+
+- 根因：v1.8.27 按微信官方要求给 `app.json` 加了 `chooseLocation` 声明，但该接口权限在小程序后台尚未开通（用户刚提交申请）。微信在上传 / 审核环节会校验声明的接口是否已开通，未开通即拦截，导致「小程序代码上传失败」。
+- 修复：撤销 `chooseLocation` 声明，`requiredPrivateInfos` 保留 `getLocation`；`pickApplyLocation` 的调用与失败提示逻辑保留，后台开通接口权限后再把声明加回即可（改一行 app.json）。
+- 打包清理：把昨天生成的「申请接口材料」文件夹（3 个文件约 260KB）移出代码包到 `E:\金豆小集小程序\申请接口材料\`，避免非运行文件被打包；`project.config.json` 的 `packOptions.ignore` 已排除 tools / md / xmind / genie，精确打包体积约 1.26MB，远低于 2MB。
+- 降级行为：后台接口未开通期间点「地图选点」会弹「地图选点暂不可用」，用户可手动填写小区名称 + 省市区 + 电话正常提交申请，不影响主流程。
+- 校验：新增 `tools/check_v1828.js`，更新 `check_v1827.js` 的声明断言；27 个校验脚本全 PASS，50 页结构审计正常。
+- 回退：Git revert 本版提交。
+
 ## v1.8.27 — 2026-12-03（修复地图选点打不开 / 失败提示误导）
 
 - 根因：`app.json` 的 `requiredPrivateInfos` 只声明了 `getLocation`，漏了微信自 2022-07-14 起强制要求的 `chooseLocation`；同时 `wx.chooseLocation` 的所有失败分支都被统一显示成「已取消地图选点」，实际是接口调用失败，不是用户取消。

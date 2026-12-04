@@ -21,11 +21,11 @@ const appJson = JSON.parse(read('app.json'));
 const js = read('pages/index/index.js');
 const pkg = JSON.parse(read('package.json'));
 
-console.log('\n[1] 隐私接口与权限声明');
-assert((appJson.requiredPrivateInfos || []).includes('chooseLocation'), 'app.json 声明 chooseLocation 地图选点接口');
+console.log('\n[1] 隐私接口与权限声明（v1.8.28 修正：后台未开通 chooseLocation 前不得声明，否则上传/审核被拦截）');
+assert(!(appJson.requiredPrivateInfos || []).includes('chooseLocation'), '后台接口未开通时 app.json 不声明 chooseLocation，避免上传被拦截');
 assert((appJson.requiredPrivateInfos || []).includes('getLocation'), 'getLocation 声明保留，定位不受影响');
 assert(appJson.permission && appJson.permission['scope.userLocation'] &&
-  appJson.permission['scope.userLocation'].desc.indexOf('选择小区位置') >= 0, '位置权限用途说明覆盖地图选点');
+  appJson.permission['scope.userLocation'].desc.indexOf('选择小区位置') >= 0, '位置权限用途说明保留地图选点描述');
 
 console.log('\n[2] 调用前授权检查');
 assert(js.includes('wx.getSetting({'), '调用地图选点前检查授权状态');
