@@ -1686,3 +1686,32 @@ image[catchtap="goBack"]{cursor:pointer}
 /* ===== v1.8.58 首页顶部品牌名：与右侧胶囊垂直对齐 ===== */
 .home-hd{position:relative}
 .home-brand{position:absolute;left:14px;top:calc(var(--cap,44px) - 36px);height:32px;line-height:32px;font-size:18px;font-weight:700;color:#141414;letter-spacing:.5px}
+
+/* ===== v1.8.59 小区中心与通用行布局居中优化 ===== */
+/* 筛选胶囊：文字垂直水平居中、三枚等高 */
+.np-hub-filter-item{display:flex;align-items:center;justify-content:center;height:30px;padding:0;line-height:1}
+/* 搜索结果标题与计数基线对齐 */
+.np-hub-sec{display:flex;align-items:baseline}
+/* 定位卡：文字行距统一，内容整体垂直居中 */
+.np-hub-cur-info{display:flex;flex-direction:column;justify-content:center}
+.np-hub-cur-name{line-height:20px}
+.np-hub-cur-sub{line-height:16px}
+.np-hub-cur-stat{line-height:16px}
+.np-hub-cur-geo{line-height:14px}
+.np-hub-cur-refresh{align-self:center}
+/* 条目行：行距统一 + 内容垂直居中 */
+.np-hub-item{padding:12px 14px}
+.np-hub-item-main{display:flex;flex-direction:column;justify-content:center}
+.np-hub-item-name{line-height:20px}
+.np-hub-item-full{line-height:15px}
+.np-hub-item-meta{line-height:15px}
+.np-hub-item-stat{line-height:16px}
+/* 名称行里的类型 / 距离小标签与文字对齐 */
+.np-hub-item-type{line-height:15px;vertical-align:2px}
+.np-hub-item-dist{line-height:15px;vertical-align:2px}
+/* 行尾按钮：固定高度真居中，不再随文字挤上挤下 */
+.np-hub-btn{display:flex;align-items:center;justify-content:center;height:30px;padding:0 14px;box-sizing:border-box;line-height:1}
+/* 「申请开通」横幅与定位卡、列表的间距均衡 */
+.np-hub-noopen-apply{margin:2px 12px 10px}
+/* 场所介绍页：信息行标签不压缩、行内容首行对齐 */
+.vi-info-row .vi-k{flex-shrink:0}

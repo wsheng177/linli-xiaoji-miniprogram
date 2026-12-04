@@ -40,9 +40,10 @@ assert(noKwBlock.includes('if (me && (km0 == null || km0 > 10)) return false;'),
 console.log('OK   无关键词=城市+10公里；有关键词=全库跨城市不限距离');
 
 console.log('--- [3] 版本号 ---');
-assert.strictEqual(pkg.version, '1.8.58', 'package.json 版本应为 1.8.58');
-assert(wxml.includes('>v1.8.58<'), '关于页版本号未更新');
-assert(js.includes('当前版本 v1.8.58') || js.includes('v1.8.58'), 'js 版本标记缺失');
-console.log('OK   package.json / 关于页 / js 标记 = 1.8.58');
+const pkg2 = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+assert(/^\d+\.\d+\.\d+$/.test(pkg2.version), 'package.json 版本号格式异常');
+assert(wxml.includes('>v' + pkg2.version + '<'), '关于页版本号与 package.json 不一致');
+assert(js.includes('版本 v' + pkg2.version), 'js 版本标记与 package.json 不一致');
+console.log('OK   package.json / 关于页 / js 标记 = ' + pkg2.version + '（通用断言）');
 
 console.log('\nALL PASS: check_v1858');
