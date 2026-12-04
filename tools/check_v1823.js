@@ -48,7 +48,7 @@ console.log('\n[4] 小区中心定位判定与页面');
 assert(js.includes('findNearOpenCommunity(lat, lng, isReal)'), '存在 3km 开通小区判定方法');
 assert(js.includes('if (km > 3) return;'), '严格按 3km 阈值找开通小区');
 assert(js.includes('hubNearOpen: near') && js.includes('hubNoOpen: isReal && !near'), '无开通标志仅在真实定位时置位');
-assert(wxml.includes('附近无开通小区，请申请开通'), '无开通时显示申请开通文案');
+assert(wxml.includes('附近无开通') && wxml.includes("venueLabel + '，请申请开通'"), '无开通时显示申请开通文案（社区 / 校园通用）');
 assert(wxml.includes('class="np-hub-noopen-apply"') && wxml.includes('openCommunityApply'), '提供申请开通入口按钮');
 assert(wxml.includes('距你 {{hubNearOpen.dist}}'), '有开通小区时显示真实距离');
 assert(wxss.includes('.np-hub-noopen-apply{'), '申请入口样式存在');

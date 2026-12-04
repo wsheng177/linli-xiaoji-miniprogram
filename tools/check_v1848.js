@@ -84,7 +84,7 @@ assert(js.indexOf('verifyTypeTextMap[verifyType]') >= 0 || wxml.indexOf('verifyT
 assert(wxml.indexOf('verifyTypeTextMap[verifyType]') >= 0, 'WXML 使用动态认证类型标签');
 assert(js.indexOf("群聊仅对本社区 / 校园已认证成员开放") >= 0, '群聊游客文案兼容校园');
 assert(js.indexOf("进入我的社群") >= 0, '群聊门禁菜单不再写死小区群');
-assert(js.indexOf("(c.label || '本社区') + '闲置群'") >= 0, '非预置校园也能生成群名');
+assert(js.indexOf("isCampus(c) ? '校园群' : '闲置群'") >= 0, '非预置校园也能生成群名（按类型）');
 
 console.log('\n[6] 版本');
 assert(/^\d+\.\d+\.\d+$/.test(pkg.version), 'package.json 版本号格式合法');

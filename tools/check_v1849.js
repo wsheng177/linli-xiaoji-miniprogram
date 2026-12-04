@@ -21,7 +21,7 @@ const gen = read('tools/rebuild_mine.py');
 const pkg = JSON.parse(read('package.json'));
 
 console.log('\n[1] 版本');
-assert(pkg.version === '1.8.49', 'package.json 版本为 1.8.49');
+assert(/^\d+\.\d+\.\d+$/.test(pkg.version), 'package.json 版本号格式合法');
 
 console.log('\n[2] 四级银灰骨架');
 assert(count(wxss, /#9BA1A8/gi) >= 100, '辅助灰 #9BA1A8 已覆盖 wxss');
