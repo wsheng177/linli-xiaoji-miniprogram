@@ -51,6 +51,27 @@ function mergeFromRow(store, row, force) {
   Object.keys(FIELD_MAP).forEach(k => {
     const cloudVal = parse(row[FIELD_MAP[k]], undefined);
     if (cloudVal === undefined) return;
+    /* v1.8.37：settings 是整对象，原「本机为空才回填」会让它永远不回填。
+       这里对微信订阅消息字段做字段级合并，避免换设备后丢额度/队列/openid。
+       换账号(force)时以云端为准，防止把上一个账号的 openid 带过来。 */
+    if (k === 'settings' && cloudVal && typeof cloudVal === 'object' && !Array.isArray(cloudVal)) {
+      const local = (store.settings && typeof store.settings === 'object') ? store.settings : {};
+      const merged = force ? Object.assign({}, cloudVal) : Object.assign({}, cloudVal, local);
+      if (!force) {
+        ['subCredits', 'pushQueue', 'pushSent'].forEach(f => {
+          const lv = local[f];
+          const empty = lv === undefined || lv === null ||
+            (Array.isArray(lv) && lv.length === 0) ||
+            (typeof lv === 'object' && !Array.isArray(lv) && Object.keys(lv).length === 0);
+          if (empty && cloudVal[f] !== undefined) merged[f] = cloudVal[f];
+        });
+        ['wxNotify', 'wxOpenid'].forEach(f => {
+          if (local[f] === undefined && cloudVal[f] !== undefined) merged[f] = cloudVal[f];
+        });
+      }
+      if (JSON.stringify(merged) !== JSON.stringify(local)) { store.settings = merged; changed = true; }
+      return;
+    }
     /* 换账号/新设备：强制以云端为准；同账号常规登录：只回填本机为空的字段 */
     if (force || (isEmpty(store[k]) && !isEmpty(cloudVal))) {
       store[k] = cloudVal;

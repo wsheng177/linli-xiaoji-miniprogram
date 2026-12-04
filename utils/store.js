@@ -28,7 +28,11 @@ const DEFAULT = {
   history: [],             // 搜索历史关键词
   feedbacks: [],           // 我提交的反馈
   readNotices: [],         // 已读通知 id
-  settings: { notify: true, sound: true, shake: true },
+  /* v1.8.37 微信订阅消息：wxNotify=是否开启微信推送，subCredits=按模板 id 存的剩余额度，
+     pushQueue=待推事件，pushSent=已发事件去重，wxOpenid=发送接口需要的微信 openid。
+     这些字段随 settings 整包经 jdxj_user_state 上云，供外部定时发送任务读取。 */
+  settings: { notify: true, sound: true, shake: true, wxNotify: false,
+    subCredits: {}, pushQueue: [], pushSent: [], wxOpenid: '' },
   orders: [],              // 新建的订单
   recycles: [],            // 新建的回收单
   footprints: [],          // 浏览过的商品足迹

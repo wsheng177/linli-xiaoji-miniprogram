@@ -40,7 +40,7 @@ assert(exists('utils/geo.js') && geo.includes('distanceKm'), 'geo.js 提供球�
 assert(geo.includes('wx.getLocation') === false || js.includes("type: 'gcj02'"), '真实定位使用 gcj02 坐标系');
 assert(js.includes('wx.getLocation({') && js.includes("type: 'gcj02'"), '页面调用微信原生定位');
 assert(js.includes('locReal') && js.includes('locCoordText'), '定位来源与坐标可见');
-assert(js.includes('recalcDistances(lat, lng)') && js.includes('sortCommunityByDist()'), '定位后按真实距离重排');
+assert(js.includes('recalcDistances(lat, lng)') && js.includes('list.sort((a, b) => (a.distKm'), '定位后按真实距离重排（v1.8.38 起排序在 filterCommunities 内完成）');
 assert(appJson.permission && appJson.permission['scope.userLocation'], 'app.json 声明位置权限');
 assert((appJson.requiredPrivateInfos || []).includes('getLocation'), 'app.json 声明 getLocation 隐私接口');
 assert(cm.LIST.length === 94 && cm.LIST.every(c => typeof c.lat === 'number' && typeof c.lng === 'number'), '94 个小区均有经纬度');

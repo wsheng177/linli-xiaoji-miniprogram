@@ -1,6 +1,6 @@
 /* v1.8.33 专项校验：首页通知入口改版（搜索栏铃铛 → 金价下方滚动播报栏）
  * 1) 搜索栏铃铛入口已删除
- * 2) 金价横条下方新增 home-noticebar，点击进 p-notifications
+ * 2) 头部下方新增 home-noticebar，点击进 p-notifications（v1.8.39 起金价横条已搬入 banner）
  * 3) noticeTicker data 字段 + HOME_NOTICES 文案数组存在
  * 4) startNoticeTicker/stopNoticeTicker 轮播方法，生命周期启停齐全
  * 5) app.wxss 白简风播报栏样式齐全
@@ -33,7 +33,8 @@ assert(homeLine.indexOf('home-noticebar') >= 0, '首页存在 home-noticebar 播
 assert(homeLine.indexOf('catchtap="goPage" data-p="p-notifications"') >= 0, '播报栏点击进入 p-notifications 通知页');
 assert(homeLine.indexOf('{{noticeTicker}}') >= 0, '播报栏绑定 noticeTicker 轮播文字');
 assert(homeLine.indexOf('hn-tag">通知<') >= 0, '播报栏含「通知」标签');
-assert(homeLine.indexOf('home-goldbar') < homeLine.indexOf('home-noticebar'), '播报栏位于金价横条之后');
+assert(homeLine.indexOf('home-goldbar') < 0, 'v1.8.39 顶部金价横条已移除（金价搬入广告位）');
+assert(homeLine.indexOf('home-noticebar') < homeLine.indexOf('id="banner"'), '播报栏位于轮播信息卡之前');
 
 console.log('\n[3] 轮播文案与 data');
 assert(/const HOME_NOTICES = \[[^\]]+\]/.test(js), 'HOME_NOTICES 通知文案数组存在');

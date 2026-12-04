@@ -22,7 +22,7 @@ assert(wxml.includes("item.type==='good'") && wxml.includes('catchtap="openChatG
 assert(wxml.includes('data-i="-1"'), '静态演示卡未隔离消息索引');
 assert(wxss.includes('v1.8.9 商品分享到群'), '缺分享样式');
 assert(Array.isArray(store.DEFAULT.sharedGoods), 'store 缺商品快照字段');
-['_rememberGood', 'shareGood', 'shareRecycle', 'shareProduct', 'shareCurrent',
+['_rememberGood', 'shareGood', 'shareRecycle', 'shareCurrent',
  'openChatGood', 'renderDetail', 'openFootprintDetail', 'refreshFavorites', 'toggleFavorite'
 ].forEach(fn => assert(js.includes('  ' + fn + '('), '缺方法 ' + fn));
 assert(js.includes("type: 'good', good: g"), '分享未写入群消息');

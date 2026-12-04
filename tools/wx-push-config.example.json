@@ -1,0 +1,20 @@
+{
+  "_说明": "复制本文件到 E:/金豆小集小程序/wx-push-config.json 后填写。该文件在代码包外，不会被打包上传。",
+  "appId": "wxf967593421d30383",
+  "appSecret": "在这里填32位十六进制AppSecret",
+  "miniprogramState": "trial",
+  "templates": {
+    "RECYCLE_CREDIT": {
+      "id": "填一次性订阅模板ID",
+      "fields": { "thing1": "title", "amount2": "amount", "time3": "time" }
+    },
+    "COMMUNITY_AUDIT": {
+      "id": "填一次性订阅模板ID",
+      "fields": { "thing1": "title", "phrase2": "status", "time3": "time" }
+    },
+    "ORDER_STATUS": {
+      "id": "填一次性订阅模板ID",
+      "fields": { "thing1": "title", "phrase2": "status", "time3": "time" }
+    }
+  }
+}

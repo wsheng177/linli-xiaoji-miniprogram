@@ -28,6 +28,7 @@ const CLOUD = require('../../utils/cloud-data.js');
 const CLOUD_CLIENT = CLOUD.cloud;
 /* v1.8.32 用户私有散数据云端同步：收藏/足迹/搜索/设置/群管理等换设备不丢 */
 const STATE_SYNC = require('../../utils/state-sync.js');
+const SUB = require('../../utils/subscribe.js');
 /* v1.8.21 我的充值码：纯前端生成二维码，群主扫码后走云端入账 */
 const QRCode = require('qrcode-generator');
 
@@ -194,7 +195,7 @@ Page({
     onMap: Object.assign({}, ONMAP0),
     val: Object.assign({}, VAL0),
     /* v1.8.3 首页真联动状态 */
-    bannerIdx: 0, val7: '', homePicks: [],
+    bannerIdx: 1, val7: '', homePicks: [],
     /* v1.8.33 首页通知播报栏：轮播文字 + 点击进通知页 */
     noticeTicker: HOME_NOTICES[0], noticeIdx: 0,
     /* v1.8.3 各页 tab 真筛选状态 */
@@ -211,7 +212,7 @@ Page({
     tabIcon: { home: '', mall: '', wallet: '', mine: '' },
     grams: (D.USER && D.USER.grams) || 1.87,
     cash: (D.USER && D.USER.cash) || 680,
-    cashTxt: '680.00', goldPrice: '768.00',
+    cashTxt: '680.00', goldPrice: '768.00', goldChangeTxt: '—', goldChangeUp: true, goldGrams: '1.87', goldGramValue: '1436.16',
     /* v1.8.31 动态金价展示：日期口径 + 涨跌 + 数据源，云端拉取后刷新 */
     goldDate: '', goldChange: '', goldSrc: '', goldLive: false,
     mallShow: PRODUCTS.map(() => true),
@@ -953,9 +954,12 @@ Page({
       const change = String(info.change_pct || '').trim();
       const date = String(info.trade_date || '').trim();
       const src = String(info.source || '').trim();
+      const up = !/^[−\-▼]/.test(change);
+      const changeTxt = change ? change.replace('+', '▲').replace('-', '▼').replace('−', '▼') : '持平';
       const patch = {
         goldPrice: price.toFixed(2),
-        goldChange: change, goldDate: date, goldSrc: src, goldLive: true
+        goldChange: change, goldDate: date, goldSrc: src, goldLive: true,
+        goldChangeTxt: changeTxt, goldChangeUp: up
       };
       /* 首页金色横条：txt[3]=价格、txt[5]=涨跌、txt[6]=口径（带日期） */
       const txt = this.data.txt.slice();
@@ -1003,7 +1007,7 @@ Page({
         .replace(/\{\{GV\}\}/g, fmt(g * GOLD))
         .replace(/\{\{TOTAL\}\}/g, fmt(c + g * GOLD));
     });
-    this.setData({ txt, grams: r2(g), cash: r2(c), cashTxt: c.toFixed(2), goldPrice: GOLD.toFixed(2) });
+    this.setData({ txt, grams: r2(g), cash: r2(c), cashTxt: c.toFixed(2), goldPrice: GOLD.toFixed(2), goldGrams: g.toFixed(2), goldGramValue: (g * GOLD).toFixed(2) });
     if (this.store) this.persist();
   },
   /* ===== v1.8.1 钱包流水：静态种子 + 本机兑换/下单/退款记录统一渲染 ===== */
@@ -1239,6 +1243,10 @@ Page({
       myOrders: this.store.orders,
       newFlow: { title: '商城下单 · −¥' + fmt(p.price), desc: stamp + ' · ' + p.name + ' · 钱包余额支付' }
     });
+    /* v1.8.37：下单后同步拉授权并登记订单进度事件 */
+    SUB.request(this.store, ['ORDER_STATUS'], () => { this.persist(); });
+    SUB.queue(this.store, 'ORDER_STATUS', { bizKey: order.id, title: order.title,
+      status: '已下单 · 待群主确认', time: stamp, page: 'pages/index/index' });
     this.applyAssets(this.data.grams, newCash);
     this.refreshWalletBills();
     this.closeSheet();
@@ -1511,6 +1519,13 @@ Page({
       }
     }
     if (who) this._cloudIdentity = who;
+    /* v1.8.37：微信 openid 是订阅消息发送接口的必填项。云会话给出时落进 settings，
+       随 jdxj_user_state 整包上云，供定时发送任务读取；拿不到则保持空，不阻断登录。 */
+    const wxid = String(cu.openid || cu.wxOpenid || cu.wx_openid || '');
+    if (wxid && this.store) {
+      this.store.settings = Object.assign({}, this.store.settings || {}, { wxOpenid: wxid });
+      STORE.save(this.store);
+    }
     const u = Object.assign({}, this.data.profile || {}, {
       name: cu.name || cu.nickname || this.data.profile.name || '金豆用户',
       nickname: cu.nickname || cu.name || this.data.profile.nickname || '金豆用户',
@@ -1779,14 +1794,6 @@ Page({
   /* ============ v1.8.16 小区中心真页面：定位 / 搜索 / 附近 / 注册切换 / 申请开通 ============ */
   openCommunityHub() { this.navTo('p-community-hub'); },
   onHubSearchInput(e) { this.filterCommunities(e.detail && e.detail.value); },
-  /* v1.8.25 小区中心的城市只由定位经纬度决定，不沿用注册城市；游客同样按当前位置定城。 */
-  applyHubCity(province, city) {
-    const p = REGIONS.PROVINCES.indexOf(province) >= 0 ? province : DEF_PROVINCE;
-    const cities = REGIONS.citiesOf(p);
-    const c = cities.indexOf(city) >= 0 ? city : cities[0];
-    this.setData({ hubProvince: p, hubCity: c, hubCityFromGps: true, hubCityUnknown: false });
-    this.filterCommunities(this.data.communityKw || '');
-  },
   /* v1.8.25 当前定位刷新：GPS 经纬度 → 反推所在城市 → 按真实位置重算距离与附近列表。
      授权被拒 / 定位失败时回退到上次定位或城市中心，并明确标注「参考位置」，不冒充真实定位。 */
   refreshHubLocation() {
@@ -1858,10 +1865,6 @@ Page({
   /* v1.8.25 用真实经纬度重算列表：附近列表只显示定位点 10 公里内，搜索不受距离限制。 */
   recalcDistances(lat, lng) {
     this._myLoc = { lat: lat, lng: lng };
-    this.filterCommunities(this.data.communityKw || '');
-  },
-  sortCommunityByDist() {
-    if (!this._myLoc) return;
     this.filterCommunities(this.data.communityKw || '');
   },
   hubRegister(e) {
@@ -2240,15 +2243,6 @@ Page({
     };
     this.shareGood(good, '客户上传');
   },
-  /* 商城在售商品分享到群（详情页 / 我的商品卡） */
-  shareProduct(e) {
-    const el = e && e.currentTarget && e.currentTarget.dataset || {};
-    let p = null;
-    if (el.id !== undefined && el.id !== '') p = PRODUCTS.filter(x => String(x.id) === String(el.id))[0];
-    if (!p) p = PRODUCTS[Number(el.i) || 0] || PRODUCTS[0];
-    if (!p) return;
-    this.shareGood(Object.assign({}, p), '商城在售');
-  },
   /* 详情页「分享到群」：分享当前正在看的那件，而不是固定第 1 件 */
   shareCurrent() {
     if (this._sharedGood) { this.shareGood(Object.assign({}, this._sharedGood), '群内商品'); return; }
@@ -2612,7 +2606,7 @@ Page({
     this._bannerTimer = setInterval(() => {
       if (!this.data || this.data.cur !== 'p-home') return;
       this.setData({ bannerIdx: (this.data.bannerIdx + 1) % HOME_BANNERS.length });
-    }, 3600);
+    }, 5000);
   },
   stopBanner() {
     if (this._bannerTimer) { clearInterval(this._bannerTimer); this._bannerTimer = null; }
@@ -2804,6 +2798,11 @@ Page({
     const list = [rec].concat(this.store.recycles || []);
     this.store.recycles = list; this.persist();
     this.setData({ myRecycles: list });
+    /* v1.8.37：提交后同步拉授权（必须在点击同步栈里），攒一条到账通知额度并登记待推事件 */
+    SUB.request(this.store, ['RECYCLE_CREDIT'], () => { this.persist(); });
+    SUB.queue(this.store, 'RECYCLE_CREDIT', { bizKey: rec.id,
+      title: '回收单已提交 · ' + rec.nm, amount: rec.grams + ' 克', time: rec.dt, page: 'pages/index/index' });
+    this.persist();
     /* v1.8.21 真写云数据库：发布闲置进入社区共享池 */
     this.cloudWrite(CLOUD.recycles, {
       biz_id: rec.id, owner_name: (this.data.profile || {}).nickname || (this.data.profile || {}).name || null,
@@ -2933,10 +2932,23 @@ Page({
   /* ================= 设置 ================= */
   toggleSetting(e) {
     const k = e.currentTarget.dataset.k;
+    /* v1.8.37：微信通知必须在用户点击的同步栈里拉授权弹窗，不能先 await */
+    if (k === 'wxNotify') {
+      const all = ['RECYCLE_CREDIT', 'COMMUNITY_AUDIT', 'ORDER_STATUS'];
+      if (!SUB.configured(all)) { this.toast('微信通知正在配置中，暂未开放'); return; }
+      if (!(this.data.settings || {}).wxNotify) {
+        SUB.request(this.store, all, () => { this.refreshNotifySettings(); this.persist(); });
+        return;
+      }
+    }
     const st = Object.assign({}, this.data.settings);
     st[k] = !st[k];
     this.store.settings = st; this.persist();
     this.setData({ settings: st });
+  },
+  /* v1.8.37：授权回调里把 settings 回填到页面，开关状态与真实授权结果一致 */
+  refreshNotifySettings() {
+    this.setData({ settings: Object.assign({}, this.data.settings || {}, (this.store && this.store.settings) || {}) });
   },
   clearCache() {
     /* 只清临时界面状态，不动账号 / 订单 / 地址 / 钱包等用户数据 */
@@ -2946,7 +2958,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.36\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.39\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -3786,6 +3798,8 @@ Page({
 
   /* ---- §9 同根因提交类：真实落库 ---- */
   async submitCommunityApply() {
+    /* v1.8.37：授权必须在点击同步栈里，放在任何 await 之前；提交失败只是多一条未用额度 */
+    SUB.request(this.store, ['COMMUNITY_AUDIT'], () => { this.persist(); });
     if (this.store.communityApplyStatus === 'PENDING') { this.toast('小区申请审核中，请耐心等待'); return; }
     const name = String(this.data.applyName || '').trim();
     const phone = String(this.data.applyPhone || '').trim();
@@ -3820,6 +3834,8 @@ Page({
     this.store.communityApplyStatus = 'PENDING';
     this.store.communityApplies = [item].concat((this.store.communityApplies || []).slice(0, 19));
     this.store.communityApplyDraft = item;
+    SUB.queue(this.store, 'COMMUNITY_AUDIT', { bizKey: item.id, title: name,
+      status: '申请已提交 · 等待审核', time: item.createdAt, page: 'pages/index/index' });
     this.persist();
     this.setData({ communityApplyStatus: 'PENDING' });
     this.logAction('提交小区开通申请', name);
