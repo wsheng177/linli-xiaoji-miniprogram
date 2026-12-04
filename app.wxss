@@ -747,7 +747,8 @@ page{background:#F6F4F1}
 .orange-head .mp-img:active,.chat-nav .mp-img:active{opacity:.5}
 
 /* ---- 3. 内容区间距与圆角统一（外边距 14px / 圆角 16px） ---- */
-.banner{margin:12px 14px 0!important;border-radius:16px!important;height:148px!important}
+/* v1.8.44：原轮播固定高度 148px!important 会盖掉金价卡高度，改为 auto 让内容自适应 */
+.banner{margin:12px 14px 0!important;border-radius:16px!important;height:auto!important;min-height:280px}
 .big-grid{padding:12px 14px 0!important;gap:12px!important}
 .big-card{border-radius:16px!important;padding:15px 13px!important;box-shadow:0 1px 2px rgba(20,20,20,.03),0 6px 18px rgba(20,20,20,.055)!important;transition:transform .14s ease}
 .big-card .t{font-size:14.5px;font-weight:700;letter-spacing:.1px}
