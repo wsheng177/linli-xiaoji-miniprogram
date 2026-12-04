@@ -36,7 +36,7 @@ assert((wxml.match(/id="banner"/g) || []).length === 1, '首页只有一个 bann
 assert(wxml.indexOf('pickBanner') < 0 && wxml.indexOf('openBanner') < 0, '指示器与广告点击已移除');
 assert(card.indexOf('b-item') < 0 && card.indexOf('mp-div{{bannerIdx') < 0, '无隐藏广告帧');
 assert(wxml.indexOf('class="{{cls[16]}} gold-card" id="banner"') >= 0, '容器为常驻白简金卡');
-assert(card.indexOf('catchtap="goPage" data-p="p-exchange"') >= 0, '点卡进克数明细页');
+assert(card.indexOf('catchtap="goPage" data-p="p-wallet"') >= 0, '点卡进钱包页');
 assert(card.indexOf('hover-class="u-press"') >= 0, '保留按压反馈');
 
 console.log('\n[3] 广告图移出代码包');
@@ -50,16 +50,16 @@ for (const sel of ['.banner .b-item', '.banner .bt', '.banner .bs', '.banner .bt
   assert(wxss.indexOf(sel) < 0, '样式已清理 ' + sel);
 }
 assert(/\.gold-card\{background:#FBF8F3;cursor:pointer\}/.test(wxss), '常驻金卡容器样式存在');
-assert(/\.banner\{[^}]*height:160px\}/.test(wxss), '卡高保持 160px');
-assert(/\.gc-wrap\{/.test(wxss) && /\.gc-facts\{/.test(wxss) && /\.gc-foot\{/.test(wxss), '金价卡内容样式齐全');
+assert(/\.banner\{[^}]*height:184px\}/.test(wxss), '卡高调整为 184px');
+assert(/\.gc-wrap\{/.test(wxss) && /\.gc-quotes\{/.test(wxss) && /\.gc-foot\{/.test(wxss), '金价卡内容样式齐全');
 assert(/\.gc-chg\.up\{[^}]*#D93A2B/.test(wxss) && /\.gc-chg\.down\{[^}]*#1A9E62/.test(wxss), '涨红跌绿保留');
 
 console.log('\n[5] 金价卡业务绑定');
 assert(card.indexOf('id="goldPrice"') >= 0 && card.indexOf('{{goldPrice}}') >= 0, '实时价节点保留');
 assert(card.indexOf('{{goldChangeTxt}}') >= 0 && card.indexOf('goldChangeUp?') >= 0, '涨跌仍随数据变色');
 assert(card.indexOf('{{goldDate}}') >= 0 && card.indexOf('goldLive?') >= 0, '日期与同步状态保留');
-assert(card.indexOf('{{goldGrams}}克 ≈ ¥{{goldGramValue}}') >= 0, '我的金豆实时折算保留');
-assert(card.indexOf('上金所 Au99.99') >= 0 && card.indexOf('群主验货按当日价') >= 0, '计价口径与回收说明保留');
+assert(card.indexOf('{{goldGrams}} 克 ≈ ¥{{goldGramValue}}') >= 0, '我的金豆实时折算保留');
+assert(card.indexOf('金店首饰金价') >= 0 && card.indexOf('银行金价') >= 0, '两类新增金价信息保留');
 assert(js.indexOf('CLOUD.goldPrice.list()') >= 0, '权威价仍来自云数据库');
 assert(js.indexOf('goldGrams: g.toFixed(2), goldGramValue: (g * GOLD).toFixed(2)') >= 0, '资产变化仍刷新折算');
 assert(wxml.indexOf('home-goldbar') < 0, '顶部旧金价横条未回潮');

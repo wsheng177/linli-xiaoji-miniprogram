@@ -1,6 +1,6 @@
 {
   "name": "jindou-xiaoji",
-  "version": "1.8.40",
+  "version": "1.8.41",
   "private": true,
   "description": "金豆小集 · 社区闲置回收与邻里交易平台（微信小程序）",
   "dependencies": {

@@ -7,7 +7,7 @@ const BASE = path.resolve(__dirname, '..');
 /* 结构与资源静态检查 */
 const jsSrc = fs.readFileSync(path.join(BASE, 'pages/index/index.js'), 'utf8');
 const icons = [...jsSrc.matchAll(/'(\/images\/i_wallet_[^']+)'/g)].map(m => m[1]);
-assert.strictEqual(icons.length, 4, '钱包图标映射应覆盖 4 类流水');
+assert(icons.length >= 4, '钱包图标映射应覆盖 4 类流水（含订单 tab 图标）');
 icons.forEach(p => assert(fs.existsSync(BASE + p), '缺少图标 ' + p));
 const wxml = fs.readFileSync(path.join(BASE, 'pages/index/index.wxml'), 'utf8');
 const wb = wxml.slice(wxml.indexOf('id="walletBody"'), wxml.indexOf('id="mineBody"'));

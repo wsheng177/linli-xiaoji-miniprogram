@@ -82,7 +82,7 @@ console.log('OK 推荐位随商城数据 / 点击开对商品');
 
 console.log('== 首页常驻金价卡 ==');
 assert((wxml.match(/id="banner"/g) || []).length === 1, '首页应只有一张金价卡');
-assert(wxml.indexOf('catchtap="goPage" data-p="p-exchange"') >= 0, '金价卡点击进入克数明细');
+assert(wxml.indexOf('catchtap="goPage" data-p="p-wallet"') >= 0, '金价卡点击进入钱包');
 console.log('OK 单卡常驻 / 无轮播');
 
 console.log('== 社区群 / 呼叫 ==');

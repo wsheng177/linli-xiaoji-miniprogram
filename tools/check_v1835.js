@@ -29,8 +29,8 @@ assert(wxml.indexOf('class="tab-mid"') >= 0, 'tabbar 含中间凸起按钮 tab-m
 assert(/class="tab-mid"[^>]*catchtap="goGroupChat"/.test(wxml), '凸起按钮绑定 goGroupChat');
 const mallPos = wxml.indexOf('data-tab="mall"');
 const midPos = wxml.indexOf('class="tab-mid"');
-const walletPos = wxml.indexOf('data-tab="wallet"');
-assert(mallPos < midPos && midPos < walletPos, '凸起按钮位于商城与钱包之间（正中间）');
+const walletPos = wxml.indexOf('data-tab="orders"');
+assert(mallPos < midPos && midPos < walletPos, '凸起按钮位于商城与订单之间（正中间）');
 
 /* 2) 凸起样式 */
 assert(wxss.indexOf('.tab-mid{') >= 0, '凸起按钮主样式存在');
@@ -54,8 +54,8 @@ assert(wxml.indexOf('catchtap="goPage" data-p="p-group"') < 0, '客服页不再�
 assert(js.indexOf('goGroupChat()') >= 0, 'JS 定义 goGroupChat 方法');
 assert(/goGroupChat\(\)\s*\{\s*this\.navTo\('p-group'/.test(js), 'goGroupChat 走 navTo(p-group) 门禁');
 
-/* 6) 4 个原 tab 完好 */
-for (const t of ['home', 'mall', 'wallet', 'mine']) {
+/* 6) 4 个 tab 完好（v1.8.41 起钱包改为订单） */
+for (const t of ['home', 'mall', 'orders', 'mine']) {
   assert(wxml.indexOf('data-tab="' + t + '"') >= 0, '原 tab 保留: ' + t);
 }
 const tabbarBlock = wxml.slice(wxml.indexOf('<view class="tabbar"'), wxml.indexOf('data-tab="mine"') + 20);

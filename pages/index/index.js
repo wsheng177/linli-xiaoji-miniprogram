@@ -43,7 +43,7 @@ const PAGE_META = D.PAGE_META || {};
 const DOCKS = D.DOCKS || {};
 const TABICON = D.TAB_ICON || {};
 const HEAD = D.HEAD_STATUSBAR || { orange: '#fff', gold: '#fff', admin: '#fff', white: '#111', photo: '#111' };
-const TABS = { home: 'p-home', mall: 'p-mall', wallet: 'p-wallet', mine: 'p-mine' };
+const TABS = { home: 'p-home', mall: 'p-mall', wallet: 'p-wallet', orders: 'p-orders', mine: 'p-mine' };
 /* v1.8.1 钱包流水：白底可读的单色图标，与「我的」页图标体系统一 */
 const WALLET_ICONS = {
   RECYCLE: '/images/i_wallet_recycle.png',
@@ -211,7 +211,7 @@ Page({
     tabIcon: { home: '', mall: '', wallet: '', mine: '' },
     grams: (D.USER && D.USER.grams) || 1.87,
     cash: (D.USER && D.USER.cash) || 680,
-    cashTxt: '680.00', goldPrice: '768.00', goldChangeTxt: '—', goldChangeUp: true, goldGrams: '1.87', goldGramValue: '1436.16',
+    cashTxt: '680.00', goldPrice: '768.00', goldChangeTxt: '—', goldChangeUp: true, goldGrams: '1.87', goldGramValue: '1436.16', goldJewelryPrice: '', goldJewelryBrand: '', goldBankPrice: '', goldBankBrand: '',
     /* v1.8.31 动态金价展示：日期口径 + 涨跌 + 数据源，云端拉取后刷新 */
     goldDate: '', goldChange: '', goldSrc: '', goldLive: false,
     mallShow: PRODUCTS.map(() => true),
@@ -281,7 +281,7 @@ Page({
     applyProvinceIdx: 0, applyCityIdx: 0, applyDistrictIdx: 0,
     applyWillingOwner: null, applyOwnerText: '',
     joinApplied: [], joinRequests: [],
-    slotId: '', slotLabel: '', orderTab: 'ALL',
+    slotId: '', slotLabel: '', orderTab: 'ALL', orderEmpty: false,
     hpTrade: '', priceMode: 'A', markup: 30, hpSalePrice: '¥678', hpPriceHint: '', hpOnline: true,
     formDraft: {}, hostOrderDraft: {}, hostPublishDraft: {}, hostApplyDraft: {},
     hostOrders: {}, haSyncedAt: '', haSyncing: false,
@@ -457,7 +457,7 @@ Page({
     if (view === 'p-rules') this.ruTab('回收规则');
     this.refreshWalletBills();
     /* v1.8.2：新下单订单从本地存储恢复，重启后订单页仍可见 */
-    if (this.store) this.setData({ myOrders: (this.store.orders || []).slice() });
+    if (this.store) this.refreshRecentOrders();
     /* 详情页在新实例里需重新渲染一次（原逻辑在同页 setPage 后立即 renderDetail） */
     if (view === 'p-detail' && this.store) this.renderDetail(this._pIndex || 0);
     if (view === 'p-order-detail') this.renderOrderDetail(this._curOrder || (D.MALL_ORDERS || [])[0]);
@@ -490,7 +490,7 @@ Page({
   /* ================= 页面与导航 ================= */
   setPage(id, push) {
     const meta = PAGE_META[id] || { tab: null, head: 'white', dock: 'none' };
-    const isTab = ['home', 'mall', 'wallet', 'mine'].indexOf(meta.tab) >= 0;
+    const isTab = ['home', 'mall', 'wallet', 'orders', 'mine'].indexOf(meta.tab) >= 0;
     const tabOn = isTab ? meta.tab : this.data.tabOn;
     const cfg = DOCKS[id];
     const ti = k => (TABICON[k] || {});
@@ -508,6 +508,7 @@ Page({
         home: tabOn === 'home' ? ti('home').on : ti('home').off,
         mall: tabOn === 'mall' ? ti('mall').on : ti('mall').off,
         wallet: tabOn === 'wallet' ? ti('wallet').on : ti('wallet').off,
+        orders: '/images/i_wallet_consume.png',
         mine: tabOn === 'mine' ? ti('mine').on : ti('mine').off
       }
     };
@@ -607,10 +608,19 @@ Page({
     this.setPage(TABS[this._lastTab] || 'p-home', false);
   },
   /* v1.8.4：从「我的」按状态进订单页时，高亮要跟着 orderTab 走，不能永远停在「全部」 */
+  sortedOrders() {
+    return ((this.store && this.store.orders) || []).slice().sort((a, b) => String(b.dt || '').localeCompare(String(a.dt || '')));
+  },
+  refreshRecentOrders() {
+    const list = this.sortedOrders();
+    const tab = this.data.orderTab || 'ALL';
+    this.setData({ myOrders: list, orderEmpty: !list.some(o => tab === 'ALL' || o.st === tab) });
+  },
   syncOrderTabMap(tab) {
     const MAP = { ALL: 1673, PENDING_HOST: 1674, TO_DELIVER: 1675, DONE: 1676, AFTER_SALE: 1677 };
     const n = MAP[tab] || 1673;
-    this.setData({ 'onMap.p_orders_orTab': n });
+    const list = this.sortedOrders();
+    this.setData({ 'onMap.p_orders_orTab': n, orderEmpty: !list.some(o => tab === 'ALL' || o.st === tab) });
   },
 
   /* ================= 事件代理 ================= */
@@ -954,10 +964,16 @@ Page({
       const src = String(info.source || '').trim();
       const up = !/^[−\-▼]/.test(change);
       const changeTxt = change ? change.replace('+', '▲').replace('-', '▼').replace('−', '▼') : '持平';
+      const jewelry = Number(info && info.jewelry_price);
+      const bank = Number(info && info.bank_price);
       const patch = {
         goldPrice: price.toFixed(2),
         goldChange: change, goldDate: date, goldSrc: src, goldLive: true,
-        goldChangeTxt: changeTxt, goldChangeUp: up
+        goldChangeTxt: changeTxt, goldChangeUp: up,
+        goldJewelryPrice: isFinite(jewelry) && jewelry > 0 ? jewelry.toFixed(2) : this.data.goldJewelryPrice,
+        goldJewelryBrand: String((info && info.jewelry_brand) || this.data.goldJewelryBrand || '').trim(),
+        goldBankPrice: isFinite(bank) && bank > 0 ? bank.toFixed(2) : this.data.goldBankPrice,
+        goldBankBrand: String((info && info.bank_brand) || this.data.goldBankBrand || '').trim()
       };
       /* 首页金色横条：txt[3]=价格、txt[5]=涨跌、txt[6]=口径（带日期） */
       const txt = this.data.txt.slice();
@@ -975,7 +991,7 @@ Page({
       /* 用新金价重算已展示的资产折算，保证金价条与钱包折算一致 */
       this.applyAssets();
       if (this.store) {
-        this.store.gold = { price: price, change_pct: change, trade_date: date, source: src, updatedAt: Date.now() };
+        this.store.gold = { price: price, change_pct: change, trade_date: date, source: src, jewelry_price: Number(info && info.jewelry_price) || 0, jewelry_brand: String((info && info.jewelry_brand) || ''), bank_price: Number(info && info.bank_price) || 0, bank_brand: String((info && info.bank_brand) || ''), updatedAt: Date.now() };
         this.persist();
       }
       return true;
@@ -1238,7 +1254,7 @@ Page({
     });
     this.setData({
       newOrder: { name: p.name, price: fmt(p.price), time: stamp },
-      myOrders: this.store.orders,
+      myOrders: this.sortedOrders(),
       newFlow: { title: '商城下单 · −¥' + fmt(p.price), desc: stamp + ' · ' + p.name + ' · 钱包余额支付' }
     });
     /* v1.8.37：下单后同步拉授权并登记订单进度事件 */
@@ -1258,7 +1274,7 @@ Page({
     const amount = Number(o.price) || 158;
     if (mine.length) {
       this.store.orders = mine.map(x => x.id === o.id ? Object.assign({}, x, { st: 'CANCELLED' }) : x);
-      this.setData({ myOrders: this.store.orders });
+      this.setData({ myOrders: this.sortedOrders() });
       this.persist();
     }
     const newCash = r2(this.data.cash + amount);
@@ -2611,7 +2627,7 @@ Page({
     this.refreshNotices();
     this.refreshWalletBills();
     this.refreshHomePicks();
-    this.setData({ myOrders: (this.store.orders || []).slice() });
+    this.refreshRecentOrders();
     /* v1.8.6 / v1.8.11：从小区选择页返回时，同步已选小区与所选省/市 */
     const rp = this.store.regProvince || this.data.regProvince || DEF_PROVINCE;
     const rc = this.store.regCity || this.data.regCity || DEF_CITY;
@@ -2935,7 +2951,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.40\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.41\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 

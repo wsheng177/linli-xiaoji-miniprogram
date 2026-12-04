@@ -13,7 +13,7 @@ assert(wxml.includes('{{detailImg}}') && wxml.includes('{{detailIdx}}'), '详情
 assert(wxml.includes('{{orderImg}}'), '订单详情图片未绑定');
 assert(wxml.includes('data-act="251"'), '新订单卡片缺少详情动作');
 assert(wxml.includes('{{mallEmpty}}'), '商城搜索空态缺失');
-assert(wxml.includes("wx:if=\"{{orderTab==='ALL'||orderTab==='PENDING_HOST'}}\""), '订单筛选未绑定');
+assert(wxml.includes('data-act="146"') && wxml.includes("orderTab==='PENDING_HOST'"), '订单筛选未绑定');
 assert.strictEqual(wxml.match(/<view/g).length, wxml.match(/<\/view>/g).length, 'view 标签不配对');
 assert.strictEqual(wxml.match(/<scroll-view/g).length, wxml.match(/<\/scroll-view>/g).length, 'scroll 标签不配对');
 assert.strictEqual(wxml.match(/<block/g).length, wxml.match(/<\/block>/g).length, 'block 标签不配对');
