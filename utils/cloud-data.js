@@ -129,8 +129,54 @@ async function adminSetApplyStatus(refId, status) {
   return cloud.database.rpc('jdxj_admin_set_apply_status', { p_ref_id: refId, p_status: status });
 }
 
+/* v1.8.57 群主 / 管理员假功能真化：统一运营记录表 + 跨用户 RPC。
+   op_type: HOST_APPLY / GOODS_SUBMIT / VERIFY_APPLY / RENAME_APPEAL / JOIN_APPLY /
+            ARBITRATION / BAN / GROUP_MEMBER / GROUP_RULE / GROUP_NOTICE
+   服务端一律 role IN ('owner','host','admin') 校验，前端不传身份。 */
+const ops = createTableAccess(cloud, {
+  table: 'jdxj_ops',
+  columns: cols('id,owner_id,owner_name,op_type,ref_id,title,content,status,community_id,created_at,updated_at'),
+  orderBy: { column: 'created_at', ascending: false }
+});
+async function adminListOps(opType, status) {
+  return cloud.database.rpc('jdxj_admin_list_ops', { p_type: opType || 'ALL', p_status: status || 'ALL' });
+}
+async function adminSetOpStatus(opId, status) {
+  return cloud.database.rpc('jdxj_admin_set_op_status', { p_op_id: Number(opId), p_status: status });
+}
+async function opsUpsert(opType, refId, title, patch, status, community) {
+  return cloud.database.rpc('jdxj_ops_upsert', {
+    p_op_type: opType, p_ref_id: String(refId || ''), p_title: title || '',
+    p_content: patch ? JSON.stringify(patch) : '', p_status: status || 'PENDING',
+    p_community: community || ''
+  });
+}
+async function adminListUsers() {
+  return cloud.database.rpc('jdxj_admin_list_users');
+}
+async function adminListBiz(kind) {
+  return cloud.database.rpc('jdxj_admin_list_biz', { p_kind: kind });
+}
+async function adminSetBizStatus(kind, bizId, status) {
+  return cloud.database.rpc('jdxj_admin_set_biz_status', { p_kind: kind, p_biz_id: bizId, p_status: status });
+}
+async function adminSetUserRole(ref, role) {
+  return cloud.database.rpc('jdxj_admin_set_user_role', { p_ref: ref, p_role: role });
+}
+async function adminSetProductPrice(bizId, price) {
+  return cloud.database.rpc('jdxj_admin_set_product_price', { p_biz_id: bizId, p_price: Number(price) || 0 });
+}
+async function hostMembers(community) {
+  return cloud.database.rpc('jdxj_host_members', { p_community: community || '' });
+}
+async function myOps() {
+  return cloud.database.rpc('jdxj_my_ops');
+}
+
 module.exports = {
   cloud, NEED_LOGIN, requireSession, currentUser, ownerName,
   users, recycles, orders, walletFlow, products, chatMsgs, feedbacks, addresses, recharges, goldPrice, userState,
-  venueInfo, saveVenueInfo, venueCustom, addVenueCustom, adminListApplies, adminSetApplyStatus
+  venueInfo, saveVenueInfo, venueCustom, addVenueCustom, adminListApplies, adminSetApplyStatus,
+  ops, adminListOps, adminSetOpStatus, opsUpsert, adminListUsers, adminListBiz, adminSetBizStatus,
+  adminSetUserRole, adminSetProductPrice, hostMembers, myOps
 };

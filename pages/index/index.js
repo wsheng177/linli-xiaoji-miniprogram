@@ -323,6 +323,9 @@ Page({
     acTab: 'PENDING',
     ahTab: 'PENDING', agTab: 'PENDING_REVIEW', aoTab: 'dispute', asTab: 'EXCHANGE', auTab: 'user',
     ahList: [], agList: [], aoList: [], asList: [], auList: [],
+    /* v1.8.57 群主 / 管理端云端真实数据 */
+    cloudOps: [], cloudMembers: [], cloudBiz: { ORDER: [], RECYCLE: [], FLOW: [], PRODUCT: [] }, cloudUsers: [],
+    adminBoardLoaded: false, cloudOpsLoaded: false, opsSyncing: false,
     ahTabText: '', agTabText: '', aoTabText: '', asTabText: '', auTabText: '',
     /* v1.8.4 材料上传：n → 本机图片路径，点击上传格真选图并回显 */
     uploadThumbs: {},
@@ -574,6 +577,9 @@ Page({
     /* v1.8.56 后台开通申请管理 / 新建场所：进入即载入 */
     if (id === 'p-admin-applies') this.loadAdminApplies();
     if (id === 'p-admin-newvenue') this.initNewVenue();
+    /* v1.8.57 后台五组 Tab / 群成员：进入即拉云端 */
+    if (['p-admin', 'p-admin-community', 'p-admin-host', 'p-admin-goods', 'p-admin-order', 'p-admin-settle', 'p-admin-user'].indexOf(id) >= 0) this.loadAdminBoards();
+    if (id === 'p-group' || id === 'p-groups') this.loadGroupCloud();
     // 安全默认：离开后台登录页立即复位密码明文状态
     if (id !== 'p-admin-login' && this.data.pwdVisible) this.setData({ pwdVisible: false });
     this.refreshWalletPrivacy();
@@ -954,10 +960,8 @@ Page({
       case 'hgdOff': this.hgdOff(A0); return;
       case 'adminApprove': this.adminReview(A0, Number(A1) || 0, true); return;
       case 'adminReject': this.adminReview(A0, Number(A1) || 0, false); return;
-      case 'auBan':
-        this.toast('已封禁用户：' + A0); this.logAction('封禁用户', A0 || ''); return;
-      case 'submitArbitration':
-        this.toast('已提交仲裁，平台将介入处理'); this.logAction('提交仲裁', A0 || ''); return;
+      case 'auBan': this.adminBanUser(A0); return;
+      case 'submitArbitration': this.submitArbitration(A0); return;
 
       /* ================= v1.7.5 · 32 项真实功能 case ================= */
       /* --- 用户端 13 项 --- */
@@ -2516,6 +2520,12 @@ Page({
       this.persist();
     }
     this.setData({ groupMembers: list });
+    /* v1.8.57 群成员状态真上云：同小区其他设备登录后能看到 */
+    if (this._cloudLoggedIn) {
+      const cid = this.data.communityId || 'bt001';
+      CLOUD.opsUpsert('GROUP_MEMBER', cid + '|' + id, m.name,
+        { muted: !!m.muted, kicked: !!m.kicked, name: m.name }, 'DONE', cid).catch(() => {});
+    }
     this.logAction(op === 'mute' ? (m.muted ? '禁言成员' : '解除禁言') : (m.kicked ? '移出成员' : '恢复成员'), m.name);
     this.closeSheet();
     this.toast(m.name + (op === 'mute' ? (m.muted ? ' 已禁言 ✓' : ' 已解除禁言 ✓') : (m.kicked ? ' 已移出群聊 ✓' : ' 已恢复成员 ✓')));
@@ -2525,6 +2535,11 @@ Page({
     r[key] = !r[key];
     if (this.store) { this.store.groupRules = r; this.persist(); }
     this.setData({ groupRules: r });
+    /* v1.8.57 群规则真上云 */
+    if (this._cloudLoggedIn) {
+      const cid = this.data.communityId || 'bt001';
+      CLOUD.opsUpsert('GROUP_RULE', cid, '群规则', r, 'DONE', cid).catch(() => {});
+    }
     this.logAction(key === 'needApprove' ? (r.needApprove ? '开启入群审核' : '关闭入群审核') : (r.muteAll ? '开启全员禁言' : '关闭全员禁言'), '社区群');
     this.closeSheet();
     this.toast(key === 'approve'
@@ -2572,6 +2587,11 @@ Page({
     const list = [a].concat((this.data.renameAppeals || []).filter(x => x && x.status === 'PENDING')).slice(0, 20);
     if (this.store) { this.store.renameAppeals = list; this.persist(); }
     this.setData({ renameAppeals: list, pendingRename: a, renameReason: '' });
+    if (this._cloudLoggedIn) {
+      CLOUD.opsUpsert('RENAME_APPEAL', a.id, a.to,
+        { from: a.from, to: a.to, building: a.building, serial: a.serial, reason: a.reason },
+        'PENDING', this.data.communityId || '').catch(() => {});
+    }
     this.closeSheet();
     this.logAction('提交改名申诉', a.from + ' → ' + a.to);
     this.toast('改名申诉已提交，等待群主审核');
@@ -2618,6 +2638,7 @@ Page({
       patch = { profile: u, regBuilding: a.building, regSerial: u.serial, generatedName: a.to };
       this.logAction('通过改名申诉', a.from + ' → ' + a.to);
     } else this.logAction('驳回改名申诉', a.from + ' → ' + a.to);
+    if (a.id) this.cloudSetOpStatusById(a.id, ok ? 'APPROVED' : 'REJECTED');
     const nextPending = list.filter(x => x && x.status === 'PENDING')[0] || null;
     if (this.store) { this.store.renameAppeals = list; this.persist(); }
     this.setData(Object.assign({ renameAppeals: list, pendingRename: nextPending }, patch));
@@ -3449,7 +3470,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.56\n\n以社区为单位的闲置回收与邻里交易平台。校园与社区共用同一套流程。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.57\n\n以社区为单位的闲置回收与邻里交易平台。校园与社区共用同一套流程。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -4013,7 +4034,13 @@ Page({
     this.store.joinApplied = arr;
     this.store.joinRequests = [{ id, group, t: nowZh(), st: 'PENDING' }].concat(this.store.joinRequests || []);
     this.setData({ joinApplied: arr, joinRequests: this.store.joinRequests });
-    this.persist(); this.logAction('申请入群', group);
+    this.persist();
+    if (this._cloudLoggedIn) {
+      CLOUD.opsUpsert('JOIN_APPLY', id + '|' + ((this.data.profile || {}).phone || Date.now()), group,
+        { group, groupId: id, name: (this.data.profile || {}).nickname || '' },
+        'PENDING', id).catch(() => {});
+    }
+    this.logAction('申请入群', group);
     this.toast('入群申请已提交 ✓ 等待群主审核');
   },
   pickSlot(n) {
@@ -4148,20 +4175,39 @@ Page({
       sheetItems: items || [], sheetOkText: okText || '关闭', sheetCancelText: '返回' });
   },
   openMembers() {
-    this.openMenuSheet('members', [
-      { t: '陈叙（群主）', v: '已认证 · 累计回收 128 件', code: 'owner' },
-      { t: '孙女士（业主）', v: '德贤华府 3 栋 · 已实名', code: 'member' },
-      { t: '待处理入群申请', v: '3 人 · 点击查看', code: 'apply' }
-    ], '群成员 · 286 人', '关闭');
+    /* v1.8.57 云端成员优先，名单不再写死 */
+    const cloud = (this.data.cloudMembers || []);
+    const items = cloud.length
+      ? cloud.map(m => ({ t: m.name + '（' + (m.role === '群主' ? '群主' : '成员') + '）' +
+          (m.kicked ? ' · 已移出' : m.muted ? ' · 已禁言' : ''), v: m.tag || '', code: m.cloudUid || m.id }))
+        .concat([{ t: '待处理入群申请', v: this.joinApplyCount() + ' 人 · 点击查看', code: 'apply' }])
+      : [
+          { t: '陈叙（群主）', v: '已认证 · 累计回收 128 件', code: 'owner' },
+          { t: '孙女士（业主）', v: '德贤华府 3 栋 · 已实名', code: 'member' },
+          { t: '待处理入群申请', v: this.joinApplyCount() + ' 人 · 点击查看', code: 'apply' }
+        ];
+    this.openMenuSheet('members', items, '群成员 · ' + (cloud.length || 2) + ' 人' + (cloud.length ? '' : '（本机）'), '关闭');
   },
-  /* 待处理入群申请：真实列表 + 批准/驳回闭环 */
+  /* 云端入群申请条数 */
+  joinApplyCount() {
+    return (this.data.cloudOps || []).filter(o => o.op_type === 'JOIN_APPLY' && o.status === 'PENDING').length;
+  },
+  /* 待处理入群申请：云端申请优先，批准/驳回写云端 */
   openJoinApplySheet() {
     this.setData({ joinApprove: 'ok' });
-    this.openMenuSheet('joinApplyList', [
-      { t: '刘先生', v: '德贤华府 6 栋 · 已实名', code: 'A1' },
-      { t: '吴女士', v: '德贤华府 8 栋 · 想参与回收', code: 'A2' },
-      { t: '赵先生', v: '德贤华府 2 栋 · 邻居邀请', code: 'A3' }
-    ], '待处理入群申请 · 3 人', '关闭');
+    const apps = (this.data.cloudOps || []).filter(o => o.op_type === 'JOIN_APPLY' && o.status === 'PENDING');
+    const items = apps.length
+      ? apps.map((o, i) => {
+          const d = o.contentObj || {};
+          return { t: d.name || o.owner_name || '申请人',
+            v: (d.group || o.title || '申请入群') + ' · 待审核', code: 'J' + i + '|' + o.op_id };
+        })
+      : [
+          { t: '刘先生', v: '德贤华府 6 栋 · 已实名', code: 'A1' },
+          { t: '吴女士', v: '德贤华府 8 栋 · 想参与回收', code: 'A2' },
+          { t: '赵先生', v: '德贤华府 2 栋 · 邻居邀请', code: 'A3' }
+        ];
+    this.openMenuSheet('joinApplyList', items, '待处理入群申请 · ' + items.length + ' 人', '关闭');
   },
   openMoreMenu(kind) {
     if (kind === 'order') {
@@ -4234,6 +4280,17 @@ Page({
       };
       const jid = this._joinApplyId || code;
       const a = APPS[jid] || { n: '申请人', id: jid };
+      /* v1.8.57 云端入群申请：code 形如 J0|123，批准/驳回真写 ops 状态 */
+      if (String(jid).indexOf('|') > 0) {
+        const opId = Number(String(jid).split('|')[1]);
+        const okCloud = (item.t || '').indexOf('批准') >= 0;
+        this.cloudSetOpStatus(opId, okCloud ? 'APPROVED' : 'REJECTED');
+        this.logAction(okCloud ? '通过入群申请' : '驳回入群申请', a.n);
+        this.closeSheet();
+        this.loadGroupCloud();
+        this.toast(a.n + (okCloud ? ' 已通过入群 ✓' : ' 已驳回'));
+        return;
+      }
       const ok = (item.t || '').indexOf('批准') >= 0;
       const reqs = (this.store.joinRequests || []).map(r =>
         (r && r.id === a.id) ? Object.assign({}, r, { st: ok ? 'APPROVED' : 'REJECTED' }) : r);
@@ -4365,6 +4422,7 @@ Page({
       prices[id] = price;
       this.setData({ hgdPrices: prices });
       this.store.hgdPrices = prices; this.persist();
+      if (this._cloudLoggedIn) CLOUD.adminSetProductPrice(id, price).catch(() => {});
       this.logAction('商品改价', id + ' → ¥' + price);
       this.toast('已改价为 ¥' + price + ' ✓');
       return;
@@ -4381,7 +4439,13 @@ Page({
     }
     this.closeSheet(); this.persist();
     this.logAction('保存' + name, v.slice(0, 30));
-    this.toast(name + '已保存 ✓');
+    /* v1.8.57 公告真上云：群公告 / 平台公告 分别落 ops，另一端可读 */
+    if (this._cloudLoggedIn) {
+      const opType = kind === 'admin' ? 'ADMIN_NOTICE' : 'GROUP_NOTICE';
+      const ref = kind === 'admin' ? 'platform' : (this.data.communityId || 'bt001');
+      CLOUD.opsUpsert(opType, ref, name, { text: v }, 'DONE', this.data.communityId || '').catch(() => {});
+    }
+    this.toast(name + '已保存 ✓' + (this._cloudLoggedIn ? '' : '（本机）'));
   },
   goSched() {
     if (this.data.cur !== 'p-host') { this.toast('暂无今日排期'); return; }
@@ -4429,7 +4493,10 @@ Page({
       this.setData({ cls });
       this._clsStripped = true;
     }
-    const list = (ADMIN_SEED[group] || []).filter(r => key === 'ALL' || r.status === key);
+    /* v1.8.57 云端数据优先（登录态 + 拉取成功），游客/断网回退演示种子 */
+    const cloudReady = this.data.adminBoardLoaded && Array.isArray(this.data.cloudOps);
+    const src = cloudReady ? this.mapAdminBoard(group) : (ADMIN_SEED[group] || []);
+    const list = src.filter(r => key === 'ALL' || r.status === key);
     const label = meta.label[key];
     const patch = {};
     patch[group + 'Tab'] = key;
@@ -4498,6 +4565,13 @@ Page({
     if (!v) { this.toast('请先选择认证方式'); return; }
     const u = Object.assign({}, this.data.profile, { verifyType: v, verified: true });
     this.store.user = u; this.setData({ profile: u, verifyType: v }); this.persist();
+    /* v1.8.57 认证申请真上云：管理端「小区审核」可审核 */
+    if (this._cloudLoggedIn) {
+      const who = u.nickname || u.name || '';
+      CLOUD.opsUpsert('VERIFY_APPLY', 'VA-' + (u.phone || Date.now()), who || '成员认证申请',
+        { verifyType: v, name: who, phone: u.phone || '', communityId: this.data.communityId || '' },
+        'PENDING', this.data.communityId || '').catch(() => {});
+    }
     this.logAction('提交' + venueName(COMMUNITY_MAP[(this.store && this.store.communityId) || this.data.communityId]) + '认证', VERIFY_MAP[v] || v);
     this.toast(venueName(COMMUNITY_MAP[(this.store && this.store.communityId) || this.data.communityId]) + '认证已提交 ✓');
   },
@@ -4511,7 +4585,14 @@ Page({
     this.store.hostApplyDraft = draft;
     this.setData({ hostApplyDraft: draft, haSubmitted: true });
     this.persist();     this.logAction('提交群主入驻申请', cm.length + ' 个小区 / ' + slots.length + ' 个时段');
-    this.toast('群主申请已提交审核 ✓');
+    /* v1.8.57 群主入驻申请真上云：管理端「群主审核」能读到 */
+    if (this._cloudLoggedIn) {
+      const who = (this.data.profile || {}).nickname || (this.data.profile || {}).name || '';
+      CLOUD.opsUpsert('HOST_APPLY', 'HA-' + Date.now(), who || '群主入驻申请',
+        { cmIds: cm, slots, exp, name: who, phone: (this.data.profile || {}).phone || '' },
+        'PENDING', this.data.communityId || '').catch(() => {});
+    }
+    this.toast('群主申请已提交审核 ✓' + (this._cloudLoggedIn ? '' : '（未登录·先存本机）'));
     this.setData({ dockMain: '已提交 ✓' });
   },
   _setHostOrderStatus(st) {
@@ -4521,6 +4602,9 @@ Page({
     map[id] = st;
     this.store.hostOrders = map;
     this.setData({ hostOrders: map }); this.persist();
+    /* v1.8.57 群主接单真改云端订单状态：业主端能看到 */
+    const cloudSt = st === 'ACCEPTED' ? 'TO_DELIVER' : 'IGNORED';
+    this.cloudSetBizStatus('ORDER', id, cloudSt);
     this.logAction(st === 'ACCEPTED' ? '接单' : '忽略订单', id);
     this.toast(st === 'ACCEPTED' ? '已接单 ✓ 正在安排上门' : '已忽略该回收单');
   },
@@ -4539,7 +4623,19 @@ Page({
     this.store.hostPublishDraft = draft;
     this.setData({ hostPublishDraft: draft }); this.persist();
     this.logAction('提交上架审核', d.hpCat + ' · ' + d.hpCond + ' · ' + d.hpTrade);
-    this.toast('已提交上架审核 ✓');
+    /* v1.8.57 商品上架真上云：写 products(PENDING_REVIEW)，管理端商品审核可上架 */
+    if (this._cloudLoggedIn) {
+      const title = (d.nm || d.hpName || '闲置商品') + ' · ' + d.hpCat + ' · ' + d.hpCond;
+      const bizId = 'GD-' + Date.now();
+      this.cloudWrite(CLOUD.products, {
+        biz_id: bizId, owner_name: (d.profile || {}).nickname || (d.profile || {}).name || null,
+        name: title, category: d.hpCat, condition: d.hpCond,
+        price: Number(d.hpSalePrice) || 0, old_price: 0, grams: 0,
+        image: '', community_id: d.communityId || '', status: 'PENDING_REVIEW', badge: ''
+      });
+      CLOUD.opsUpsert('GOODS_SUBMIT', bizId, title, draft, 'PENDING', d.communityId || '').catch(() => {});
+    }
+    this.toast('已提交上架审核 ✓' + (this._cloudLoggedIn ? '' : '（未登录·先存本机）'));
     this.setData({ dockMain: '已提交审核 ✓' });
   },
   /* ===== v1.7.6 群主工作台：真联动（数据驱动 txt，杜绝假功能） ===== */
@@ -4623,6 +4719,7 @@ Page({
     if (BADGE[id]) patch['txt[' + BADGE[id] + ']'] = '已下架';
     this.setData(patch);
     if (this.store) { this.store.hgdOffIds = off; this.persist(); }
+    this.cloudSetBizStatus('PRODUCT', id, 'OFF_SHELF');
     this.logAction('商品下架', id);
     this.toast('已下架，商品不再在售 ✓');
   },
@@ -4713,7 +4810,7 @@ Page({
     this.setData({ uploadThumbs: t, onMap: om });
     this.toast('照片已删除');
   },
-  adminReview(kind, idx, ok) {
+  async adminReview(kind, idx, ok) {
     const label = ok ? '通过' : '驳回';
     if (kind === 'community') {
       const txt = this.data.txt.slice();
@@ -4729,9 +4826,19 @@ Page({
       const stText = kind === 'goods' ? (ok ? '在售' : '已驳回') : (ok ? '已通过' : '已驳回');
       list[i] = Object.assign({}, list[i], { status: st, statusText: stText });
       this.setData({ [key]: list });
+      /* v1.8.57 真写云端：改 ops 状态 + 同步业务单据状态 */
+      const row = list[i] || {};
+      const opId = row._opId || (row.id && /^\d+$/.test(row.id) ? row.id : '');
+      if (opId) this.cloudSetOpStatus(opId, st);
+      if (kind === 'goods' && row.bizId) this.cloudSetBizStatus('PRODUCT', row.bizId, st);
+    }
+    if (kind === 'community') {
+      /* 住户认证审核：找当前待审 VERIFY_APPLY，写云端状态 */
+      const pending = (this.data.cloudOps || []).filter(o => o.op_type === 'VERIFY_APPLY' && o.status === 'PENDING')[0];
+      if (pending) this.cloudSetOpStatus(pending.op_id, ok ? 'APPROVED' : 'REJECTED');
     }
     this.logAction('审核' + label, kind);
-    this.toast('审核已' + label + ' ✓');
+    this.toast('审核已' + label + ' ✓' + (this._cloudLoggedIn ? '' : '（未登录·先存本机）'));
   },
   refreshCacheSize() {
     let kb = 0;
@@ -4919,6 +5026,169 @@ Page({
   },
   openLoginPage() { this.closeSheet(); this.navTo('p-login'); },
 
+  /* ============ v1.8.57 群主 / 管理员云端工作流（假功能真化） ============ */
+  cloudSetOpStatus(opId, status) {
+    if (!this._cloudLoggedIn) return;
+    return CLOUD.adminSetOpStatus(opId, status).then(r => {
+      if (r && r.error) console.warn('[ops] set status failed', r.error);
+      return r;
+    }).catch(e => console.warn('[ops] set status error', e));
+  },
+  cloudSetOpStatusById(refId, status) {
+    if (!this._cloudLoggedIn) return;
+    const row = (this.data.cloudOps || []).filter(o => o.ref_id === refId)[0];
+    if (row) this.cloudSetOpStatus(row.op_id, status);
+  },
+  cloudSetBizStatus(kind, bizId, status) {
+    if (!this._cloudLoggedIn) return;
+    return CLOUD.adminSetBizStatus(kind, bizId, status).then(r => {
+      if (r && r.error) console.warn('[biz] set status failed', r.error);
+      return r;
+    }).catch(e => console.warn('[biz] set status error', e));
+  },
+  /* 拉全部运营记录 + 业务数据，映射成后台五组列表 */
+  async loadAdminBoards() {
+    if (!this._cloudLoggedIn || this.data.opsSyncing) return;
+    this.setData({ opsSyncing: true });
+    try {
+      const [ops, users, ord, rec, flow, prod] = await Promise.all([
+        CLOUD.adminListOps('ALL', 'ALL'), CLOUD.adminListUsers(),
+        CLOUD.adminListBiz('ORDER'), CLOUD.adminListBiz('RECYCLE'),
+        CLOUD.adminListBiz('FLOW'), CLOUD.adminListBiz('PRODUCT')
+      ]);
+      const rows = r => (r && !r.error && r.data) || [];
+      const cloudOps = rows(ops).map(o => Object.assign({}, o, { contentObj: (() => {
+        try { return JSON.parse(o.content || '{}'); } catch (e) { return {}; }
+      })() }));
+      const biz = { ORDER: rows(ord), RECYCLE: rows(rec), FLOW: rows(flow), PRODUCT: rows(prod) };
+      this.setData({ cloudOps, cloudUsers: rows(users), cloudBiz: biz, cloudOpsLoaded: true, adminBoardLoaded: true, opsSyncing: false });
+      this.refreshAdminLists();
+    } catch (e) {
+      this.setData({ opsSyncing: false });
+      console.warn('[ops] load boards failed', e);
+    }
+  },
+  /* 群成员 / 群规则 / 群公告真读云端 */
+  async loadGroupCloud() {
+    if (!this._cloudLoggedIn) return;
+    try {
+      const cid = this.data.communityId || 'bt001';
+      const [mem, ops] = await Promise.all([CLOUD.hostMembers(cid), CLOUD.adminListOps('ALL', 'ALL')]);
+      const mrows = (mem && !mem.error && mem.data) || [];
+      const orows = (ops && !ops.error && ops.data) || [];
+      const states = {};
+      orows.filter(o => o.op_type === 'GROUP_MEMBER').forEach(o => {
+        try { states[o.ref_id.split('|')[1]] = JSON.parse(o.content || '{}'); } catch (e) {}
+      });
+      const rule = orows.filter(o => o.op_type === 'GROUP_RULE' && o.community_id === cid)[0];
+      const notice = orows.filter(o => o.op_type === 'GROUP_NOTICE' && o.ref_id === cid)[0];
+      const members = mrows.map((u, i) => {
+        let st = {};
+        try { st = JSON.parse((orows.filter(o => o.op_type === 'GROUP_MEMBER' && o.ref_id === (cid + '|' + u.u_id))[0] || {}).content || '{}'); } catch (e) {}
+        return { id: 'cloud' + i, cloudUid: u.u_id, name: u.owner_name || '成员',
+          role: u.role === 'host' ? '群主' : '成员', community: u.community_label || '',
+          building: '', serial: i + 1, muted: !!st.muted, kicked: !!st.kicked,
+          tag: (u.community_label || '') + ' · 云端成员' };
+      });
+      const patch = { cloudMembers: members };
+      if (rule) { try { const r = JSON.parse(rule.content || '{}'); patch.groupRules = r; if (this.store) { this.store.groupRules = r; this.persist(); } } catch (e) {} }
+      if (notice) { try { const n = JSON.parse(notice.content || '{}'); if (n.text) patch.hostNotice = n.text; } catch (e) {} }
+      this.setData(patch);
+    } catch (e) { console.warn('[group] load cloud failed', e); }
+  },
+  /* 运营记录 → 后台五组列表 */
+  mapAdminBoard(group) {
+    const ops = this.data.cloudOps || [];
+    const biz = this.data.cloudBiz || {};
+    const stText = s => ({ PENDING: '待审核', VIEWED: '已查看', PROCESSING: '处理中', APPROVED: '已通过',
+      REJECTED: '已驳回', BANNED: '已封禁', DONE: '已完成', OFF_SHELF: '已下架',
+      PENDING_REVIEW: '待审核', ON_SALE: '在售', SUSPENDED: '已暂停', EXCHANGE: '兑换完成',
+      REFUND: '退款完成', RECHARGE: '充值到账', CONSUME: '消费', TO_DELIVER: '待线下交付',
+      PUBLIC: '已发布', IGNORED: '已忽略' }[s] || s);
+    const c = o => o.contentObj || {};
+    if (group === 'ah') return ops.filter(o => o.op_type === 'HOST_APPLY').map(o => {
+      const d = c(o);
+      return { id: String(o.op_id), _opId: o.op_id, name: d.name || o.owner_name || '申请人',
+        status: o.status, statusText: stText(o.status),
+        idLine: '申请编号 ' + o.ref_id + ' · ' + String(o.created_at || '').slice(5, 16).replace('T', ' '),
+        rows: ['服务小区：' + (d.cmIds || []).join('、'), '可上门：' + (d.slots || []).join('、'), '从业经验：' + (d.exp || '未填写')] };
+    });
+    if (group === 'ag') {
+      const submitted = ops.filter(o => o.op_type === 'GOODS_SUBMIT').map(o => {
+        const d = c(o);
+        const st = o.status === 'APPROVED' ? 'ON_SALE' : (o.status === 'REJECTED' ? 'REJECTED' : 'PENDING_REVIEW');
+        return { id: o.ref_id, bizId: o.ref_id, _opId: o.op_id, title: o.title || '闲置商品',
+          status: st, statusText: stText(st), idLine: '商品编号 ' + o.ref_id,
+          cost: '¥' + (d.price || 0), sale: '¥' + (d.price || 0), catCond: (d.hpCat || '') + ' · ' + (d.hpCond || '') };
+      });
+      const listed = (biz.PRODUCT || []).map(p => ({ id: p.biz_id, bizId: p.biz_id, title: p.title || p.name || '商品',
+        status: p.status, statusText: stText(p.status), idLine: '商品编号 ' + p.biz_id,
+        cost: '—', sale: '¥' + (p.amount || 0), catCond: (p.community_id || '') }));
+      return submitted.concat(listed);
+    }
+    if (group === 'ao') {
+      const orders = (biz.ORDER || []).map(o => ({ id: o.biz_id, title: o.title || '商城订单', status: 'mall',
+        statusText: stText(o.status), idLine: '单号 ' + o.biz_id + ' · ' + String(o.created_at || '').slice(5, 16).replace('T', ' '),
+        party: '买家 ' + (o.owner_name || '—'), evidence: '金额 ¥' + (o.amount || 0), negotiations: o.status || '' }));
+      const rec = (biz.RECYCLE || []).map(o => ({ id: o.biz_id, title: '回收单 · ' + (o.title || '闲置'),
+        status: 'recycle', statusText: stText(o.status), idLine: '单号 ' + o.biz_id,
+        party: '业主 ' + (o.owner_name || '—'), evidence: '预估 ' + (o.amount || 0) + ' 克', negotiations: o.status || '' }));
+      const arb = ops.filter(o => o.op_type === 'ARBITRATION').map(o => ({ id: o.ref_id, title: '争议工单 · ' + o.title,
+        status: 'dispute', statusText: stText(o.status), idLine: '工单号 ' + o.ref_id,
+        party: c(o).party || '平台介入', evidence: '提交时间 ' + String(o.created_at || '').slice(5, 16).replace('T', ' '),
+        negotiations: o.status || '' }));
+      return arb.concat(rec, orders);
+    }
+    if (group === 'as') return (biz.FLOW || []).map(f => {
+      const isGramFlow = f.status === 'RECHARGE' || f.status === 'EXCHANGE_REFUND';
+      return { id: f.biz_id, user: f.owner_name || '—', gram: isGramFlow ? String(f.amount || 0) : '—',
+        cash: isGramFlow ? '—' : String(f.amount || 0), time: String(f.created_at || '').slice(5, 16).replace('T', ' '),
+        status: f.status, statusText: stText(f.status) };
+    });
+    if (group === 'au') {
+      const users = (this.data.cloudUsers || []).map(u => ({ id: u.u_id, name: u.owner_name || '用户',
+        phone: String(u.phone || '').replace(/(\d{3})\d{4}(\d{4})/, '$1****$2') || '—',
+        community: u.community_label || '—', gram: String(u.grams || 0),
+        status: u.role === 'BANNED' ? 'BANNED' : 'user', statusText: u.role === 'BANNED' ? '已封禁' : '正常', action: '查看' }));
+      const certs = ops.filter(o => o.op_type === 'VERIFY_APPLY').map(o => ({ id: o.ref_id, name: c(o).name || o.owner_name || '申请人',
+        phone: String(c(o).phone || '').replace(/(\d{3})\d{4}(\d{4})/, '$1****$2') || '—',
+        community: o.community_id || '—', gram: '—', status: 'cert', statusText: stText(o.status), action: '查看' }));
+      return users.concat(certs);
+    }
+    return [];
+  },
+  refreshAdminLists() {
+    if (!this.data.adminBoardLoaded) return;
+    const cur = this.data.adminOn || {};
+    ['ah', 'ag', 'ao', 'as', 'au'].forEach(g => {
+      const key = this.data[g + 'Tab'] || 'ALL';
+      const list = this.mapAdminBoard(g).filter(r => key === 'ALL' || r.status === key);
+      this.setData({ [g + 'List']: list });
+    });
+  },
+  async adminBanUser(ref) {
+    if (!ref) { this.toast('请选择用户'); return; }
+    if (!this._cloudLoggedIn) { this.toast('请先登录云端账号'); return; }
+    try {
+      const r = await CLOUD.adminSetUserRole(ref, 'BANNED');
+      if (r && r.error) { this.toast('封禁失败：' + (r.error.message || '请重试')); return; }
+      CLOUD.opsUpsert('BAN', ref, '封禁用户', { ref }, 'DONE', '').catch(() => {});
+      this.logAction('封禁用户', ref);
+      this.toast('已封禁用户：' + ref);
+      this.loadAdminBoards();
+    } catch (e) { this.toast('封禁失败，请重试'); }
+  },
+  async submitArbitration(party) {
+    if (!this._cloudLoggedIn) { this.toast('请先登录云端账号'); return; }
+    const id = 'ARB-' + Date.now();
+    try {
+      const r = await CLOUD.opsUpsert('ARBITRATION', id, '平台仲裁', { party: party || '', from: (this.data.profile || {}).nickname || '' }, 'PROCESSING', '');
+      if (r && r.error) { this.toast('提交失败：' + (r.error.message || '请重试')); return; }
+      this.logAction('提交仲裁', party || '');
+      this.toast('仲裁已提交，平台将介入处理');
+      this.loadAdminBoards();
+    } catch (e) { this.toast('提交失败，请重试'); }
+  },
   toast(msg) {
     if (this._tt) clearTimeout(this._tt);
     this.setData({ toastShow: true, toastMsg: String(msg || '') });
