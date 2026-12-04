@@ -25,7 +25,9 @@ console.log('\n[1] 隐私接口与权限声明（v1.8.28 修正：后台未开�
 assert(!(appJson.requiredPrivateInfos || []).includes('chooseLocation'), '后台接口未开通时 app.json 不声明 chooseLocation，避免上传被拦截');
 assert((appJson.requiredPrivateInfos || []).includes('getLocation'), 'getLocation 声明保留，定位不受影响');
 assert(appJson.permission && appJson.permission['scope.userLocation'] &&
-  appJson.permission['scope.userLocation'].desc.indexOf('选择小区位置') >= 0, '位置权限用途说明保留地图选点描述');
+  appJson.permission['scope.userLocation'].desc.length > 0 &&
+  appJson.permission['scope.userLocation'].desc.length <= 30,
+  '位置权限用途说明不为空且不超过 30 字符（微信 80058 硬性限制）');
 
 console.log('\n[2] 调用前授权检查');
 assert(js.includes('wx.getSetting({'), '调用地图选点前检查授权状态');
