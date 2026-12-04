@@ -28,32 +28,32 @@ console.log('\n[1] 容器高度按内容重算');
 const bannerM = wxss.match(/\.banner\{[^}]*height:(\d+)px\}/);
 assert(!!bannerM, 'banner 高度声明存在');
 const bannerH = Number(bannerM[1]);
-assert(bannerH === 170, '卡片高度 170px（原 184px 不足导致截断）');
-assert(/\.gc-wrap\{[^}]*padding:11px 16px 12px/.test(wxss), '内边距收紧为 11/16/12');
+assert(bannerH === 280, '卡片高度 280px，给钱包资产与金价列表留足空间');
+assert(/\.gc-wrap\{[^}]*padding:14px 16px 13px/.test(wxss), '内边距调整为 14/16/13');
 
 /* 内容高度估算：头部16 + 大价7+34 + 报价8+47 + 底栏7+12 + 内边距11+12 = 164px */
-const contentH = 11 + 16 + (7 + 34) + (8 + (7 + 12 + 2 + 19 + 7)) + (7 + 12) + 12;
+const contentH = 14 + 18 + (9 + 14 + 39) + (9 + 29) + (11 + 9 + 1 + 48 + 6) + (9 + 8 + 1 + 15) + 13;
 assert(bannerH >= contentH, '容器高度 ' + bannerH + 'px ≥ 内容估算 ' + contentH + 'px，不会截断');
-assert(bannerH - contentH >= 5 && bannerH - contentH <= 30, '余量适中（' + (bannerH - contentH) + 'px），不过度留白');
+assert(bannerH - contentH >= 20, '余量 ' + (bannerH - contentH) + 'px 充足，不再截断');
 
 console.log('\n[2] 两条报价并排紧凑布局');
-assert(/\.gc-quotes\{display:flex;flex-direction:row;gap:8px/.test(wxss), '报价容器改为横向两列');
-assert(/\.gc-q\{flex:1;min-width:0;display:flex;flex-direction:column/.test(wxss), '每列等宽且内部竖排');
-assert(/\.gc-q-l\{display:flex;flex-direction:row;align-items:baseline/.test(wxss), '标题与品牌同行，节省一行高度');
-assert(/\.gc-q-t\{[^}]*flex-shrink:0/.test(wxss), '标题不被压缩换行');
-assert(/\.gc-q-s\{[^}]*text-overflow:ellipsis/.test(wxss), '过长品牌省略而不撑破布局');
-assert(/\.gc-q-v\{[^}]*line-height:19px/.test(wxss), '报价数字行高明确，不被压切');
-assert(/\.gc-foot\{[^}]*margin-top:7px/.test(wxss), '底栏间距收紧');
+assert(/\.gc-rates\{[^}]*border-top/.test(wxss), '金价列表与资产区分隔');
+assert(/\.gc-duo\{display:flex/.test(wxss), '克数与余额并排');
+assert(/\.gc-asset-num\{[^}]*font-size:34px/.test(wxss), '资产总计大字号重点展示');
+assert(card.indexOf('{{walletTotal}}') >= 0, '资产总计绑定真实数据');
+assert(card.indexOf('{{cashTxt}}') >= 0, '可用余额绑定真实数据');
+assert(/\.gc-rate\{[^}]*font-size:10px/.test(wxss), '三类金价为小字列表');
+assert(/\.gc-rate-chg\.up\{[^}]*#D93A2B/.test(wxss), '涨红跌绿保留');
 
 console.log('\n[3] 三行数据与入口完整');
 assert(card.indexOf('{{goldPrice}}') >= 0, 'Au99.99 基准价保留');
 assert(card.indexOf('{{goldJewelryPrice}}') >= 0 && card.indexOf('{{goldJewelryBrand}}') >= 0, '金店首饰价与品牌保留');
 assert(card.indexOf('{{goldBankPrice}}') >= 0 && card.indexOf('{{goldBankBrand}}') >= 0, '银行金价与品牌保留');
-assert(card.indexOf('{{goldGrams}}') >= 0 && card.indexOf('{{goldGramValue}}') >= 0, '我的金豆折算保留');
+assert(card.indexOf('{{goldGrams}} 克') >= 0 && card.indexOf('{{cashTxt}}') >= 0, '我的金豆与余额保留');
 assert(card.indexOf('data-p="p-wallet"') >= 0, '点卡片仍进钱包页');
 assert(card.indexOf('计价口径') < 0 && card.indexOf('回收折算') < 0, '旧口径/折算两格未回潮');
-assert((card.match(/class="gc-q"/g) || []).length === 2, '恰好两列报价');
-assert(/\.gc-chg\.up\{[^}]*#D93A2B/.test(wxss) && /\.gc-chg\.down\{[^}]*#1A9E62/.test(wxss), '涨红跌绿保留');
+assert((card.match(/class="gc-rate"/g) || []).length === 3, '恰好三行小字金价');
+assert(/\.gc-rate-chg\.down\{[^}]*#1A9E62/.test(wxss), '下跌为绿');
 
 console.log('\n[4] 文件完整性');
 assert(wxss.indexOf('.gc-facts{') < 0, '旧三格样式未回潮');

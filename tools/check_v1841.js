@@ -31,12 +31,12 @@ const orders = wxml.slice(o, oe);
 console.log('\n[1] 金价卡重排与三类价格');
 assert(card.indexOf('计价口径') < 0 && card.indexOf('回收折算') < 0, '计价口径/回收折算已移除');
 assert(card.indexOf('gc-facts') < 0 && card.indexOf('gc-fact') < 0, '旧三格信息布局已移除');
-assert(card.indexOf('金店首饰金价') >= 0 && card.indexOf('{{goldJewelryBrand}}') >= 0 && card.indexOf('{{goldJewelryPrice}}') >= 0, '金店首饰金价与品牌已展示');
-assert(card.indexOf('银行金价') >= 0 && card.indexOf('{{goldBankBrand}}') >= 0 && card.indexOf('{{goldBankPrice}}') >= 0, '银行金价与品牌已展示');
+assert(card.indexOf('金店首饰') >= 0 && card.indexOf('{{goldJewelryBrand}}') >= 0 && card.indexOf('{{goldJewelryPrice}}') >= 0, '金店首饰金价与品牌已展示');
+assert(card.indexOf('银行金条') >= 0 && card.indexOf('{{goldBankBrand}}') >= 0 && card.indexOf('{{goldBankPrice}}') >= 0, '银行金价与品牌已展示');
 assert(card.indexOf('沪金 Au99.99') >= 0 && card.indexOf('{{goldPrice}}') >= 0, 'Au99.99 基准价保留');
 assert(card.indexOf('{{goldChangeTxt}}') >= 0 && card.indexOf('goldChangeUp?') >= 0, '涨跌仍随数据变色');
 assert(card.indexOf('{{goldDate}}') >= 0 && card.indexOf('goldLive?') >= 0, '日期与同步状态保留');
-assert(card.indexOf('{{goldGrams}} 克 ≈ ¥{{goldGramValue}}') >= 0, '我的金豆折算保留');
+assert(card.indexOf('{{goldGrams}} 克') >= 0 && card.indexOf('{{walletTotal}}') >= 0, '我的金豆与资产总计保留');
 assert(card.indexOf('catchtap="goPage" data-p="p-wallet"') >= 0 && card.indexOf('去钱包') >= 0, '点卡进我的钱包页');
 assert(wxml.match(/id="banner"/g).length === 1, '仍只有一张常驻卡，没有轮播');
 
@@ -72,9 +72,9 @@ assert(orders.indexOf('txt[872]') < 0 && orders.indexOf('{{cls[1666]}}') < 0, '�
 assert(orders.indexOf('catchtap="goBack"') < 0, 'tab 页不再保留返回按钮');
 
 console.log('\n[5] 白简风样式');
-assert(/\.banner\{[^}]*height:170px\}/.test(wxss), '卡片高度重算为 170px，避免文字截断');
-assert(/\.gc-quotes\{/.test(wxss) && /\.gc-q\{/.test(wxss) && /\.gc-q-v\{/.test(wxss), '两行金价信息样式齐全');
-assert(/\.gc-chg\.up\{[^}]*#D93A2B/.test(wxss) && /\.gc-chg\.down\{[^}]*#1A9E62/.test(wxss), '涨红跌绿保留');
+assert(/\.banner\{[^}]*height:280px\}/.test(wxss), '卡片高度放大到 280px，避免文字截断');
+assert(/\.gc-rates\{/.test(wxss) && /\.gc-rate\{/.test(wxss) && /\.gc-rate-v\{/.test(wxss), '金价小字列表样式齐全');
+assert(/\.gc-rate-chg\.up\{[^}]*#D93A2B/.test(wxss) && /\.gc-rate-chg\.down\{[^}]*#1A9E62/.test(wxss), '涨红跌绿保留');
 assert(wxss.indexOf('.gc-facts{') < 0, '旧三格样式已清理');
 assert(/\.or-card\{/.test(wxss) && /\.or-tabs\{/.test(wxss) && /\.or-price\{/.test(wxss), '订单页白简样式齐全');
 

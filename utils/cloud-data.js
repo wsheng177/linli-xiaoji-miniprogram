@@ -76,7 +76,7 @@ const recharges = createTableAccess(cloud, {
    客户端无 insert/update 策略。id 固定为 current，只保留一行当日价。 */
 const goldPrice = createTableAccess(cloud, {
   table: 'jdxj_gold_price',
-  columns: cols('id,price,prev_close,change_pct,trade_date,source,updated_at'),
+  columns: cols('id,price,prev_close,change_pct,trade_date,source,jewelry_price,jewelry_brand,bank_price,bank_brand,updated_at'),
   orderBy: { column: 'updated_at', ascending: false }
 });
 

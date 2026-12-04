@@ -36,30 +36,30 @@ assert(!fs.existsSync(path.join(root, 'images/banner-2.jpg')), 'images/banner-2.
 
 console.log('\n[2] 金价信息卡内容');
 assert(wxml.indexOf('gold-card') >= 0 && bannerHtml.indexOf('bannerIdx') < 0, '金价卡常驻，不再依赖轮播帧');
-assert(bannerHtml.indexOf('id="goldPrice"') >= 0, '金价数字节点 id 保留，便于定位');
-assert(bannerHtml.indexOf('沪金 Au99.99 · 实时金价') >= 0, '卡片标明品种与实时口径');
-assert(bannerHtml.indexOf('{{goldPrice}}') >= 0 && bannerHtml.indexOf('元/克') >= 0, '展示实时价格与单位');
+assert(bannerHtml.indexOf('gc-rate-v') >= 0, '金价以小字列表展示');
+assert(bannerHtml.indexOf('沪金 Au99.99') >= 0, '卡片标明品种');
+assert(bannerHtml.indexOf('{{goldPrice}}') >= 0 && bannerHtml.indexOf('/克') >= 0, '展示实时价格与单位');
 assert(bannerHtml.indexOf('{{goldChangeTxt}}') >= 0 && bannerHtml.indexOf('goldChangeUp?') >= 0, '涨跌随数据变色');
 assert(bannerHtml.indexOf('{{goldDate}}') >= 0 && bannerHtml.indexOf('goldLive?') >= 0, '展示更新日期与同步状态');
-assert(bannerHtml.indexOf('金店首饰金价') >= 0 && bannerHtml.indexOf('银行金价') >= 0, '含金店首饰价与银行金价');
-assert(bannerHtml.indexOf('{{goldGrams}} 克 ≈ ¥{{goldGramValue}}') >= 0, '含我的金豆实时折算');
-assert(bannerHtml.indexOf('我的金豆 {{goldGrams}} 克') >= 0, '含我的金豆折算');
+assert(bannerHtml.indexOf('金店首饰') >= 0 && bannerHtml.indexOf('银行金条') >= 0, '含金店首饰价与银行金价');
+assert(bannerHtml.indexOf('{{goldGrams}} 克') >= 0, '含我的金豆克数');
+assert(bannerHtml.indexOf('{{cashTxt}}') >= 0 && bannerHtml.indexOf('{{walletTotal}}') >= 0, '重点展示钱包余额与资产总计');
 assert(bannerHtml.indexOf('catchtap="goPage" data-p="p-wallet"') >= 0, '点卡片进入钱包页');
 
 console.log('\n[3] js 数据联动');
-assert(js.indexOf("goldChangeTxt: '—', goldChangeUp: true, goldGrams: '1.87', goldGramValue: '1436.16'") >= 0, 'data 含信息卡初值');
+assert(js.indexOf("walletTotal: '2116.16', goldPrice: '768.00'") >= 0, 'data 含钱包资产初值');
 assert(js.indexOf('const up = !/^[−\\-▼]/.test(change);') >= 0, '下跌/负号识别为 green，上涨为 red');
 assert(js.indexOf("change.replace('+', '▲').replace('-', '▼').replace('−', '▼')") >= 0, '涨跌文案统一为 ▲/▼');
 assert(js.indexOf('goldChangeTxt: changeTxt, goldChangeUp: up') >= 0, '云端金价加载后刷新涨跌');
-assert(js.indexOf('goldGrams: g.toFixed(2), goldGramValue: (g * GOLD).toFixed(2)') >= 0, '资产变化时同步刷新我的克数折算');
+assert(js.indexOf('walletTotal: (c + g * GOLD).toFixed(2)') >= 0, '资产变化时同步刷新钱包资产总计');
 assert(js.indexOf('CLOUD.goldPrice.list()') >= 0, '权威价仍来自云数据库');
 assert(js.indexOf('bannerIdx') < 0 && js.indexOf('startBanner(') < 0, 'v1.8.40 轮播状态与定时器已移除');
 
 console.log('\n[4] 白简风样式');
 assert(wxss.indexOf('.home-goldbar{') < 0 && wxss.indexOf('.gb-num{') < 0, '旧金价条样式已清理');
-assert(/\.banner\{[^}]*height:170px\}/.test(wxss), '卡片高度按紧凑排版重算为 170px');
-assert(/\.gc-wrap\{/.test(wxss) && /\.gc-quotes\{/.test(wxss) && /\.gc-foot\{/.test(wxss), '信息卡布局样式齐全');
-assert(/\.gc-chg\.up\{[^}]*#D93A2B/.test(wxss) && /\.gc-chg\.down\{[^}]*#1A9E62/.test(wxss), '涨红跌绿符合国内习惯');
+assert(/\.banner\{[^}]*height:280px\}/.test(wxss), '卡片高度放大到 280px 容纳钱包资产与金价列表');
+assert(/\.gc-wrap\{/.test(wxss) && /\.gc-asset\{/.test(wxss) && /\.gc-rates\{/.test(wxss) && /\.gc-foot\{/.test(wxss), '信息卡布局样式齐全');
+assert(/\.gc-rate-chg\.up\{[^}]*#D93A2B/.test(wxss) && /\.gc-rate-chg\.down\{[^}]*#1A9E62/.test(wxss), '涨红跌绿符合国内习惯');
 assert(/\.home-noticebar\{margin:8px 16px 4px/.test(wxss), '播报栏顶部留白已补');
 
 console.log('\n[5] 版本号四处一致（通用写法）');
