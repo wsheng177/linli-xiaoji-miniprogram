@@ -16,13 +16,12 @@ assert(wxml.includes('wx:for="{{homePicks}}"'), '推荐位未改为 wx:for');
 assert(wxml.includes('catchtap="openHomePick"'), '推荐位点击未绑定');
 assert(wxml.includes('catchtap="openHomeGroup"'), '社区卡点击未绑定');
 assert(wxml.includes('catchtap="openHomeCall"'), '呼叫卡未绑定');
-assert(wxml.includes('bannerIdx==='), 'banner 轮播未绑定');
-assert(wxml.includes('catchtap="pickBanner"'), '指示器不可点');
+assert(wxml.includes('id="banner"') && wxml.includes('gold-card'), '首页常驻金价卡未绑定');
 assert((wxml.match(/catchtap="openHomeGroup"/g) || []).length === 3, '社区卡不是 3 张');
 assert(!wxml.includes('{{txt[0]}}'), '定位仍写死 txt[0]');
 assert(wxml.includes('{{communityLabel}}'), '定位未跟随社区');
 assert(js.includes('refreshHomePicks()'), '缺 refreshHomePicks');
-assert(js.includes('startBanner()'), '缺 startBanner');
+assert(!js.includes('startBanner(') && !js.includes('bannerIdx'), '轮播逻辑未清干净');
 assert(js.includes("kind === 'homeCall'"), '缺 homeCall 菜单分支');
 assert(txt[94].includes('社区闲置') && !txt[94].includes('v3.0'), '页脚版本文案未修');
 assert(txt[19] === '' && txt[23] === '' && txt[27] === '' && txt[31] === '', '首页假换行未清');
@@ -67,7 +66,6 @@ const ctx = {
     this.setData({ homePicks: picks });
   },
   openHomePick(e) { const i = Number(e.currentTarget.dataset.i); if (i >= 0) this.navTo('p-detail', { _pIndex: i }); },
-  pickBanner(e) { this.setData({ bannerIdx: Number(e.currentTarget.dataset.i) || 0 }); },
   openHomeCall() { this.openMenuSheet('homeCall', [{code:'publish'},{code:'visit'},{code:'mine'}], '呼叫上门回收'); },
   openHomeGroup(e) { const c = e.currentTarget.dataset.c || 'bt001'; this._homeGroup = c; this.navTo('p-group', { _homeGroup: c }); }
 };
@@ -82,10 +80,10 @@ ctx.openHomePick({ currentTarget: { dataset: { i: 4 } } });
 assert(calls.some(c => c[0] === 'nav' && c[1] === 'p-detail' && c[2]._pIndex === 4), '推荐位点击未开对应详情');
 console.log('OK 推荐位随商城数据 / 点击开对商品');
 
-console.log('== banner 轮播 ==');
-ctx.pickBanner({ currentTarget: { dataset: { i: 2 } } });
-assert.strictEqual(ctx.data.bannerIdx, 2, '指示器切换失败');
-console.log('OK 指示器切换');
+console.log('== 首页常驻金价卡 ==');
+assert((wxml.match(/id="banner"/g) || []).length === 1, '首页应只有一张金价卡');
+assert(wxml.indexOf('catchtap="goPage" data-p="p-exchange"') >= 0, '金价卡点击进入克数明细');
+console.log('OK 单卡常驻 / 无轮播');
 
 console.log('== 社区群 / 呼叫 ==');
 ctx.openHomeGroup({ currentTarget: { dataset: { c: 'bt002' } } });

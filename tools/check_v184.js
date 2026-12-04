@@ -24,9 +24,9 @@ assert(js.includes('adminReview('), '后台审核按钮仍是空 toast');
 assert(js.includes("case 'togCheck': {"), '记住账号勾选未真实落库');
 assert(js.includes("密码需至少 8 位且包含字母和数字"), '后台登录未做密码校验');
 assert(js.includes("验证码不正确"), '后台登录未做验证码校验');
-assert(js.includes('onShow() {') && js.includes('this.startBanner()'), '返回首页后轮播未恢复');
+assert(js.includes('onShow() {') && js.includes('this.startNoticeTicker()'), '返回首页后通知播报未恢复');
 assert(js.includes('pickAddress(e) { this.setDefault(e); }'), '地址卡点击仍是假选择');
-console.log('OK 静态检查：版本 / 文案 / 上传 / 审核 / 登录 / 轮播 / 筛选绑定');
+console.log('OK 静态检查：版本 / 文案 / 上传 / 审核 / 登录 / 播报 / 筛选绑定');
 
 /* ---------- 运行时 mock 检查 ---------- */
 let cfg = null;
@@ -179,12 +179,13 @@ assert.strictEqual(ctx.data.txt[1105], '已驳回');
 assert.strictEqual(ctx.data.acTab, 'REJECTED');
 console.log('OK 后台审核：商品 / 小区状态真实改变');
 
-/* 返回首页轮播恢复 */
+/* 返回首页：金价卡常驻，只恢复通知播报 */
 ctx.data.cur = 'p-home';
 ctx.onShow();
-assert(ctx._bannerTimer, 'onShow 未恢复轮播');
-ctx.stopBanner();
-console.log('OK 页面返回：首页轮播计时器恢复');
+assert(ctx._noticeTimer, 'onShow 未恢复通知播报');
+assert(!ctx._bannerTimer, '首页不应再启动轮播计时器');
+ctx.stopNoticeTicker();
+console.log('OK 页面返回：通知播报恢复 / 无轮播计时器');
 
 console.log('\nALL PASS — v1.8.4 全站 BUG 复查校验通过');
 process.exit(0);

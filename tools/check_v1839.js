@@ -1,6 +1,6 @@
 /* v1.8.39 专项校验：顶部金价横条搬入首页广告位，广告卡改成实时金价信息卡
  * 1) 旧顶部金价条与旧广告帧（banner-2.jpg / txt[10..12]）已移除
- * 2) banner 第二帧为金价信息卡：实时价/涨跌/日期/口径/折算/我的克数/兑换说明
+ * 2) banner 位置为常驻金价信息卡（v1.8.40 起取消轮播）：实时价/涨跌/日期/口径/折算/我的克数/兑换说明
  * 3) js 数据字段与 loadGoldPrice、applyAssets 联动（涨跌色向 + 克数折算）
  * 4) 首帧改为金价卡、轮播时长放宽到 5 秒
  * 5) wxss 旧金价条样式清理，新增白简风信息卡样式
@@ -35,7 +35,7 @@ assert(bannerHtml.indexOf('{{txt[10]}}') < 0 && bannerHtml.indexOf('{{txt[12]}}'
 assert(!fs.existsSync(path.join(root, 'images/banner-2.jpg')), 'images/banner-2.jpg 不在代码包内');
 
 console.log('\n[2] 金价信息卡内容');
-assert(bannerHtml.indexOf("bannerIdx===1?' on':''") >= 0, '金价卡位于 banner 第二帧');
+assert(wxml.indexOf('gold-card') >= 0 && bannerHtml.indexOf('bannerIdx') < 0, '金价卡常驻，不再依赖轮播帧');
 assert(bannerHtml.indexOf('id="goldPrice"') >= 0, '金价数字节点 id 保留，便于定位');
 assert(bannerHtml.indexOf('沪金 Au99.99 · 实时金价') >= 0, '卡片标明品种与实时口径');
 assert(bannerHtml.indexOf('{{goldPrice}}') >= 0 && bannerHtml.indexOf('元/克') >= 0, '展示实时价格与单位');
@@ -44,7 +44,7 @@ assert(bannerHtml.indexOf('{{goldDate}}') >= 0 && bannerHtml.indexOf('goldLive?'
 assert(bannerHtml.indexOf('上金所 Au99.99') >= 0 && bannerHtml.indexOf('群主验货按当日价') >= 0, '含计价口径与回收折算说明');
 assert(bannerHtml.indexOf('{{goldGrams}}克 ≈ ¥{{goldGramValue}}') >= 0, '含我的金豆实时折算');
 assert(bannerHtml.indexOf('可兑余额，仅限商城消费') >= 0, '含兑换规则说明');
-assert(bannerHtml.indexOf('catchtap="openBanner" data-i="1"') >= 0, '点卡片进入克数明细页');
+assert(bannerHtml.indexOf('catchtap="goPage" data-p="p-exchange"') >= 0, '点卡片进入克数明细页');
 
 console.log('\n[3] js 数据联动');
 assert(js.indexOf("goldChangeTxt: '—', goldChangeUp: true, goldGrams: '1.87', goldGramValue: '1436.16'") >= 0, 'data 含信息卡初值');
@@ -53,8 +53,7 @@ assert(js.indexOf("change.replace('+', '▲').replace('-', '▼').replace('−',
 assert(js.indexOf('goldChangeTxt: changeTxt, goldChangeUp: up') >= 0, '云端金价加载后刷新涨跌');
 assert(js.indexOf('goldGrams: g.toFixed(2), goldGramValue: (g * GOLD).toFixed(2)') >= 0, '资产变化时同步刷新我的克数折算');
 assert(js.indexOf('CLOUD.goldPrice.list()') >= 0, '权威价仍来自云数据库');
-assert(js.indexOf("bannerIdx: 1, val7: '', homePicks: []") >= 0, '首帧直接展示金价卡');
-assert(js.indexOf('}, 5000);') >= 0, '轮播间隔放宽到 5 秒');
+assert(js.indexOf('bannerIdx') < 0 && js.indexOf('startBanner(') < 0, 'v1.8.40 轮播状态与定时器已移除');
 
 console.log('\n[4] 白简风样式');
 assert(wxss.indexOf('.home-goldbar{') < 0 && wxss.indexOf('.gb-num{') < 0, '旧金价条样式已清理');

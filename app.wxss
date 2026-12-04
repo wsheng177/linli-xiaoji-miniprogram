@@ -32,19 +32,7 @@ button,input,textarea{font-family:-apple-system,"PingFang SC","Helvetica Neue","
 .cat .ct{font-size:11.5px;color:#222}
 
 .banner{margin:10px 10px 0;border-radius:8px;overflow:hidden;position:relative;height:160px}
-.banner .b-item{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;padding:0 20px;color:#fff;opacity:0;transition:opacity .4s}
-.banner .b-item.on{opacity:1}
-.banner .bt{font-size:20px;font-weight:800;letter-spacing:1px}
-.banner .bs{font-size:12px;opacity:.92;margin-top:7px}
-.banner .btn2{display:inline-block;margin-top:11px;background:#fff;color:#E1251B;border-radius:14px;padding:5px 14px;font-size:11.5px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.14)}
-.banner .btn2.gold{background:linear-gradient(135deg,#FFE9A8,#E8B23A 55%,#C48A1C);color:#3A2C10;text-shadow:0 1px 0 rgba(255,255,255,.4)}
-.dots{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);display:flex;gap:4px}
-.dots .mp-i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.5)}
-.dots .mp-i.on{width:12px;border-radius:3px;background:#fff}
-.banner .b-corner{position:absolute;right:0;top:0;background:rgba(0,0,0,.22);color:#FFE9B8;font-size:10px;padding:3px 10px;border-radius:0 0 0 12px;letter-spacing:.1em;z-index:3}
-.banner .b-img{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:0;display:block}
-.banner .b-mask{position:absolute;top:0;right:0;bottom:0;left:0;z-index:1;pointer-events:none}
-.banner .b-txt{position:relative;z-index:2;text-shadow:0 1px 6px rgba(0,0,0,.30)}
+.gold-card{background:#FBF8F3;cursor:pointer}
 
 .seckill{margin:10px 10px 0;background:#fff;border-radius:8px;display:flex;overflow:hidden}
 .sk-left{width:66px;background:linear-gradient(160deg,#FF7A1A,#E1251B);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;flex-shrink:0}
@@ -664,8 +652,6 @@ view,text,image,input,scroll-view{-webkit-font-smoothing:antialiased}
 .sec-t{position:relative;padding-left:18px!important;letter-spacing:.2px}
 .sec-t::before{content:"";position:absolute;left:10px;top:50%;transform:translateY(-50%);width:4px;height:16px;border-radius:2px;background:linear-gradient(180deg,#FF7A1A,#E1251B)}
 
-/* --- Banner 圆角与按钮质感 --- */
-.banner .btn2{border-radius:16px;padding:6px 16px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,.18)}
 
 /* --- 按钮：渐变 + 柔阴影 + 按压缩放 --- */
 .hd-search .btn,.dock .btn2,.sched-card .f .b{border-radius:16px;letter-spacing:.2px;transition:transform .12s ease,box-shadow .12s ease}
@@ -918,13 +904,6 @@ page{background:#F6F4F1}
    小集补贴栏由深金黑卡改白卡；四宫格/社区卡彩色块降为浅底 + 深色图标。
    全部用 .ph-home 隔离，不影响其它页共用类名。 */
 .ph-home .banner{box-shadow:0 1px 2px rgba(20,20,20,.03),0 6px 18px rgba(20,20,20,.05)!important}
-.ph-home .banner .b-item{color:#1A1714!important}
-.ph-home .banner .b-txt{text-shadow:none!important}
-.ph-home .banner .bt{font-size:18px!important;letter-spacing:.2px!important;line-height:1.3}
-.ph-home .banner .bs{color:#6E6E73!important;opacity:1!important;margin-top:5px!important}
-.ph-home .banner .btn2{background:#fff!important;color:#E1251B!important;box-shadow:0 1px 4px rgba(20,20,20,.08)!important}
-.ph-home .banner .btn2.gold{background:#FBF1DC!important;color:#8A5A22!important;-webkit-text-fill-color:#8A5A22!important}
-.ph-home .banner .b-corner{background:rgba(255,255,255,.72)!important;color:#9A9A9A!important}
 /* 小集补贴：深金黑 → 白卡 + 细边；金色文字降级为深金/深红 */
 .ph-home .subsidy{background:#fff!important;border:1px solid #F0EDE8!important;box-shadow:0 1px 2px rgba(20,20,20,.03),0 6px 18px rgba(20,20,20,.05)!important}
 .ph-home .subsidy::after{background:radial-gradient(circle,rgba(232,178,58,.10),transparent 70%)!important}

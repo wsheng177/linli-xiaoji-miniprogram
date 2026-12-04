@@ -65,7 +65,6 @@ const SORT_BY_N = { 185: '综合', 186: '销量', 187: '价格' };
 const ORDER_ST_LABEL = { PENDING_HOST: '待群主确认', TO_DELIVER: '待线下交付', DONE: '已完成', AFTER_SALE: '售后' };
 /* v1.8.3 首页真联动：推荐位 / banner 落地 / 社区群 */
 const HOME_PICK_IDS = [1, 0, 2, 4, 7];   // 首页补贴区精选：小白鞋/包/开衫/泰迪熊/口红
-const HOME_BANNERS = ['p-publish', 'p-exchange', 'p-publish']; // 发布/了解克数/呼叫上门
 /* v1.8.33 首页通知播报栏：轮播通知页真实标题，点整条进通知页 */
 const HOME_NOTICES = ['住户认证已通过 · 现在可以加入社区群了', '克数已到账 · 0.68 克已入钱包，可兑换余额', '群主已接单 · 预约今日 14:00-17:00 上门', '商品审核已通过 · 已在社区商城上架', '预订商品已备货 · 可前往服务点自提', '平台规则更新 · 社区公约新增争议处理条款'];
 const HOME_GROUPS = {
@@ -195,7 +194,7 @@ Page({
     onMap: Object.assign({}, ONMAP0),
     val: Object.assign({}, VAL0),
     /* v1.8.3 首页真联动状态 */
-    bannerIdx: 1, val7: '', homePicks: [],
+    val7: '', homePicks: [],
     /* v1.8.33 首页通知播报栏：轮播文字 + 点击进通知页 */
     noticeTicker: HOME_NOTICES[0], noticeIdx: 0,
     /* v1.8.3 各页 tab 真筛选状态 */
@@ -442,9 +441,8 @@ Page({
     if (patch && patch.data && typeof patch.data === 'object') this.setData(patch.data);
     if (this._orderTab) this.setData({ orderTab: this._orderTab });
     this.syncOrderTabMap(this.data.orderTab);
-    /* v1.8.3 首页真联动：推荐商品 + banner 自动轮播 + 群聊头部按来源群渲染 */
+    /* v1.8.40 首页真联动：推荐商品 + 常驻金价卡 + 群聊头部按来源群渲染 */
     this.refreshHomePicks();
-    this.startBanner();
     this.startNoticeTicker();
     /* v1.8.31 动态金价：先套本机缓存，再异步拉云端当日价刷新首页金价条与全站折算 */
     this.loadGoldPrice();
@@ -2600,30 +2598,15 @@ Page({
   stopNoticeTicker() {
     if (this._noticeTimer) { clearInterval(this._noticeTimer); this._noticeTimer = null; }
   },
-  /* banner 三张自动轮播，指示器可点 */
-  startBanner() {
-    this.stopBanner();
-    this._bannerTimer = setInterval(() => {
-      if (!this.data || this.data.cur !== 'p-home') return;
-      this.setData({ bannerIdx: (this.data.bannerIdx + 1) % HOME_BANNERS.length });
-    }, 5000);
-  },
-  stopBanner() {
-    if (this._bannerTimer) { clearInterval(this._bannerTimer); this._bannerTimer = null; }
-  },
-  pickBanner(e) {
-    const i = Number(e.currentTarget.dataset.i) || 0;
-    this.setData({ bannerIdx: i });
-  },
-  onHide() { this.stopBanner(); this.stopNoticeTicker(); },
-  /* v1.8.4：从子页返回时恢复轮播，并把本地新增的订单 / 流水 / 推荐位刷新一遍 */
+  onHide() { this.stopNoticeTicker(); },
+  /* v1.8.4：从子页返回时刷新本地新增的订单 / 流水 / 推荐位 */
   onShow() {
     /* v1.8.26：从弹窗确认后跳新页时旧页弹层延后到返回时再关，避免关闭动画造成「闪一下首页」 */
     if (this._closeSheetOnShow) {
       this._closeSheetOnShow = false;
       this.closeSheet();
     }
-    if (this.data && this.data.cur === 'p-home') { this.startBanner(); this.startNoticeTicker(); }
+    if (this.data && this.data.cur === 'p-home') { this.startNoticeTicker(); }
     if (!this.store) return;
     this.refreshNotices();
     this.refreshWalletBills();
@@ -2653,14 +2636,8 @@ Page({
     this.refreshGeneratedName();
   },
   onUnload() {
-    this.stopBanner();
     this.stopNoticeTicker();
     if (this._codeTimer) { clearInterval(this._codeTimer); this._codeTimer = null; }
-  },
-  openBanner(e) {
-    const i = Number(e.currentTarget.dataset.i) || 0;
-    const target = HOME_BANNERS[i] || 'p-publish';
-    this.navTo(target);
   },
   /* 呼叫上门：弹层走真实动作 */
   openHomeCall() {
@@ -2958,7 +2935,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.39\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.40\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
