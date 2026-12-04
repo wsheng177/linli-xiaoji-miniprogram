@@ -1556,3 +1556,22 @@ image[catchtap="goBack"]{cursor:pointer}
 .np-ca-picker.ph{color:#A8A8AE}
 .np-ca-state{margin-top:12px;padding:10px 12px;border-radius:9px;background:#F3FAF6;color:#1E9E6A;font-size:12px;line-height:1.5}
 .np-ca-foot{margin:14px 2px 0;font-size:11px;color:#9A9A9E;line-height:1.6}
+/* v1.8.34 输入框高度基准：所有输入类给明确高度与行高，修复文字被压切一半 */
+.mp-input{height:36px;line-height:36px}
+.in{height:44px;line-height:22px;padding:10px 12px;border:1px solid #EEE;border-radius:8px;box-sizing:border-box;font-size:13px;color:#222;outline:none;width:100%;font-family:-apple-system,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif}
+.in.mp-input,.in.in-ro.mp-input{height:44px;line-height:22px}
+.in.mp-textarea.mp-input,.mp-textarea{height:74px;line-height:1.6;padding:10px 12px;box-sizing:border-box}
+.chat-input .mp-input{height:38px;line-height:20px;padding:9px 13px;border-radius:19px}
+.hd-search .mp-input{height:34px;line-height:34px;padding:0}
+.home-search-input{height:33px;line-height:33px;padding:0}
+.price-input .mp-input{height:30px;line-height:30px}
+.stepper .mp-input{line-height:38px}
+.np-search-box input{height:36px;line-height:36px}
+.np-edit-input{height:36px;line-height:36px}
+.np-field-i{height:44px;line-height:44px}
+.np-reg-phone-i{height:44px;line-height:44px}
+.np-hub-search-input{height:34px;line-height:34px}
+.np-rc-input{height:34px;line-height:34px}
+.np-ca-input{height:46px;line-height:24px;padding:10px 12px}
+.admin-in.mp-input{height:41px;line-height:41px}
+.ex-num.mp-input{height:40px;line-height:40px}
