@@ -21,7 +21,7 @@ const txt = read('utils/txt.js');
 const pkg = JSON.parse(read('package.json'));
 
 console.log('\n[1] 版本与页面改名');
-assert(pkg.version === '1.8.51' || pkg.version === '1.8.50', 'package.json 版本可读且已升版或待升版');
+assert(/^1\.8\.\d+$/.test(pkg.version), 'package.json 版本格式正确：' + pkg.version);
 assert(wxml.includes('<view class="np-title">帮助与反馈</view>'), '帮助页标题改为帮助与反馈');
 assert(wxml.includes('data-p="p-service"><text class="np-row-l">帮助与反馈</text>'), '设置入口改名帮助与反馈');
 assert(txt.includes('"帮助与反馈"'), '静态文案数组同步为帮助与反馈');
@@ -73,7 +73,7 @@ for (const p of ['p-service', 'p-feedback']) assert(wxml.includes("cur==='" + p 
 assert(!wxml.includes('catchtap="goGroupChat"><text class="np-row-l">在线客服'), '帮助页不再重复群聊入口');
 
 console.log('\n[7] 版本一致性');
-assert(js.includes('v1.8.51') || pkg.version === '1.8.51', '关于页或包版本已升到 v1.8.51');
-assert(wxml.includes('>v1.8.51<'), '设置页版本显示 v1.8.51');
+assert(js.includes('版本 v' + pkg.version), '关于页版本与包版本一致');
+assert(wxml.includes('>v' + pkg.version + '<'), '设置页版本与包版本一致');
 
 console.log('\n===== v1.8.51 PASS ' + pass + ' 项 =====');

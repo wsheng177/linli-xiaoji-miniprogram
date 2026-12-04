@@ -1604,3 +1604,13 @@ image[catchtap="goBack"]{cursor:pointer}
 .np-ca-types{display:flex;gap:10px}
 .np-ca-type{flex:1;text-align:center;padding:9px 0;border:1px solid #ECECEE;border-radius:9px;background:#fff;color:#6B7075;font-size:13px;line-height:18px}
 .np-ca-type.on{border-color:#E1251B;background:rgba(225,37,27,.06);color:#E1251B;font-weight:700}
+/* v1.8.52 意见反馈照片 */
+.np-fb-photo-hint{padding:2px 14px 0;font-size:11px;color:#9BA1A8}
+.np-fb-photos{display:flex;gap:8px;flex-wrap:wrap;padding:8px 14px 0}
+.np-fb-shot-wrap{position:relative;width:64px;height:64px}
+.np-fb-shot{width:64px;height:64px;border-radius:8px;display:block;background:#F5F6F7}
+.np-fb-shot-del{position:absolute;top:-5px;right:-5px;width:18px;height:18px;line-height:16px;text-align:center;border-radius:50%;background:#333335;color:#fff;font-size:13px}
+.np-fb-shot-add{width:64px;height:64px;border:1px dashed #E3E6E9;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#9BA1A8;background:#FAF7F2}
+.np-fb-plus{font-size:22px;line-height:24px}
+.np-fb-add-t{font-size:10px;line-height:14px}
+.np-fb-shots{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}

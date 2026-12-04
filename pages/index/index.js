@@ -2588,7 +2588,7 @@ Page({
       hotWords: ['小白鞋', '米色包', '针织开衫', '香水', '泰迪熊', '儿童玩具'],
       fbTypes: ['意见建议', '系统问题', '投诉', '其他'],
       fbTargets: ['群主', '管理员'],
-      fbType: '意见建议', fbTarget: '管理员', feedbackText: '',
+      fbType: '意见建议', fbTarget: '管理员', feedbackText: '', fbPhotos: [],
       openFaq: -1,
       faqs: [
         { q: '小金豆怎么换算成钱？', a: '打开首页金价卡可看当日上金所 Au99.99 实时牌价；在钱包页点「兑换」，按当日牌价折算成钱包余额。兑换是单向的，余额只能在商城消费。' },
@@ -3075,13 +3075,14 @@ Page({
   },
   clearCache() {
     /* 只清临时界面状态，不动账号 / 订单 / 地址 / 钱包等用户数据 */
-    this.setData({ searchKw: '', searchResult: [], searched: false, feedbackText: '', openFaq: -1 });
+    this.setData({ searchKw: '', searchResult: [], searched: false, feedbackText: '', fbPhotos: [], openFaq: -1 });
+    this._fbPhotoData = [];
     this.refreshCacheSize();
     this.toast('临时状态已清理，用户数据已保留');
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.51\n\n以社区为单位的闲置回收与邻里交易平台。校园与社区共用同一套流程。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.52\n\n以社区为单位的闲置回收与邻里交易平台。校园与社区共用同一套流程。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -3093,6 +3094,69 @@ Page({
   pickFbType(e) { this.setData({ fbType: e.currentTarget.dataset.t }); },
   pickFbTarget(e) { this.setData({ fbTarget: e.currentTarget.dataset.t }); },
   onFeedbackInput(e) { this.setData({ feedbackText: e.detail.value }); },
+  /* v1.8.52 反馈照片：最多 3 张，压缩后以 base64 随反馈写入云表 images 列。
+     小程序 SDK 不支持二进制上传，故走云数据库 text 列；本地预览用持久化路径，不占 setData 体积。 */
+  addFbPhoto() {
+    const left = 3 - (this.data.fbPhotos || []).length;
+    if (left <= 0) { this.toast('最多添加 3 张照片'); return; }
+    const pick = paths => {
+      Promise.all(paths.slice(0, left).map(p => this.prepareFbPhoto(p))).then(results => {
+        const ok = results.filter(Boolean);
+        if (!ok.length) { this.toast('照片处理失败，请重试'); return; }
+        this._fbPhotoData = (this._fbPhotoData || []).concat(ok.map(x => x.data));
+        const finalData = this._fbPhotoData.slice(-3);
+        this._fbPhotoData = finalData;
+        const all = (this.data.fbPhotos || []).concat(ok.map(x => ({ path: x.path }))).slice(-3);
+        this.setData({ fbPhotos: all });
+      });
+    };
+    if (wx.chooseMedia) {
+      wx.chooseMedia({ count: left, mediaType: ['image'], sizeType: ['compressed'], sourceType: ['album', 'camera'],
+        success: res => { const ps = (res.tempFiles || []).map(f => f.tempFilePath).filter(Boolean); if (ps.length) pick(ps); },
+        fail: () => {} });
+    } else if (wx.chooseImage) {
+      wx.chooseImage({ count: left, sizeType: ['compressed'], sourceType: ['album', 'camera'],
+        success: res => { const ps = res.tempFilePaths || []; if (ps.length) pick(ps); }, fail: () => {} });
+    } else { this.toast('当前环境不支持选图'); }
+  },
+  prepareFbPhoto(src) {
+    return new Promise(resolve => {
+      const read = path => {
+        const mime = /\.png$/i.test(path) ? 'data:image/png;base64,' : 'data:image/jpeg;base64,';
+        wx.getFileSystemManager().readFile({ filePath: path, encoding: 'base64',
+          success: r => {
+            const data = mime + (r.data || '');
+            if (data.length > 300000) { this.toast('单张照片过大，请换一张'); resolve(null); return; }
+            resolve({ path: path, data: data });
+          }, fail: () => resolve(null) });
+      };
+      const compress = path => {
+        if (!wx.compressImage) { read(path); return; }
+        wx.compressImage({ src: path, quality: 60, success: r => read(r.tempFilePath || path), fail: () => read(path) });
+      };
+      try { STORE.persistImage(src, 'fb_' + Date.now() + '_' + Math.floor(Math.random() * 1000), saved => compress(saved || src)); }
+      catch (e) { compress(src); }
+    });
+  },
+  previewFbPhoto(e) {
+    const group = e.currentTarget.dataset.group || 'form';
+    if (group === 'list') {
+      const urls = e.currentTarget.dataset.p ? [e.currentTarget.dataset.p] : [];
+      if (urls.length) wx.previewImage({ current: urls[0], urls: urls });
+      return;
+    }
+    const i = Number(e.currentTarget.dataset.i || 0);
+    const urls = (this.data.fbPhotos || []).map(x => x.path);
+    if (urls.length) wx.previewImage({ current: urls[i] || urls[0], urls: urls });
+  },
+  removeFbPhoto(e) {
+    const i = Number(e.currentTarget.dataset.i);
+    const photos = (this.data.fbPhotos || []).slice();
+    if (i < 0 || i >= photos.length) return;
+    photos.splice(i, 1);
+    if (this._fbPhotoData) this._fbPhotoData.splice(i, 1);
+    this.setData({ fbPhotos: photos });
+  },
   /* v1.8.51 意见反馈真功能：本地先落库 + 真写云数据库 jdxj_feedbacks；
      反馈对象（群主/管理员）写入 content，便于平台按对象分流处理。 */
   async submitFeedback() {
@@ -3102,21 +3166,26 @@ Page({
     const p = n => String(n).padStart(2, '0');
     const d = new Date();
     const item = { id: 'fb' + Date.now(), type: this.data.fbType, target: target, text: t,
+      photos: (this.data.fbPhotos || []).map(x => x.path),
       statusText: '已提交 · 平台已收到',
       time: p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) };
     /* 游客提交也先静默建真实云会话，保证反馈真的入库而不是只存本机 */
     const ok = await this.ensureApplySession();
     if (!ok) { this.toast('提交失败：登录失败，请稍后重试'); return; }
+    const images = JSON.stringify(this._fbPhotoData || []);
+    if (images.length > 950000) { this.toast('照片太大，请删掉几张再提交'); return; }
     const payload = {
       type: item.type,
       content: '【反馈给' + target + '】' + t,
+      images: images,
       owner_name: (this.data.profile || {}).nickname || (this.data.profile || {}).name || null
     };
     const r = await CLOUD.feedbacks.create(payload);
     if (r && r.error) { this.toast('提交失败：请稍后重试'); return; }
     const list = [item].concat(this.data.feedbacks || []);
     this.store.feedbacks = list; this.persist();
-    this.setData({ feedbacks: list, feedbackText: '' });
+    this.setData({ feedbacks: list, feedbackText: '', fbPhotos: [] });
+    this._fbPhotoData = [];
     this.refreshNotices();
     this.toast('反馈已提交 ✓ 感谢你的建议');
   },

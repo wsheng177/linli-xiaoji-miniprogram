@@ -431,7 +431,7 @@
   <view class="np-card np-mt12">
     <view class="np-row" catchtap="goPage" data-p="p-privacy"><text class="np-row-l">隐私政策</text><text class="np-arrow">›</text></view>
     <view class="np-row" catchtap="goPage" data-p="p-agreement"><text class="np-row-l">用户协议</text><text class="np-arrow">›</text></view>
-    <view class="np-row np-row-last" catchtap="aboutApp"><text class="np-row-l">关于金豆小集</text><text class="np-row-r">v1.8.51</text><text class="np-arrow">›</text></view>
+    <view class="np-row np-row-last" catchtap="aboutApp"><text class="np-row-l">关于金豆小集</text><text class="np-row-r">v1.8.52</text><text class="np-arrow">›</text></view>
   </view>
   <!-- v1.8.5 账号闭环：登录 / 退出 / 注销 -->
   <view class="np-card np-mt12" wx:if="{{loggedIn}}">
@@ -547,6 +547,14 @@
     </view>
     <textarea class="np-fb-text" placeholder="请描述你的意见建议、系统问题或投诉内容，越具体越便于处理…" value="{{feedbackText}}" bindinput="onFeedbackInput" maxlength="500"/>
     <view class="np-fb-count">{{feedbackText.length}}/500</view>
+    <view class="np-fb-photo-hint">添加照片（最多 3 张，可拍照或从相册选）</view>
+    <view class="np-fb-photos">
+      <view class="np-fb-shot-wrap" wx:for="{{fbPhotos}}" wx:key="path">
+        <image class="np-fb-shot" src="{{item.path}}" mode="aspectFill" data-i="{{index}}" catchtap="previewFbPhoto"/>
+        <view class="np-fb-shot-del" data-i="{{index}}" catchtap="removeFbPhoto">×</view>
+      </view>
+      <view class="np-fb-shot-add" wx:if="{{fbPhotos.length < 3}}" catchtap="addFbPhoto"><text class="np-fb-plus">＋</text><text class="np-fb-add-t">照片</text></view>
+    </view>
     <view class="np-fb-submit" catchtap="submitFeedback" hover-class="u-press" hover-stay-time="80">提交反馈</view>
   </view>
   <view class="np-tip">反馈将真实保存到平台，处理进度可在「消息通知」查看。联系手机号：{{profile.phone || '未填写'}}（可在个人资料中修改）</view>
@@ -556,6 +564,9 @@
       <view class="np-fb-item" wx:for="{{feedbacks}}" wx:key="id">
         <view class="np-fb-item-h"><text class="np-fb-tag">{{item.type}}</text><text class="np-fb-tag alt">反馈给{{item.target || '管理员'}}</text><text class="np-fb-time">{{item.time}}</text></view>
         <view class="np-fb-item-c">{{item.text}}</view>
+        <view class="np-fb-shots" wx:if="{{item.photos && item.photos.length}}">
+          <image wx:for="{{item.photos}}" wx:for-item="p" wx:key="*this" src="{{p}}" mode="aspectFill" class="np-fb-shot" data-group="list" data-p="{{p}}" catchtap="previewFbPhoto"/>
+        </view>
         <view class="np-fb-item-s">{{item.statusText || '已提交 · 平台已收到'}}</view>
       </view>
     </view>
