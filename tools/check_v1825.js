@@ -113,7 +113,7 @@ ctx.recalcDistances(G.BAOTOU_CENTER.lat, G.BAOTOU_CENTER.lng);
 ctx.filterCommunities('富力院士廷');
 assert(ctx.data.communityList.length === 2 && ctx.data.communityList.every(c => c.distKm > 10),
   '搜索命中 10 公里外的富力院士廷一期/二期');
-assert(ctx.data.hubListTitle === '搜索结果 · 全城', '搜索标题正确');
+assert(ctx.data.hubListTitle === '搜索结果 · 全部收录 · 按距离排序', '搜索标题正确（v1.8.58 全库收录）');
 
 /* 定位失败：回退参考位置，不冒充真实定位 */
 global.wx.getLocation = o => { gps = o; o.fail({ errMsg: 'getLocation:fail' }); };

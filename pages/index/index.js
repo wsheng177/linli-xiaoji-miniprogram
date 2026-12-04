@@ -3470,7 +3470,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.57\n\n以社区为单位的闲置回收与邻里交易平台。校园与社区共用同一套流程。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.58\n\n以社区为单位的闲置回收与邻里交易平台。校园与社区共用同一套流程。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -3895,8 +3895,9 @@ Page({
     this.refreshCommunityCount(id);
     this.toast('已选择：' + c.label);
   },
-  /* v1.8.25 小区中心列表：城市取「定位所在城市」（游客同样按当前位置），
-     无关键词时只显示定位点 10 公里内小区；有关键词时全城搜索、不受距离限制；按真实距离升序。
+  /* v1.8.25 小区中心列表：城市取「定位所在城市」（游客同样按当前位置）。
+     v1.8.58 起搜索策略：无关键词时只显示定位城市 10 公里内小区；有关键词时
+     全库匹配（跨城市、不限距离，只要清单收录的都显示），按真实距离升序。
      注册页沿用注册城市，与小区中心互不干扰。 */
   filterCommunities(v) {
     const kw = String(v == null ? this.data.communityKw : v).trim().toLowerCase();
@@ -3906,13 +3907,16 @@ Page({
     const vf = this.data.venueFilter || 'all';
     const me = this._myLoc;
     const list = COMMUNITY_LIST.filter(c => {
-      if ((c.province || DEF_PROVINCE) !== p || (c.city || DEF_CITY) !== city) return false;
       if (vf !== 'all' && (c.venueType || 'community') !== vf) return false;
-      let km = null;
-      if (me) km = GEO.distanceKm(me, GEO.coordOf(c));
-      /* 附近列表 10 公里封顶；搜索关键字时放开距离，保证全城可找 */
-      if (me && !kw && (km == null || km > 10)) return false;
-      if (!kw) return true;
+      if (!kw) {
+        /* 附近列表：限定定位城市 + 10 公里封顶 */
+        if ((c.province || DEF_PROVINCE) !== p || (c.city || DEF_CITY) !== city) return false;
+        let km0 = null;
+        if (me) km0 = GEO.distanceKm(me, GEO.coordOf(c));
+        if (me && (km0 == null || km0 > 10)) return false;
+        return true;
+      }
+      /* v1.8.58 搜索：全库匹配，不限城市、不限距离，结果按真实距离升序 */
       return (c.label + ' ' + c.area + ' ' + c.kind + ' ' + c.year + ' ' + c.typeText + ' ' + c.province + ' ' + c.city)
         .toLowerCase().indexOf(kw) >= 0;
     }).map(c => {
@@ -3924,7 +3928,7 @@ Page({
     const vt = vf === 'campus' ? '校园' : (vf === 'community' ? '社区' : '社区 / 校园');
     this.setData({
       communityKw: kw, communityList: list, communityTotal: list.length,
-      hubListTitle: kw ? '搜索结果 · 全城' : ('附近' + vt + ' · 10 公里内'),
+      hubListTitle: kw ? '搜索结果 · 全部收录 · 按距离排序' : ('附近' + vt + ' · 10 公里内'),
       hubEmptyText: kw ? ('没有找到匹配的' + vt) : ('10 公里内暂无' + vt + '，可搜索或申请开通')
     });
   },

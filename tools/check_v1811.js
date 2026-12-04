@@ -145,7 +145,7 @@ ctx = makeCtx();
 ctx.filterCommunities('万科');
 assert(ctx.data.communityList.length > 0 && ctx.data.communityList.length < COMMUNITIES.LIST.length, '关键词过滤未生效');
 ctx.onProvincePick({ detail: { value: sx } });
-assert.strictEqual(ctx.data.communityList.length, 0, '换省后关键词结果未清空');
+assert(ctx.data.communityList.length > 0, '换省后关键词结果保留（v1.8.58 全库搜索不限城市）');
 assert.strictEqual(ctx.data.communityKw, '万科', '换省后关键词被吞');
 console.log('OK 关键词与地区叠加过滤');
 

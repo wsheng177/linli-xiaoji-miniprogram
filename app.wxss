@@ -1682,3 +1682,7 @@ image[catchtap="goBack"]{cursor:pointer}
 .an-ai{margin-top:10px;height:38px;line-height:38px;text-align:center;border-radius:9px;border:1px dashed #F0C14B;color:#F0C14B;font-size:13px;font-weight:700}
 .an-ai.busy{opacity:.6;border-style:solid}
 .av-empty{padding:24px;text-align:center;color:#6B7075;font-size:13px}
+
+/* ===== v1.8.58 首页顶部品牌名：与右侧胶囊垂直对齐 ===== */
+.home-hd{position:relative}
+.home-brand{position:absolute;left:14px;top:calc(var(--cap,44px) - 36px);height:32px;line-height:32px;font-size:18px;font-weight:700;color:#141414;letter-spacing:.5px}
