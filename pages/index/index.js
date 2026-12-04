@@ -44,6 +44,8 @@ const DOCKS = D.DOCKS || {};
 const TABICON = D.TAB_ICON || {};
 const HEAD = D.HEAD_STATUSBAR || { orange: '#fff', gold: '#fff', admin: '#fff', white: '#111', photo: '#111' };
 const TABS = { home: 'p-home', mall: 'p-mall', wallet: 'p-wallet', orders: 'p-orders', mine: 'p-mine' };
+/* v1.8.47 游客门禁：这些私有页未登录一律不开放，避免看到旧账号残留数据 */
+const GUEST_GATE = { 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-detail':1, 'p-notifications':1, 'p-my-recycle':1, 'p-recycle-detail':1, 'p-favorites':1, 'p-footprints':1, 'p-addresses':1, 'p-address-edit':1, 'p-profile':1, 'p-edit-profile':1, 'p-publish':1, 'p-exchange':1, 'p-verify-house':1, 'p-groups':1, 'p-group':1, 'p-host':1, 'p-host-apply':1, 'p-host-recharge':1, 'p-host-groups':1, 'p-host-order':1, 'p-host-publish':1, 'p-host-goods':1, 'p-host-income':1, 'p-admin':1, 'p-admin-community':1, 'p-admin-host':1, 'p-admin-goods':1, 'p-admin-order':1, 'p-admin-settle':1, 'p-admin-user':1 };
 /* v1.8.1 钱包流水：白底可读的单色图标，与「我的」页图标体系统一 */
 const WALLET_ICONS = {
   RECYCLE: '/images/i_wallet_recycle.png',
@@ -495,6 +497,8 @@ Page({
 
   /* ================= 页面与导航 ================= */
   setPage(id, push) {
+    /* v1.8.47 兜底：游客冷启动带 view 直入私有页时回首页 */
+    if (!this.data.loggedIn && GUEST_GATE[id]) id = 'p-home';
     const meta = PAGE_META[id] || { tab: null, head: 'white', dock: 'none' };
     const isTab = ['home', 'mall', 'wallet', 'orders', 'mine'].indexOf(meta.tab) >= 0;
     const tabOn = isTab ? meta.tab : this.data.tabOn;
@@ -549,6 +553,8 @@ Page({
      =================================================================== */
   navTo(id, patch) {
     if (!id) return;
+    /* v1.8.47 游客访问私有页：统一弹登录引导，不进入也不泄露数据 */
+    if (!this.data.loggedIn && GUEST_GATE[id]) { this.requireLogin(() => this.navTo(id, patch)); return; }
     /* v1.8.10 所有进群入口统一门禁：非本小区 / 未认证业主一次拦住 */
     if (id === 'p-group' && !this.canEnterGroup((patch && patch._homeGroup) || this._homeGroup)) return;
     /* 透传临时状态：新实例 onLoad 读取后清空，避免跨页数据丢失 */
@@ -593,9 +599,18 @@ Page({
 
   goTab(e) { this.goTabStr(e.currentTarget.dataset.tab); },
   /* v1.8.35 底部中间群聊入口：统一走 navTo 门禁，进当前小区聊天 */
-  goGroupChat() { this.navTo('p-group', { _homeGroup: this._homeGroup || 'bt001' }); },
+  goGroupChat() {
+    if (!this.data.loggedIn) {
+      this.openSheet({ sheetType: 'generic', sheetTitle: '群聊仅对业主开放',
+        sheetText: '请先登录并完成本小区业主认证，认证通过后即可进入小区群与邻居交流。',
+        sheetOkText: '去登录', sheetCancelText: '稍后再说', sheetAction: 'goLogin' });
+      return;
+    }
+    this.navTo('p-group', { _homeGroup: this._homeGroup || 'bt001' });
+  },
   goTabStr(t) {
     if (!TABS[t]) return;
+    if (!this.data.loggedIn && GUEST_GATE[TABS[t]]) { this.requireLogin(() => this.goTabStr(t)); return; }
     this._lastTab = t;
     this.stack = [];
     /* 切 tab 语义是重置导航栈，用 reLaunch 保证按返回不会回到上一个 tab 的子页 */
@@ -1728,6 +1743,12 @@ Page({
   },
   /* ============ v1.8.10 同小区业主门禁 + 群主管理群聊 ============ */
   canEnterGroup(gid, quiet) {
+    if (!this.data.loggedIn) {
+      if (!quiet) this.openSheet({ sheetType: 'generic', sheetTitle: '请先登录',
+        sheetText: '群聊仅对本小区已认证业主开放，登录并完成房产认证后才能进入。',
+        sheetOkText: '去登录', sheetCancelText: '稍后再说', sheetAction: 'goLogin' });
+      return false;
+    }
     const id = gid || this._homeGroup || 'bt001';
     const st = this.store || STORE.load();
     const myCid = st.communityId || 'bt001';
@@ -2721,6 +2742,7 @@ Page({
     if (!p) return;
     /* v1.8.46 游客态：钱包资产已遮罩，点卡直接引导登录，不进钱包页 */
     if (p === 'p-wallet' && this.data.walletPrivate) { this.openLoginPage(); return; }
+    if (p === 'p-notifications' && !this.data.loggedIn) { this.openLoginPage(); return; }
     this.navTo(p);
     if (p === 'p-favorites') this.refreshFavorites();
   },
@@ -2960,7 +2982,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.46\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.47\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 

@@ -31,7 +31,7 @@ assert(homeLine.indexOf('i_bell_gray_5f5.png') < 0 || homeLine.indexOf('home-not
 console.log('\n[2] 金价下方通知播报栏');
 assert(homeLine.indexOf('home-noticebar') >= 0, '首页存在 home-noticebar 播报栏');
 assert(homeLine.indexOf('catchtap="goPage" data-p="p-notifications"') >= 0, '播报栏点击进入 p-notifications 通知页');
-assert(homeLine.indexOf('{{noticeTicker}}') >= 0, '播报栏绑定 noticeTicker 轮播文字');
+assert(homeLine.indexOf('{{loggedIn?noticeTicker:') >= 0, '播报栏已登录绑定 noticeTicker 轮播、游客显示登录提示');
 assert(homeLine.indexOf('hn-tag">通知<') >= 0, '播报栏含「通知」标签');
 assert(homeLine.indexOf('home-goldbar') < 0, 'v1.8.39 顶部金价横条已移除（金价搬入广告位）');
 assert(homeLine.indexOf('home-noticebar') < homeLine.indexOf('id="banner"'), '播报栏位于轮播信息卡之前');

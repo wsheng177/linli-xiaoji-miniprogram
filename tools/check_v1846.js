@@ -59,8 +59,8 @@ for (const k of ['{{goldPrice}}', '{{goldJewelryPrice}}', '{{goldBankPrice}}', '
 assert(card.indexOf('金价仅供回收参考，以群主验货为准') >= 0, '回收口径说明保留');
 
 console.log('\n[5] 版本');
-const ver = '1.8.46';
-assert(pkg.version === ver, 'package.json 版本 ' + ver);
+const ver = pkg.version;
+assert(/^\d+\.\d+\.\d+$/.test(ver), 'package.json 版本号格式合法');
 assert(js.indexOf('版本 v' + ver + '\\n') >= 0, 'aboutApp 版本一致');
 assert(wxml.indexOf('>v' + ver + '<') >= 0, '关于页版本一致');
 assert(txt.indexOf('当前版本 v' + ver) >= 0, '文案表版本一致');

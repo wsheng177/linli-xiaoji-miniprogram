@@ -52,7 +52,8 @@ assert(wxml.indexOf('catchtap="goPage" data-p="p-group"') < 0, '客服页不再�
 
 /* 5) JS goGroupChat 方法走门禁 */
 assert(js.indexOf('goGroupChat()') >= 0, 'JS 定义 goGroupChat 方法');
-assert(/goGroupChat\(\)\s*\{\s*this\.navTo\('p-group'/.test(js), 'goGroupChat 走 navTo(p-group) 门禁');
+assert(/goGroupChat\(\) \{\r?\n\s*if \(!this\.data\.loggedIn\)/.test(js), 'goGroupChat 先做游客登录门禁');
+assert(js.indexOf("this.navTo('p-group', { _homeGroup: this._homeGroup || 'bt001' });") >= 0, '已登录仍走 navTo(p-group) 门禁');
 
 /* 6) 4 个 tab 完好（v1.8.41 起钱包改为订单） */
 for (const t of ['home', 'mall', 'orders', 'mine']) {
