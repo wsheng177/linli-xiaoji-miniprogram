@@ -74,7 +74,8 @@ assert(js.includes('deleteCloudUserData()'), '注销删除云端业务数据');
 assert(!js.includes('演示码，仅本机可见'), '无本机演示验证码');
 
 console.log('\n[5] 扫码充值真实闭环');
-assert(pkg.dependencies['qrcode-generator'], '二维码生成依赖已安装');
+assert(exists('utils/qrcode.js') && js.includes("require('../../utils/qrcode.js')"), '二维码库已内联为本地模块（不依赖 npm 构建）');
+assert(!pkg.dependencies || !pkg.dependencies['qrcode-generator'], 'package.json 不再声明 qrcode npm 依赖');
 assert(js.includes('toggleMyQr()') && js.includes('drawMyQr()'), '个人资料提供我的充值码');
 assert(wxml.includes('id="myQrCanvas"'), '页面有可渲染的二维码画布');
 assert(wxss.includes('.np-qr-canvas'), '二维码画布样式已补齐');

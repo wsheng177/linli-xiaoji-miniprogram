@@ -37,7 +37,7 @@ const CLOUD_CLIENT = CLOUD.cloud;
 const STATE_SYNC = require('../../utils/state-sync.js');
 const SUB = require('../../utils/subscribe.js');
 /* v1.8.21 我的充值码：纯前端生成二维码，群主扫码后走云端入账 */
-const QRCode = require('qrcode-generator');
+const QRCode = require('../../utils/qrcode.js');
 
 /* v1.8.13 用户画像标签：本机静态清单，用户注册后自选 */
 const TAGS = require('../../utils/tags.js').TAGS;
