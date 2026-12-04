@@ -89,7 +89,7 @@ let ctx = makeCtx();
 assert.strictEqual(ctx.canEnterGroup('bt001'), true, '本小区业主被误拦');
 assert.strictEqual(ctx.canEnterGroup('bt002'), false, '外小区业主未拦截');
 assert.strictEqual(ctx.data.menuKind, 'groupDeny', '拦截未弹门禁菜单');
-assert(ctx.data.sheetTitle.indexOf('仅本小区业主可入群') >= 0, '门禁提示文案缺失');
+assert(ctx.data.sheetTitle.indexOf('仅本社区 / 校园成员可入群') >= 0, '门禁提示文案缺失');
 assert(ctx.data.sheetItems.some(i => i.code === 'mine'), '缺进入本小区群选项');
 console.log('OK 同小区门禁：本小区放行 / 外小区拦截');
 
@@ -98,7 +98,7 @@ ctx = makeCtx();
 ctx.store.user.verified = false;
 ctx.store.verifyType = '';
 assert.strictEqual(ctx.canEnterGroup('bt001'), false, '未认证用户被放行');
-assert(ctx.data.sheetTitle.indexOf('业主认证') >= 0, '未认证提示文案缺失');
+assert(ctx.data.sheetTitle.indexOf('认证') >= 0, '未认证提示文案缺失');
 assert(ctx.data.sheetItems.some(i => i.code === 'verify'), '缺去认证入口');
 console.log('OK 未认证业主拦截');
 

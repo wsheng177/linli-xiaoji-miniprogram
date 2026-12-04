@@ -28,7 +28,7 @@ const all = files.map(read).join('\n');
 
 console.log('\n[1] 演示小区数据彻底删除');
 assert(!C.DEMO_LIST && !C.ALL_LIST, 'communities.js 不再导出演示兼容数据');
-assert(C.LIST.length === 94 && Object.keys(C.MAP).length === 94, '清单与索引只含 94 个真实小区');
+assert(C.COMMUNITY_ONLY_LIST.length === 94 && C.LIST.length === 126 && Object.keys(C.MAP).length === 126, '清单与索引含 94 个真实社区 + 32 个校园');
 assert(C.LIST.every(c => c.open === true && !c.demo), '所有真实小区均标为已开通、无 demo 标记');
 assert(!/c00[1-5]/.test(all), '源码无 c001-c005 演示小区 ID');
 assert(!/紫荆苑|融侨锦江|江畔名邸|和风家园|梧桐语|演示小区/.test(all), '源码无演示小区名称与文案');
@@ -103,7 +103,7 @@ assert(ctx.data.hubProvince === '内蒙古自治区', '定位省份正确');
 assert(ctx.data.communityList.length > 0, '呼市附近有可展示小区');
 assert(ctx.data.communityList.every(c => c.city === '呼和浩特市'), '附近列表没有混入包头小区');
 assert(ctx.data.communityList.every(c => c.distKm <= 10), '附近列表全部在 10 公里内');
-assert(ctx.data.hubListTitle === '附近小区 · 10 公里内', '附近标题正确');
+assert(ctx.data.hubListTitle === '附近社区 / 校园 · 10 公里内', '附近标题正确');
 assert(ctx.data.regCity === '包头市', '注册城市未被定位逻辑篡改');
 
 /* 搜索不受 10 公里限制（包头城市下搜东河区分期小区） */

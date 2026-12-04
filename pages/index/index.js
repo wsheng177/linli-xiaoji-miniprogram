@@ -17,6 +17,8 @@ const COMMUNITY_COVER = COMMUNITIES.COVER || {};
 /* v1.8.25 默认小区：取真实清单第一项，不引用旧示例数据 */
 const DEF_COMMUNITY_ID = 'bt001';
 const DEF_COMMUNITY_LABEL = (COMMUNITIES.MAP[DEF_COMMUNITY_ID] || {}).label || '中冶·德贤华府';
+/* v1.8.48：社区 / 校园轻区分，共用同一套清单与流程 */
+const venueName = c => (c && c.venueType === 'campus') ? '校园' : '社区';
 /* v1.8.11 注册选地区：省 / 市两级联动，数据独立成文件 */
 const REGIONS = require('../../utils/regions.js');
 /* v1.8.26 申请开通小区：全国省 / 市 / 区三级下拉 + 地图选点地址识别 */
@@ -254,7 +256,8 @@ Page({
     locReal: false, locCoordText: '',
     /* v1.8.25 小区中心按定位所在城市展示，与注册城市解耦；游客同样按当前位置定城 */
     hubProvince: DEF_PROVINCE, hubCity: DEF_CITY, hubCityFromGps: false, hubCityUnknown: false,
-    hubListTitle: '附近小区 · 10 公里内', hubEmptyText: '10 公里内暂无小区，可搜索或申请开通',
+    hubListTitle: '附近社区 / 校园 · 10 公里内', hubEmptyText: '10 公里内暂无社区 / 校园，可搜索或申请开通',
+    venueFilter: 'all', venueFilters: [{ v: 'all', t: '全部' }, { v: 'community', t: '社区' }, { v: 'campus', t: '校园' }],
     /* v1.8.23 当前定位附近的开通小区：3km 内有则显示，无则引导申请开通 */
     hubNearOpen: null, hubNoOpen: false, hubNearKm: 0,
     /* v1.8.11 注册选地区：默认包头，省/市两栏真联动 */
@@ -275,9 +278,9 @@ Page({
     communityImageMap: {}, communityImage: '', communityCountMap: {}, communityRegCount: 0,
     communityOnlineMap: {}, communityHubKw: '',
     scanUser: null, rechargeGrams: '', rechargeNote: '', rechargeRecords: [],
-    verifyType: '', communityApplyStatus: '',
+    verifyType: '', verifyTypeTextMap: { house: '房产证', rent: '租赁合同', gate: '门禁卡', prop: '物业证明' }, communityApplyStatus: '',
     /* v1.8.26 申请开通小区：名称 / 省市区 / 联系电话三项，地图选点自动回填地址 */
-    applyName: '', applyPhone: '', applyAddr: '', applyLat: 0, applyLng: 0,
+    applyVenueType: 'community', applyName: '', applyPhone: '', applyAddr: '', applyLat: 0, applyLng: 0,
     applyProvince: '', applyCity: '', applyDistrict: '',
     applyProvinceList: [], applyCityList: [], applyDistrictList: [],
     applyProvinceIdx: 0, applyCityIdx: 0, applyDistrictIdx: 0,
@@ -526,6 +529,11 @@ Page({
     this.setData(data);
     /* v1.8.36 进入通知页/首页时刷新真实通知 */
     if (id === 'p-notifications' || id === 'p-home') this.refreshNotices();
+    /* v1.8.48 认证页文案按社区 / 校园切换，不拆两套页面 */
+    if (id === 'p-verify-house') {
+      const c = COMMUNITY_MAP[this.data.communityId || (this.store && this.store.communityId) || DEF_COMMUNITY_ID] || {};
+      this.applyVerifyCopy(c.venueType === 'campus');
+    }
     // 安全默认：离开后台登录页立即复位密码明文状态
     if (id !== 'p-admin-login' && this.data.pwdVisible) this.setData({ pwdVisible: false });
     this.refreshWalletPrivacy();
@@ -1741,11 +1749,39 @@ Page({
       sheetText: '中冶·德贤华府闲置群 · 群公告\n\n' + txt,
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
+  /* v1.8.48 认证页按社区 / 校园换文案：校园用学生证/校园卡/在校证明，社区沿用房产证等 */
+  applyVerifyCopy(campus) {
+    const map = campus ? {
+      462: '完成成员认证后才能发布闲置、加入校园群与呼叫上门回收；未认证可先逛商城。',
+      465: '学生证', 466: '在校学生',
+      467: '录取通知书', 468: '新生 / 在校生',
+      469: '校园卡', 470: '学校发放',
+      471: '在校证明', 472: '学校开具',
+      475: '成员身份（必选）',
+      479: '按所选认证方式上传对应材料照片（如学生证、校园卡、在校证明），认证通过后材料将加密归档',
+      480: '校园群'
+    } : {
+      462: '完成住户认证后才能发布闲置、加入社区群与呼叫上门回收；未认证可先逛商城。',
+      465: '房产证', 466: '本人或配偶',
+      467: '租赁合同', 468: '在租住户',
+      469: '门禁卡', 470: '物业发放',
+      471: '物业证明', 472: '物业开具',
+      475: '住户关系（必选）',
+      479: '按所选认证方式上传对应材料照片（如房产证内页、租赁合同首页），认证通过后材料将加密归档',
+      480: '社区群'
+    };
+    const patch = {};
+    Object.keys(map).forEach(k => { patch['txt[' + k + ']'] = map[k]; });
+    patch.verifyTypeTextMap = campus
+      ? { house: '学生证', rent: '录取通知书', gate: '校园卡', prop: '在校证明' }
+      : { house: '房产证', rent: '租赁合同', gate: '门禁卡', prop: '物业证明' };
+    this.setData(patch);
+  },
   /* ============ v1.8.10 同小区业主门禁 + 群主管理群聊 ============ */
   canEnterGroup(gid, quiet) {
     if (!this.data.loggedIn) {
       if (!quiet) this.openSheet({ sheetType: 'generic', sheetTitle: '请先登录',
-        sheetText: '群聊仅对本小区已认证业主开放，登录并完成房产认证后才能进入。',
+        sheetText: '群聊仅对本社区 / 校园已认证成员开放，登录并完成认证后才能进入。',
         sheetOkText: '去登录', sheetCancelText: '稍后再说', sheetAction: 'goLogin' });
       return false;
     }
@@ -1758,14 +1794,20 @@ Page({
     return false;
   },
   showGroupDeny(gid, myCid, verified) {
-    const g = HOME_GROUPS[gid] || HOME_GROUPS.bt001;
-    const mine = HOME_GROUPS[myCid] || HOME_GROUPS.bt001;
-    const why = !verified ? '你还未完成业主认证' : '你认证的是「' + mine.name + '」，不能进入「' + g.name + '」';
+    const groupInfo = id => {
+      const pre = HOME_GROUPS[id];
+      if (pre) return pre;
+      const c = COMMUNITY_MAP[id] || {};
+      return { name: (c.label || '本社区') + '闲置群', typeText: venueName(c) };
+    };
+    const g = groupInfo(gid);
+    const mine = groupInfo(myCid);
+    const why = !verified ? '你还未完成认证' : '你认证的是「' + mine.name + '」，不能进入「' + g.name + '」';
     this.openMenuSheet('groupDeny', [
-      { t: '进入我的小区群', v: mine.name, code: 'mine' },
-      { t: verified ? '切换认证小区' : '去完成业主认证', v: verified ? '到小区列表重新选择' : '完善资料 → 房产认证', code: verified ? 'switch' : 'verify' },
-      { t: '了解入群规则', v: '仅同小区已认证业主可交流', code: 'rules' }
-    ], '仅本小区业主可入群 · ' + why, '关闭');
+      { t: '进入我的社群', v: mine.name, code: 'mine' },
+      { t: verified ? '切换认证社区 / 校园' : '去完成成员认证', v: verified ? '到列表重新选择' : '完善资料 → 认证', code: verified ? 'switch' : 'verify' },
+      { t: '了解入群规则', v: '仅同社区 / 校园已认证成员可交流', code: 'rules' }
+    ], '仅本社区 / 校园成员可入群 · ' + why, '关闭');
     this.logAction('群聊门禁拦截', why);
   },
   canPostChat() {
@@ -1836,6 +1878,14 @@ Page({
   /* ============ v1.8.16 小区中心真页面：定位 / 搜索 / 附近 / 注册切换 / 申请开通 ============ */
   openCommunityHub() { this.navTo('p-community-hub'); },
   onHubSearchInput(e) { this.filterCommunities(e.detail && e.detail.value); },
+  /* v1.8.48 社区 / 校园筛选：只改列表过滤，不拆两套页面 */
+  onHubVenueFilter(e) {
+    const v = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.v) || 'all';
+    if (['all', 'community', 'campus'].indexOf(v) < 0) return;
+    this.setData({ venueFilter: v });
+    this.filterCommunities(this.data.communityKw || '');
+    this.toast('已筛选：' + (v === 'all' ? '全部' : (v === 'campus' ? '校园' : '社区')));
+  },
   /* v1.8.25 当前定位刷新：GPS 经纬度 → 反推所在城市 → 按真实位置重算距离与附近列表。
      授权被拒 / 定位失败时回退到上次定位或城市中心，并明确标注「参考位置」，不冒充真实定位。 */
   refreshHubLocation() {
@@ -1912,16 +1962,16 @@ Page({
   hubRegister(e) {
     const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
     const c = COMMUNITY_MAP[id];
-    if (!c || !c.open) { this.toast('该小区暂未开通，可申请开通'); return; }
+    if (!c || !c.open) { this.toast('该' + venueName(c) + '暂未开通，可申请开通'); return; }
     this.pickCommunity(id);
     this.navTo('p-register');
   },
   hubSwitch(e) {
     const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
     const c = COMMUNITY_MAP[id];
-    if (!c || !c.open) { this.toast('该小区暂未开通'); return; }
+    if (!c || !c.open) { this.toast('该' + venueName(c) + '暂未开通'); return; }
     this.pickCommunity(id);
-    this.logAction('切换小区', c.label);
+    this.logAction('切换' + venueName(c), c.label);
     this.goBack();
   },
   /* ============ v1.8.16 扫一扫：识别用户二维码 → 群主充值页 ============ */
@@ -2095,7 +2145,8 @@ Page({
       { t: '入群审核', v: r.needApprove ? '当前：新成员需群主审核（点此关闭）' : '当前：认证业主可直接入群（点此开启）', code: 'approve' },
       { t: '全员禁言', v: r.muteAll ? '当前已开启，点此关闭' : '开启后仅群主可发言', code: 'muteAll' },
       { t: '消息管理', v: '撤回最新一条 / 清空本机记录', code: 'msgs' }
-    ], '群主管理 · ' + ((HOME_GROUPS[this._homeGroup || 'bt001'] || HOME_GROUPS.bt001).name), '关闭');
+    ], '群主管理 · ' + ((HOME_GROUPS[this._homeGroup || 'bt001'] ||
+      { name: ((COMMUNITY_MAP[this._homeGroup || 'bt001'] || {}).label || '本社区') + '闲置群' }).name), '关闭');
   },
   openChatMembers() {
     const list = this.groupMemberList();
@@ -2699,7 +2750,10 @@ Page({
     this.navTo('p-group', { _homeGroup: c });
   },
   renderHomeGroup(id) {
-    const g = HOME_GROUPS[id] || HOME_GROUPS.bt001;
+    const pre = HOME_GROUPS[id];
+    const c = COMMUNITY_MAP[id] || COMMUNITY_MAP[DEF_COMMUNITY_ID] || {};
+    const g = pre || { name: (c.label || '本社区') + '闲置群',
+      info: (c.members || 0) + ' 位成员 · 群主待认证', label: c.initial || '社' };
     this.setData({ 'txt[281]': g.name, 'txt[282]': g.info, 'txt[62]': g.label });
   },
   /* 我的回收单：4 个 tab 真筛选（全部/进行中/已到账/已完成） */
@@ -2982,7 +3036,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.47\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.48\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -3084,12 +3138,12 @@ Page({
 
   openCommunityApply(n) {
     if (n === 1123) {
-      this.openSheet({ sheetType: 'generic', sheetTitle: '申请开通小区',
+      this.openSheet({ sheetType: 'generic', sheetTitle: '申请开通社区 / 校园',
         sheetText: '提交后平台将在三个工作日内完成审核，客服会电话联系确认。',
-        sheetOkText: '去申请小区', sheetCancelText: '返回', sheetAction: 'applyCm' });
+        sheetOkText: '去申请开通', sheetCancelText: '返回', sheetAction: 'applyCm' });
       return;
     }
-    if (this.store.communityApplyStatus === 'PENDING') { this.toast('小区申请审核中，请耐心等待'); return; }
+    if (this.store.communityApplyStatus === 'PENDING') { this.toast('申请审核中，请耐心等待'); return; }
     this.navTo('p-community-apply');
   },
 
@@ -3122,11 +3176,18 @@ Page({
     Object.assign(patch, {
       applyName: draft.name || '', applyPhone: draft.phone || '',
       applyAddr: draft.address || '', applyLat: Number(draft.lat) || 0, applyLng: Number(draft.lng) || 0,
-      applyWillingOwner: null, applyOwnerText: ''
+      applyWillingOwner: null, applyOwnerText: '',
+      applyVenueType: draft.venueType === 'campus' ? 'campus' : (this.data.venueFilter === 'campus' ? 'campus' : 'community')
     });
     this.setData(patch);
   },
   onApplyNameInput(e) { this.setData({ applyName: e.detail && e.detail.value || '' }); },
+  /* v1.8.48 游客申请时选社区 / 校园，提交后云端内容带 venueType */
+  onApplyVenueType(e) {
+    const v = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.v) || 'community';
+    if (v !== 'community' && v !== 'campus') return;
+    this.setData({ applyVenueType: v });
+  },
   onApplyPhoneInput(e) { this.setData({ applyPhone: e.detail && e.detail.value || '' }); },
   onApplyProvincePick(e) {
     const p = NATIONS.PROVINCES[Number(e.detail.value) || 0] || NATIONS.PROVINCES[0];
@@ -3309,26 +3370,29 @@ Page({
     const onHub = this.data.cur === 'p-community-hub';
     const p = onHub && this.data.hubProvince ? this.data.hubProvince : (this.data.regProvince || DEF_PROVINCE);
     const city = onHub && this.data.hubCity ? this.data.hubCity : (this.data.regCity || DEF_CITY);
+    const vf = this.data.venueFilter || 'all';
     const me = this._myLoc;
     const list = COMMUNITY_LIST.filter(c => {
       if ((c.province || DEF_PROVINCE) !== p || (c.city || DEF_CITY) !== city) return false;
+      if (vf !== 'all' && (c.venueType || 'community') !== vf) return false;
       let km = null;
       if (me) km = GEO.distanceKm(me, GEO.coordOf(c));
       /* 附近列表 10 公里封顶；搜索关键字时放开距离，保证全城可找 */
       if (me && !kw && (km == null || km > 10)) return false;
       if (!kw) return true;
-      return (c.label + ' ' + c.area + ' ' + c.kind + ' ' + c.year + ' ' + c.province + ' ' + c.city)
+      return (c.label + ' ' + c.area + ' ' + c.kind + ' ' + c.year + ' ' + c.typeText + ' ' + c.province + ' ' + c.city)
         .toLowerCase().indexOf(kw) >= 0;
     }).map(c => {
-      if (!me) return c; /* 未定位：保留小区基准 dist，不冒充真实距离 */
+      if (!me) return c; /* 未定位：保留基准 dist，不冒充真实距离 */
       const km = GEO.distanceKm(me, GEO.coordOf(c));
       return Object.assign({}, c, { distKm: km, dist: GEO.fmtDist(km) });
     });
     if (me) list.sort((a, b) => (a.distKm == null ? 1e9 : a.distKm) - (b.distKm == null ? 1e9 : b.distKm));
+    const vt = vf === 'campus' ? '校园' : (vf === 'community' ? '社区' : '社区 / 校园');
     this.setData({
       communityKw: kw, communityList: list, communityTotal: list.length,
-      hubListTitle: kw ? '搜索结果 · 全城' : '附近小区 · 10 公里内',
-      hubEmptyText: kw ? '没有找到匹配的小区' : '10 公里内暂无小区，可搜索或申请开通'
+      hubListTitle: kw ? '搜索结果 · 全城' : ('附近' + vt + ' · 10 公里内'),
+      hubEmptyText: kw ? ('没有找到匹配的' + vt) : ('10 公里内暂无' + vt + '，可搜索或申请开通')
     });
   },
   /* ============ v1.8.12 楼栋号 + 固定用户名 ============ */
@@ -3370,7 +3434,7 @@ Page({
     this.store.verifyType = v;
     this.store.user = Object.assign({}, this.data.profile, { verifyType: v });
     this.persist();
-    this.toast('认证方式已选择：' + (VERIFY_MAP[v] || v));
+    this.toast('认证方式已选择：' + ((this.data.verifyTypeTextMap || {})[v] || VERIFY_MAP[v] || v));
   },
   pickVerifyType(v) {
     if (!VERIFY_MAP[v]) return;
@@ -3824,12 +3888,14 @@ Page({
   async submitCommunityApply() {
     /* v1.8.37：授权必须在点击同步栈里，放在任何 await 之前；提交失败只是多一条未用额度 */
     SUB.request(this.store, ['COMMUNITY_AUDIT'], () => { this.persist(); });
-    if (this.store.communityApplyStatus === 'PENDING') { this.toast('小区申请审核中，请耐心等待'); return; }
+    if (this.store.communityApplyStatus === 'PENDING') { this.toast('申请审核中，请耐心等待'); return; }
+    const venueType = this.data.applyVenueType === 'campus' ? 'campus' : 'community';
+    const vn = venueType === 'campus' ? '校园' : '社区';
     const name = String(this.data.applyName || '').trim();
     const phone = String(this.data.applyPhone || '').trim();
-    if (!name) { this.toast('请填写申请的小区名称'); return; }
+    if (!name) { this.toast('请填写申请的' + vn + '名称'); return; }
     const dup = COMMUNITY_LIST.filter(c => c.label === name || (name.length >= 4 && c.label.indexOf(name) >= 0) || (c.label.length >= 4 && name.indexOf(c.label) >= 0))[0];
-    if (dup) { this.toast('该小区已在清单中（' + dup.label + '），无需重复申请'); return; }
+    if (dup) { this.toast('该' + venueName(dup) + '已在清单中（' + dup.label + '），无需重复申请'); return; }
     if (!this.data.applyProvince || !this.data.applyCity || !this.data.applyDistrict) {
       this.toast('请选择所在省 / 市 / 区'); return;
     }
@@ -3842,6 +3908,7 @@ Page({
     const p2 = n => String(n).padStart(2, '0');
     const item = {
       id: 'ca' + Date.now(),
+      venueType: venueType,
       name: name, province: this.data.applyProvince, city: this.data.applyCity, district: this.data.applyDistrict,
       address: this.data.applyAddr || '', phone: phone,
       lat: Number(this.data.applyLat) || 0, lng: Number(this.data.applyLng) || 0,
@@ -3862,7 +3929,7 @@ Page({
       status: '申请已提交 · 等待审核', time: item.createdAt, page: 'pages/index/index' });
     this.persist();
     this.setData({ communityApplyStatus: 'PENDING' });
-    this.logAction('提交小区开通申请', name);
+    this.logAction('提交' + vn + '开通申请', name);
     this.openSheet({ sheetType: 'generic', sheetTitle: '申请已提交',
       sheetText: '我们将在三个工作日内完成审核，请注意接听电话，客服会与你联系确认。',
       sheetOkText: '我知道了', sheetCancelText: '', sheetAction: 'applyDone' });
@@ -3872,8 +3939,8 @@ Page({
     if (!v) { this.toast('请先选择认证方式'); return; }
     const u = Object.assign({}, this.data.profile, { verifyType: v, verified: true });
     this.store.user = u; this.setData({ profile: u, verifyType: v }); this.persist();
-    this.logAction('提交房屋认证', VERIFY_MAP[v] || v);
-    this.toast('房屋认证已提交 ✓');
+    this.logAction('提交' + venueName(COMMUNITY_MAP[(this.store && this.store.communityId) || this.data.communityId]) + '认证', VERIFY_MAP[v] || v);
+    this.toast(venueName(COMMUNITY_MAP[(this.store && this.store.communityId) || this.data.communityId]) + '认证已提交 ✓');
   },
   submitHostApply() {
     const cm = this.data.haCmIds || [], slots = this.data.haSlots || [], exp = this.data.haExp || '';

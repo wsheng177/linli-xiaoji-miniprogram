@@ -1593,3 +1593,11 @@ image[catchtap="goBack"]{cursor:pointer}
 .or-title{font-size:13.5px;font-weight:700;color:#222;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .or-bottom{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:6px;font-size:10.5px;color:#A3A3A8}
 .or-price{font-size:14px;font-weight:800;color:#E1251B}
+/* v1.8.48 社区 / 校园同步展示：轻区分筛选与标签，白简风 */
+.np-hub-filter{display:flex;gap:8px;padding:0 14px 8px}
+.np-hub-filter-item{flex:1;text-align:center;padding:6px 0;border:1px solid #ECECEE;border-radius:14px;background:#fff;color:#6E6E73;font-size:11.5px;line-height:16px}
+.np-hub-filter-item.on{border-color:#E1251B;background:rgba(225,37,27,.06);color:#E1251B;font-weight:700}
+.np-hub-item-type{flex-shrink:0;margin-left:6px;padding:1px 5px;border-radius:7px;background:rgba(203,158,94,.14);color:#9E7333;font-size:9px;line-height:13px;font-weight:600}
+.np-ca-types{display:flex;gap:10px}
+.np-ca-type{flex:1;text-align:center;padding:9px 0;border:1px solid #ECECEE;border-radius:9px;background:#fff;color:#6E6E73;font-size:13px;line-height:18px}
+.np-ca-type.on{border-color:#E1251B;background:rgba(225,37,27,.06);color:#E1251B;font-weight:700}

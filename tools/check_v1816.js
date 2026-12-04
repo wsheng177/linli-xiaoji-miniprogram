@@ -24,7 +24,7 @@ assert(wxml.includes("cur==='p-community-hub'") && wxml.includes("cur==='p-host-
 assert(wxml.includes('catchtap="openCommunityHub"'), '首页定位仍是旧弹窗');
 assert(wxml.includes('catchtap="scanForRecharge"'), '扫一扫入口缺失');
 assert(wxml.includes('catchtap="hubRegister"') && wxml.includes('catchtap="hubSwitch"'), '注册/切换入口缺失');
-assert(wxml.includes('申请开通新小区') && wxml.includes('后台管理员审核，并指定群主'), '申请开通卡片说明缺失');
+assert(wxml.includes('申请开通新社区 / 校园') && wxml.includes('后台管理员审核，并指定群主'), '申请开通卡片说明缺失');
 assert(wxml.includes('社区CountMap') === false && wxml.includes('communityCountMap[item.id]'), '列表人数展示缺失');
 assert(wxml.includes('communityOnlineMap[item.id]'), '列表在线人数展示缺失');
 ['openCommunityHub', 'onHubSearchInput', 'hubRegister', 'hubSwitch',

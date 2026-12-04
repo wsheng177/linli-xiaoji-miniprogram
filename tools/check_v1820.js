@@ -17,7 +17,7 @@ console.log('\n[1] 数据规模与去重');
 assert(cm.REAL_LIST.length === 78, '包头真实小区 78 个（含 v1.8.24 富力院士廷一期/二期）');
 /* v1.8.23：新增呼和浩特 16 个；v1.8.24：包头补 2 个分期小区，总数 94 */
 assert(cm.HH_LIST.length === 16, '呼和浩特真实小区 16 个');
-assert(cm.LIST.length === 94, '可见小区 94 个（包头 78 + 呼市 16，无演示）');
+assert(cm.COMMUNITY_ONLY_LIST.length === 94 && cm.LIST.length === 126, '原 94 个社区完整保留，另加 32 个校园（无演示）');
 assert(cm.LIST.every(c => !c.demo), '用户可见列表不含演示小区');
 assert(new Set(cm.LIST.map(c => c.id)).size === cm.LIST.length, 'ID 无重复');
 assert(new Set(cm.REAL_LIST.map(c => c.label)).size === cm.REAL_LIST.length, '名称无重复');

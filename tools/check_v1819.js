@@ -26,7 +26,7 @@ assert(c1.dist === again.dist, '距离稳定（同一小区每次读取一致）
 
 console.log('\n[2] 名称后标注距离');
 assert(hub.includes('class="np-hub-item-name"'), '小区名称行存在');
-assert(hub.includes('{{item.label}}<text class="np-hub-item-dist">{{item.dist}}</text>'), '距离标注紧跟名称之后');
+assert(hub.includes('{{item.label}}<text class="np-hub-item-type"') && hub.includes('<text class="np-hub-item-dist">{{item.dist}}</text>'), '名称后保留类型标签与距离标注');
 assert(hub.indexOf('np-hub-item-name') < hub.indexOf('np-hub-item-dist'), '距离在名称后');
 assert(hub.indexOf('np-hub-item-dist') < hub.indexOf('np-hub-item-full'), '距离在省市区标注之前');
 assert(hub.includes('class="np-hub-item-meta"') && hub.includes('class="np-hub-item-stat"'), '原 meta/stat 信息未动');

@@ -1,15 +1,20 @@
 /*
- * 新建 / 新交付住宅小区清单（包头市 + 呼和浩特市）
- * 来源：包头市住房和城乡建设局「商品房预售许可证汇总公示」「建设工程竣工验收备案表汇总公示」
+ * 新建 / 新交付住宅小区 + 高校校园清单（包头市 + 呼和浩特市）
+ * 小区来源：包头市住房和城乡建设局「商品房预售许可证汇总公示」「建设工程竣工验收备案表汇总公示」
  *      2023 / 2024 / 2025 全年 + 2026 上半年；呼市部分依据房天下 / 百度百科 / 中指研究院 /
  *      内蒙古日报等公开楼盘资料（2015 年后新建 / 交付项目）整理于 2026-12-03。
+ * 校园来源：内蒙古自治区教育厅《内蒙古自治区高校名单》（2024-09-01）、包头市人民政府
+ *      「驻包八所高校」报道、各高校官网招生章程与阳光高考院校库，整理于 2026-12-04。
  * v1.8.20 扩充：包头 2015-2022 年新建 / 交付小区。
  * v1.8.25 变更：旧示例小区及其兼容索引已删除，种子 / 群聊 / 后台示例与默认小区
  *      统一改用本清单中的真实小区；不再保留任何旧示例数据。
+ * v1.8.48 变更：新增包头 / 呼市真实高校校园，社区与校园共用同一 LIST / MAP 与注册、筛选、
+ *      群聊、申请流程；用 venueType='community'|'campus' 做轻区分展示，不做数据隔离。
  * 说明：
  *  1. 官方公示不披露建筑层数，「高层」仅在公开资料明确写明层数/类型时标注，其余标为住宅/小高层。
- *  2. kind / year 为便于理解的描述，不作为交易或权属依据。
- *  3. 新增小区只需往 REAL_LIST / HH_LIST 里加一项，页面自动出现，无需改 WXML。
+ *  2. kind / year 为便于理解的描述，不作为交易或权属依据。校园的 kind 为办学层次，year 为公办/民办。
+ *  3. 新增小区只需往 REAL_LIST / HH_LIST 里加一项，新增校园往 BT_CAMPUS_LIST / HH_CAMPUS_LIST
+ *     里加一项，页面自动出现，无需改 WXML。
  */
 const REAL_LIST = [
   /* —— 公开资料确认为高层的项目 —— */
@@ -127,12 +132,62 @@ const HH_LIST = [
   { id: 'hh016', label: '华美创客公园', area: '玉泉区 · 西二环南二环', kind: '商住', year: '2018 建成', initial: '美', open: true }
 ];
 
-/* v1.8.25：唯一小区清单 = 包头真实小区 + 呼和浩特真实小区，无演示条目 */
-const LIST = REAL_LIST.concat(HH_LIST);
+/* —— v1.8.48 包头市高校校园（驻包八所高校 + 一所职业本科院校分校区） ——
+   来源：包头市人民政府「八校联合」引才活动报道、各校官网招生章程、阳光高考院校库。
+   kind = 办学层次，year = 办学性质，仅作展示，不代表招生或权属信息。 */
+const BT_CAMPUS_LIST = [
+  { id: 'btu01', label: '内蒙古科技大学', area: '昆都仑区 · 阿尔丁大街7号', kind: '本科院校', year: '公办', initial: '科', open: true },
+  { id: 'btu02', label: '内蒙古科技大学包头医学院', area: '东河区 · 建设路31号', kind: '本科院校', year: '公办', initial: '医', open: true },
+  { id: 'btu03', label: '内蒙古科技大学包头师范学院', area: '青山区 · 科学路3号', kind: '本科院校', year: '公办', initial: '师', open: true },
+  { id: 'btu04', label: '包头职业技术学院', area: '青山区 · 建华路15号', kind: '高职院校', year: '公办', initial: '职', open: true },
+  { id: 'btu05', label: '包头轻工职业技术学院', area: '青山区 · 建华路19号', kind: '高职院校', year: '公办', initial: '轻', open: true },
+  { id: 'btu06', label: '包头钢铁职业技术学院', area: '昆都仑区 · 阿尔丁大街76号', kind: '高职院校', year: '公办', initial: '钢', open: true },
+  { id: 'btu07', label: '内蒙古农业大学职业技术学院', area: '土默特右旗 · 萨拉齐镇阿勒坦大街5号', kind: '职业本科院校', year: '公办', initial: '农', open: true },
+  { id: 'btu08', label: '包头铁道职业技术学院', area: '九原区 · 职教园区平安大道7号', kind: '高职院校', year: '公办', initial: '铁', open: true }
+];
+
+/* —— v1.8.48 呼和浩特市高校校园 ——
+   来源：内蒙古自治区教育厅高校名单、国际学生资质学校地址公示、各校官网与阳光高考院校库。 */
+const HH_CAMPUS_LIST = [
+  { id: 'hhu01', label: '内蒙古大学', area: '赛罕区 · 大学西街235号', kind: '本科院校', year: '公办', initial: '大', open: true },
+  { id: 'hhu02', label: '内蒙古师范大学', area: '赛罕区 · 昭乌达路81号', kind: '本科院校', year: '公办', initial: '师', open: true },
+  { id: 'hhu03', label: '内蒙古农业大学', area: '赛罕区 · 昭乌达路306号', kind: '本科院校', year: '公办', initial: '农', open: true },
+  { id: 'hhu04', label: '内蒙古工业大学', area: '新城区 · 爱民街49号', kind: '本科院校', year: '公办', initial: '工', open: true },
+  { id: 'hhu05', label: '内蒙古医科大学', area: '土默特左旗 · 敕勒川乳业开发区', kind: '本科院校', year: '公办', initial: '医', open: true },
+  { id: 'hhu06', label: '内蒙古财经大学', area: '回民区 · 北二环路185号', kind: '本科院校', year: '公办', initial: '财', open: true },
+  { id: 'hhu07', label: '内蒙古艺术学院', area: '新城区 · 新华东街101号', kind: '本科院校', year: '公办', initial: '艺', open: true },
+  { id: 'hhu08', label: '呼和浩特民族学院', area: '新城区 · 通道北路56号', kind: '本科院校', year: '公办', initial: '民', open: true },
+  { id: 'hhu09', label: '内蒙古建筑职业技术大学', area: '回民区 · 青少年生态园南侧', kind: '职业本科院校', year: '公办', initial: '建', open: true },
+  { id: 'hhu10', label: '呼和浩特职业技术大学', area: '赛罕区 · 巴彦镇高职园区', kind: '职业本科院校', year: '公办', initial: '呼', open: true },
+  { id: 'hhu11', label: '内蒙古警察学院', area: '新城区 · 兴安北路11号', kind: '本科院校', year: '公办', initial: '警', open: true },
+  { id: 'hhu12', label: '内蒙古警察学院（和林格尔校区）', area: '和林格尔县 · 盛乐金盛路', kind: '本科院校', year: '公办', initial: '警', open: true },
+  { id: 'hhu13', label: '内蒙古开放大学', area: '赛罕区 · 新华东街34号', kind: '成人高校', year: '公办', initial: '开', open: true },
+  { id: 'hhu14', label: '内蒙古化工职业学院', area: '赛罕区 · 高职园区苏尔干街', kind: '高职院校', year: '公办', initial: '化', open: true },
+  { id: 'hhu15', label: '内蒙古机电职业技术学院', area: '赛罕区 · 高职园区学府路1号', kind: '高职院校', year: '公办', initial: '机', open: true },
+  { id: 'hhu16', label: '内蒙古电子信息职业技术学院', area: '赛罕区 · 苏尔干街8号', kind: '高职院校', year: '公办', initial: '电', open: true },
+  { id: 'hhu17', label: '内蒙古商贸职业学院', area: '赛罕区 · 罗家营高职园区', kind: '高职院校', year: '公办', initial: '商', open: true },
+  { id: 'hhu18', label: '内蒙古大学创业学院', area: '玉泉区 · 万顺街80号', kind: '本科院校', year: '民办', initial: '创', open: true },
+  { id: 'hhu19', label: '内蒙古鸿德文理学院', area: '新城区 · 新华东街79号', kind: '本科院校', year: '民办', initial: '鸿', open: true },
+  { id: 'hhu20', label: '内蒙古北方职业技术学院', area: '赛罕区 · 巴彦镇高职园区', kind: '高职院校', year: '民办', initial: '北', open: true },
+  { id: 'hhu21', label: '内蒙古科技职业学院', area: '赛罕区 · 机场高速路44号', kind: '高职院校', year: '民办', initial: '科', open: true },
+  { id: 'hhu22', label: '内蒙古能源职业学院', area: '新城区 · 新尼路', kind: '高职院校', year: '民办', initial: '能', open: true },
+  { id: 'hhu23', label: '内蒙古丰州职业学院青城分院', area: '赛罕区 · 兴安南路59号', kind: '高职院校', year: '民办', initial: '丰', open: true },
+  { id: 'hhu24', label: '内蒙古丰州职业学院中山分院', area: '赛罕区 · 乌兰察布东路统计局街5号', kind: '高职院校', year: '民办', initial: '中', open: true }
+];
+
+/* v1.8.25：唯一小区清单 = 包头真实小区 + 呼和浩特真实小区，无演示条目。
+   v1.8.48：校园并入同一清单，社区 / 校园同步显示，只加 venueType 轻区分。 */
+const COMMUNITY_ONLY_LIST = REAL_LIST.concat(HH_LIST);
+const CAMPUS_LIST = BT_CAMPUS_LIST.concat(HH_CAMPUS_LIST);
+const LIST = COMMUNITY_ONLY_LIST.concat(CAMPUS_LIST);
+COMMUNITY_ONLY_LIST.forEach(c => { c.venueType = 'community'; c.typeText = '社区'; });
+CAMPUS_LIST.forEach(c => { c.venueType = 'campus'; c.typeText = '校园'; });
 /* v1.8.11：包头小区归包头市；v1.8.23 呼市小区归呼和浩特市，供注册页省/市选择真过滤。 */
 const REGION = { province: '内蒙古自治区', city: '包头市' };
 REAL_LIST.forEach(c => { c.province = REGION.province; c.city = '包头市'; });
 HH_LIST.forEach(c => { c.province = REGION.province; c.city = '呼和浩特市'; });
+BT_CAMPUS_LIST.forEach(c => { c.province = REGION.province; c.city = '包头市'; });
+HH_CAMPUS_LIST.forEach(c => { c.province = REGION.province; c.city = '呼和浩特市'; });
 /* v1.8.21 真实定位：为每个小区派生真实经纬度（所在区真实中心坐标 + 区内稳定偏移），
    供 geo.js 用 Haversine 公式按用户真实 GPS 计算直线距离，取代原写死的演示 dist。 */
 const GEO = require('./geo.js');
@@ -146,10 +201,12 @@ LIST.forEach(c => {
 const COVER = {
   highrise: '/images/community-highrise.jpg',
   garden: '/images/community-garden.jpg',
-  block: '/images/community-block.jpg'
+  block: '/images/community-block.jpg',
+  campus: '/images/community-garden.jpg'
 };
 function coverOf(c) {
   const k = c.kind || '';
+  if (c.venueType === 'campus') return COVER.campus;
   if (/高层|塔板/.test(k)) return COVER.highrise;
   if (/商住|社区/.test(k)) return COVER.block;
   if (/洋房|小高层/.test(k)) return COVER.garden;
@@ -173,4 +230,5 @@ LIST.forEach(c => {
 const MAP = {};
 LIST.forEach(c => { MAP[c.id] = c; });
 
-module.exports = { LIST, MAP, COVER, REAL_LIST, HH_LIST };
+module.exports = { LIST, MAP, COVER, REAL_LIST, HH_LIST,
+  COMMUNITY_ONLY_LIST, CAMPUS_LIST, BT_CAMPUS_LIST, HH_CAMPUS_LIST };

@@ -69,7 +69,7 @@ assert(js.includes("我们将在三个工作日内完成审核，请注意接听
 assert(js.includes("sheetAction: 'applyDone'"), '确认后返回上一页');
 assert(js.includes('const ok = await this.ensureApplySession();'), '提交前确保真实云会话');
 assert(js.includes('if (r && r.error) { this.toast(\'提交失败：\''), '云端写入失败不显示假成功');
-assert(js.includes("该小区已在清单中"), '已开通小区阻止重复申请');
+assert(js.includes('已在清单中'), '已开通小区阻止重复申请');
 assert(js.includes('/^1\\d{10}$/.test(phone)'), '11 位电话校验');
 
 console.log('\n[5] 运行时：省市区联动 / 地图选点 / 云提交');

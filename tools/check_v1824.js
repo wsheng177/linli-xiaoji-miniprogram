@@ -32,7 +32,7 @@ assert(p1.year !== p2.year, '两期建造年份不同：' + p1.year + ' / ' + p2
 assert(/2019/.test(p1.year) && /2021/.test(p2.year), '一期 2019 建造、二期 2021 竣工');
 assert(/东河区/.test(p1.area) && /东河区/.test(p2.area), '均在东河区（西脑包青山路）');
 assert([p1, p2].every(c => typeof c.lat === 'number' && typeof c.lng === 'number'), '两期均有经纬度');
-assert(C.REAL_LIST.length === 78 && C.LIST.length === 94, '包头 78 / 总数 94');
+assert(C.REAL_LIST.length === 78 && C.COMMUNITY_ONLY_LIST.length === 94 && C.LIST.length === 126, '包头社区 78 / 社区总数 94 / 含校园总数 126');
 
 console.log('\n[2] 附近列表与搜索统一入口');
 assert(js.indexOf('this._distList') < 0, '不再缓存跨城 _distList 列表');
@@ -81,7 +81,7 @@ assert(L.length > 0 && L.length < 78, '附近只列出 10 公里内小区：' + 
 assert(L.every(c => c.distKm <= 10), '没有 10 公里外小区混入附近列表');
 assert(L.every((c, i) => i === 0 || L[i - 1].distKm <= c.distKm), '按真实距离升序排列');
 assert(L.every(c => c.city === '包头市'), '同城过滤仍生效，未混入呼市小区');
-assert(ctx.data.hubListTitle === '附近小区 · 10 公里内', '附近列表标题正确');
+assert(ctx.data.hubListTitle === '附近社区 / 校园 · 10 公里内', '附近列表标题正确');
 
 console.log('\n[4] 搜索命中分期小区 + 定位城市切换');
 ctx.filterCommunities('富力院士廷');

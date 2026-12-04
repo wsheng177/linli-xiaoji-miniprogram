@@ -31,7 +31,7 @@ assert(wxml.includes('range="{{provinceList}}"') && wxml.includes('bindchange="o
 assert(wxml.includes('range="{{cityList}}"') && wxml.includes('bindchange="onCityPick"'), '城市选择器未绑定');
 assert(wxml.includes('np-reg-region') && wxml.includes('{{regProvince}} · {{regCity}}'), '注册页未回显地区');
 assert(wxml.includes('class="np-reg-region" catchtap="onTap" data-act="0"'), '注册页地区不可点进小区列表');
-assert(wxml.includes('暂无可选小区') && wxml.includes('申请新建小区'), '未配可落地空态');
+assert(wxml.includes('暂无可选社区 / 校园') && wxml.includes('申请新建社区 / 校园'), '未配可落地空态');
 ['applyRegionState', 'regionMatches', 'onProvincePick', 'onCityPick'].forEach(fn =>
   assert(js.includes('  ' + fn + '('), '缺方法 ' + fn));
 assert(js.includes('(c.province || DEF_PROVINCE) !== p || (c.city || DEF_CITY) !== city'), '过滤未叠加省/市');

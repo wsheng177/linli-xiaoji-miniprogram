@@ -25,7 +25,7 @@ assert(C.LIST.every(c => !c.demo), '可见 LIST 无演示小区');
 assert(!C.DEMO_LIST && !C.ALL_LIST, 'DEMO_LIST / ALL_LIST 兼容数据已删除');
 assert(['bt001', 'bt002', 'bt003', 'bt004', 'bt005'].every(k => !!C.MAP[k]), '真实小区 MAP 索引可用');
 assert(Object.keys(C.MAP).length === C.LIST.length, 'MAP 与 LIST 一一对应，无多余兼容条目');
-assert(C.LIST.length === 94, '可见小区 94 个（包头78+呼市16）');
+assert(C.COMMUNITY_ONLY_LIST.length === 94 && C.LIST.length === 126, '原 94 个社区 + 32 个校园，无演示');
 
 console.log('\n[2] 呼和浩特小区数据');
 assert(C.HH_LIST.length === 16, '呼市真实小区 16 个');

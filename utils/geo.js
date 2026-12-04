@@ -10,6 +10,7 @@ var DISTRICT_CENTER = {
   '青山区':   { lat: 40.644170, lng: 109.902191 },
   '东河区':   { lat: 40.575863, lng: 110.043960 },
   '九原区':   { lat: 40.611346, lng: 109.968082 },
+  '土默特右旗': { lat: 40.592605, lng: 110.578181 },
   '稀土高新区': { lat: 40.629207, lng: 109.864289 },
   '高新区':   { lat: 40.629207, lng: 109.864289 },
   /* 呼和浩特市各区中心（腾讯地图区政府坐标） */
@@ -28,7 +29,7 @@ function districtOf(area) {
   var a = String(area || '');
   /* 呼市区名在前，避免「新城区」等与包头区名混淆（包头无新城区） */
   var keys = ['稀土高新区', '昆都仑区', '青山区', '东河区', '九原区', '高新区',
-    '土默特左旗', '和林格尔县', '新城区', '赛罕区', '回民区', '玉泉区'];
+    '土默特左旗', '土默特右旗', '和林格尔县', '新城区', '赛罕区', '回民区', '玉泉区'];
   for (var i = 0; i < keys.length; i++) if (a.indexOf(keys[i]) >= 0) return keys[i];
   return '';
 }
@@ -59,7 +60,8 @@ function cityOfCoord(lat, lng) {
 function coordOf(c) {
   if (c && typeof c.lat === 'number' && typeof c.lng === 'number') return { lat: c.lat, lng: c.lng };
   var d = districtOf(c && c.area);
-  var base = DISTRICT_CENTER[d] || BAOTOU_CENTER;
+  /* v1.8.48：未知区名时按条目所属城市回退，避免呼市校园被错算到包头中心 */
+  var base = DISTRICT_CENTER[d] || centerOfCity(c && c.city);
   var n = parseInt(String((c && c.id) || '').replace(/\D/g, ''), 10) || 1;
   var latOff = (((n * 37) % 41) - 20) / 1000; // ±0.020°
   var lngOff = (((n * 53) % 57) - 28) / 1000; // ±0.028°
