@@ -425,13 +425,13 @@
   <view class="np-card np-mt12">
     <view class="np-row" catchtap="clearCache"><text class="np-row-l">清除缓存</text><text class="np-row-r">{{cacheSize}}</text><text class="np-arrow">›</text></view>
     <view class="np-row" catchtap="goPage" data-p="p-rules"><text class="np-row-l">平台规则</text><text class="np-arrow">›</text></view>
-    <view class="np-row" catchtap="goPage" data-p="p-service"><text class="np-row-l">帮助与客服</text><text class="np-arrow">›</text></view>
+    <view class="np-row" catchtap="goPage" data-p="p-service"><text class="np-row-l">帮助与反馈</text><text class="np-arrow">›</text></view>
     <view class="np-row np-row-last" catchtap="goPage" data-p="p-feedback"><text class="np-row-l">意见反馈</text><text class="np-arrow">›</text></view>
   </view>
   <view class="np-card np-mt12">
     <view class="np-row" catchtap="goPage" data-p="p-privacy"><text class="np-row-l">隐私政策</text><text class="np-arrow">›</text></view>
     <view class="np-row" catchtap="goPage" data-p="p-agreement"><text class="np-row-l">用户协议</text><text class="np-arrow">›</text></view>
-    <view class="np-row np-row-last" catchtap="aboutApp"><text class="np-row-l">关于金豆小集</text><text class="np-row-r">v1.8.50</text><text class="np-arrow">›</text></view>
+    <view class="np-row np-row-last" catchtap="aboutApp"><text class="np-row-l">关于金豆小集</text><text class="np-row-r">v1.8.51</text><text class="np-arrow">›</text></view>
   </view>
   <!-- v1.8.5 账号闭环：登录 / 退出 / 注销 -->
   <view class="np-card np-mt12" wx:if="{{loggedIn}}">
@@ -473,7 +473,7 @@
     <view class="np-doc-h">六、政策更新</view>
     <view class="np-doc-p">政策变更时我们会更新本页面并标注日期，重大变更将通过小程序内提示告知。</view>
     <view class="np-doc-h">七、联系我们</view>
-    <view class="np-doc-p">客服电话：400-800-1234（9:00-21:00），或通过"帮助与客服"提交反馈。</view>
+    <view class="np-doc-p">使用中遇到问题或有意见建议，请到「我的 → 帮助与反馈 → 意见反馈」提交，我们会尽快处理。</view>
     <view class="np-doc-end">— 完 —</view>
   </view>
 </scroll-view>
@@ -508,17 +508,15 @@
 <scroll-view scroll-y="true" class="page active np-page" wx:if="{{cur==='p-service'}}">
   <view class="np-head">
     <view class="np-back" catchtap="goBack"><text>‹</text></view>
-    <view class="np-title">帮助与客服</view>
+    <view class="np-title">帮助与反馈</view>
     <view class="np-head-ph"></view>
   </view>
   <view class="np-service-hero">
     <view class="np-service-t">遇到问题？我们来帮你</view>
-    <view class="np-service-s">社区回收、商城下单、钱包兑换，都可以咨询</view>
+    <view class="np-service-s">常见问题在此查询，意见建议与系统问题可直接反馈</view>
   </view>
   <view class="np-card np-mt12">
-    <view class="np-row" catchtap="goGroupChat"><text class="np-row-l">在线客服 · 社区群</text><text class="np-row-r np-blue">立即咨询</text><text class="np-arrow">›</text></view>
-    <view class="np-row" catchtap="copyServicePhone"><text class="np-row-l">客服电话</text><text class="np-row-r">400-800-1234</text><text class="np-arrow">›</text></view>
-    <view class="np-row np-row-last" catchtap="goPage" data-p="p-feedback"><text class="np-row-l">意见反馈</text><text class="np-arrow">›</text></view>
+    <view class="np-row np-row-last" catchtap="goPage" data-p="p-feedback"><text class="np-row-l">意见反馈</text><text class="np-row-r np-blue">意见建议 / 系统问题 / 投诉</text><text class="np-arrow">›</text></view>
   </view>
   <view class="np-sec-title">常见问题</view>
   <view class="np-card">
@@ -539,20 +537,26 @@
     <view class="np-head-ph"></view>
   </view>
   <view class="np-card np-mt12">
+    <view class="np-fb-lab">反馈类型</view>
     <view class="np-fb-type">
       <view class="np-fb-chip {{fbType===item?'on':''}}" wx:for="{{fbTypes}}" wx:key="*this" catchtap="pickFbType" data-t="{{item}}">{{item}}</view>
     </view>
-    <textarea class="np-fb-text" placeholder="请描述你遇到的问题或建议，我们会尽快处理…" value="{{feedbackText}}" bindinput="onFeedbackInput" maxlength="500"/>
+    <view class="np-fb-lab">反馈给</view>
+    <view class="np-fb-type">
+      <view class="np-fb-chip {{fbTarget===item?'on':''}}" wx:for="{{fbTargets}}" wx:key="*this" catchtap="pickFbTarget" data-t="{{item}}">{{item}}</view>
+    </view>
+    <textarea class="np-fb-text" placeholder="请描述你的意见建议、系统问题或投诉内容，越具体越便于处理…" value="{{feedbackText}}" bindinput="onFeedbackInput" maxlength="500"/>
     <view class="np-fb-count">{{feedbackText.length}}/500</view>
+    <view class="np-fb-submit" catchtap="submitFeedback" hover-class="u-press" hover-stay-time="80">提交反馈</view>
   </view>
-  <view class="np-tip">联系方式：{{profile.phone}}（可在个人资料中修改）</view>
+  <view class="np-tip">反馈将真实保存到平台，处理进度可在「消息通知」查看。联系手机号：{{profile.phone || '未填写'}}（可在个人资料中修改）</view>
   <view class="np-myfb" wx:if="{{feedbacks.length}}">
     <view class="np-sec-title">我的反馈</view>
     <view class="np-card">
       <view class="np-fb-item" wx:for="{{feedbacks}}" wx:key="id">
-        <view class="np-fb-item-h"><text class="np-fb-tag">{{item.type}}</text><text class="np-fb-time">{{item.time}}</text></view>
+        <view class="np-fb-item-h"><text class="np-fb-tag">{{item.type}}</text><text class="np-fb-tag alt">反馈给{{item.target || '管理员'}}</text><text class="np-fb-time">{{item.time}}</text></view>
         <view class="np-fb-item-c">{{item.text}}</view>
-        <view class="np-fb-item-s">已收到，我们会尽快处理</view>
+        <view class="np-fb-item-s">{{item.statusText || '已提交 · 平台已收到'}}</view>
       </view>
     </view>
   </view>

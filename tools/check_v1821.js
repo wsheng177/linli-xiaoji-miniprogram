@@ -66,7 +66,7 @@ assert(js.includes('signInWithWechat(code, appid)'), '微信登录走云端换�
 assert(js.includes('sendOtp({ phone })') && js.includes('verifyOtp({'), '手机号登录走云端 OTP');
 assert(js.includes('restoreCloudSession()') && js.includes('loadCloudPrivateData()'), '启动恢复云会话与私有数据');
 assert(js.includes("if (A0 === 'wechat') this.loginWithWechat();"), '登录入口已接真实微信登录');
-assert(js.includes('cloudWrite(CLOUD.recycles') && js.includes('cloudWrite(CLOUD.feedbacks'), '发布与反馈写云端');
+assert(js.includes('cloudWrite(CLOUD.recycles') && (js.includes('CLOUD.feedbacks.create') || js.includes('cloudWrite(CLOUD.feedbacks')), '发布与反馈写云端');
 assert(js.includes('cloudWrite(CLOUD.orders') && js.includes('cloudWrite(CLOUD.walletFlow'), '下单与兑换写云端');
 assert(js.includes('cloudWrite(CLOUD.chatMsgs'), '群聊消息写云端');
 assert(js.includes("CLOUD_CLIENT.auth.signOut()"), '退出登录调用云端 signOut');

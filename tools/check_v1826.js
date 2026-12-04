@@ -3,7 +3,7 @@
  *  1) 申请开通小区无闪跳（新实例首帧锁定 cur、弹窗关闭时序）
  *  2) 进入页群主意向询问（是 / 否），三项精简表单，旧多余字段全部从可见 WXML 移除
  *  3) 全国省市区三级数据 + 地图选点回填地址 / 识别省市区
- *  4) 云端提交 COMMUNITY_APPLY，成功后三工作日 + 电话联系提示
+ *  4) 云端提交 COMMUNITY_APPLY，成功后三工作日 + 消息通知提示
  *  5) 版本统一（按当前包版本通用断言，不写死具体版本号）
  */
 const fs = require('fs');
@@ -65,7 +65,7 @@ console.log('\n[4] 云端提交与三工作日提示');
 assert(js.includes("type: 'COMMUNITY_APPLY', content: JSON.stringify(item)"), '申请写入云端 feedbacks 的专用类型');
 assert(js.includes('willingOwner: this.data.applyWillingOwner === true'), '群主意向随申请一起提交');
 assert(js.includes('phone: phone'), '联系电话随申请一起提交');
-assert(js.includes("我们将在三个工作日内完成审核，请注意接听电话，客服会与你联系确认。"), '提交成功提示文案符合用户要求');
+assert(js.includes("提交后平台将在三个工作日内完成审核，审核结果会通过消息通知告知，请留意查看。"), '提交成功提示文案符合用户要求（v1.8.51 去电话承诺）');
 assert(js.includes("sheetAction: 'applyDone'"), '确认后返回上一页');
 assert(js.includes('const ok = await this.ensureApplySession();'), '提交前确保真实云会话');
 assert(js.includes('if (r && r.error) { this.toast(\'提交失败：\''), '云端写入失败不显示假成功');
@@ -141,7 +141,7 @@ CLOUD.feedbacks.create = async payload => { captured = payload; return { data: {
   const body = JSON.parse(captured.content);
   assert(body.name === '测试新建小区' && body.phone === '13800136621' && body.district === '赛罕区', '云表内容含三项关键字段');
   assert(body.willingOwner === true && body.status === 'PENDING', '云表记录群主意向与待审核状态');
-  assert(ctx2.sheets.some(s => s.sheetTitle === '申请已提交' && s.sheetText.includes('三个工作日') && s.sheetText.includes('接听电话')), '提交后弹出三工作日 + 电话联系提示');
+  assert(ctx2.sheets.some(s => s.sheetTitle === '申请已提交' && s.sheetText.includes('三个工作日') && s.sheetText.includes('消息通知告知')), '提交后弹出三工作日 + 电话联系提示');
   assert(ctx2.store.communityApplyStatus === 'PENDING' && ctx2.store.communityApplies.length === 1, '本机同步记录待审核状态');
   CLOUD.feedbacks.create = oldCreate;
 

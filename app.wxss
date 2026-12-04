@@ -1057,11 +1057,14 @@ page{background:#F6F4F1}
 .np-a{padding:0 14px 14px;font-size:11.5px;color:#6B7075;line-height:1.75}
 
 /* 反馈 */
-.np-fb-type{display:flex;gap:8px;padding:14px 14px 4px;flex-wrap:wrap}
+.np-fb-lab{padding:14px 14px 0;font-size:11.5px;color:#6B7075}
+.np-fb-type{display:flex;gap:8px;padding:8px 14px 4px;flex-wrap:wrap}
 .np-fb-chip{font-size:11.5px;color:#6B7075;background:#F5F3F0;padding:6px 12px;border-radius:9px}
 .np-fb-chip.on{background:#FFF1EA;color:#E1251B;font-weight:700}
+.np-fb-tag.alt{color:#1F4D3A;background:#DCE9E1}
 .np-fb-text{width:calc(100% - 28px);margin:12px 14px 0;min-height:120px;font-size:13px;color:#141414;line-height:1.6}
 .np-fb-count{text-align:right;font-size:11.5px;color:#BDBDBD;padding:0 14px 12px}
+.np-fb-submit{margin:4px 14px 14px;height:42px;line-height:42px;text-align:center;background:#E1251B;color:#fff;border-radius:10px;font-size:14px;font-weight:700}
 .np-fb-item{padding:13px 14px;border-bottom:1px solid #F2F0EC}
 .np-fb-item:last-child{border-bottom:none}
 .np-fb-item-h{display:flex;align-items:center;gap:8px}

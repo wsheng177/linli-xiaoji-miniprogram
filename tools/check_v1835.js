@@ -46,8 +46,8 @@ assert(txt.indexOf('"开通小区","你家小区"') >= 0, '金刚区卡文案改
 assert(txt.indexOf('"没开通？申请开通"') >= 0, '金刚区卡副文案已改');
 
 /* 4) 客服页重复群聊行改走统一入口 */
-assert(/在线客服 · 社区群[\s\S]{0,120}catchtap="goGroupChat"/.test(wxml) || /catchtap="goGroupChat"><text class="np-row-l">在线客服 · 社区群/.test(wxml),
-  '客服页社区群行改走 goGroupChat');
+assert(wxml.indexOf('在线客服 · 社区群') < 0 && wxml.indexOf('客服电话') < 0,
+  'v1.8.51 帮助与反馈页已移除在线客服与客服电话假入口');
 assert(wxml.indexOf('catchtap="goPage" data-p="p-group"') < 0, '客服页不再用 goPage 直连 p-group');
 
 /* 5) JS goGroupChat 方法走门禁 */

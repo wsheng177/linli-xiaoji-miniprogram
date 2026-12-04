@@ -916,7 +916,9 @@ Page({
       case 'acTab': this.acTab(A0); return;
 
       case 'callHost':
-        wx.makePhoneCall({ phoneNumber: '13800136621', fail: () => {} });
+        const hp = ds.phone || '';
+        if (!hp) { this.toast('暂无群主电话，可在意见反馈中说明'); return; }
+        wx.makePhoneCall({ phoneNumber: hp, fail: () => {} });
         this.logAction('呼叫群主', A0 || ''); return;
       case 'upAdd': this.uploadMaterial(ds.grp, Number(ds.n), A0 || '材料'); return;
       case 'upDel': this.removeMaterial(ds.grp, Number(ds.n)); return;
@@ -1466,11 +1468,6 @@ Page({
       this.closeSheet();
       if (v) this.commitRole(v);
       return;
-    }
-    if (this._sheetAction === 'forgot') {
-      this._sheetAction = ''; this.closeSheet();
-      wx.setClipboardData({ data: '400-800-1234' });
-      this.toast('客服电话已复制'); return;
     }
     if (this._sheetAction === 'applyCm') {
       this._sheetAction = '';
@@ -2385,7 +2382,8 @@ Page({
   /* ================= 通用能力：电话 / 复制 / 操作日志 ================= */
   /* ================= 通用能力：电话 / 复制 / 操作日志 ================= */
   callPhone(e) {
-    const phone = (e && e.currentTarget && e.currentTarget.dataset.phone) || '400-800-1234';
+    const phone = (e && e.currentTarget && e.currentTarget.dataset.phone) || '';
+    if (!phone) { this.toast('暂无联系电话，可在意见反馈中说明'); return; }
     wx.makePhoneCall({ phoneNumber: phone, fail: () => {} });
   },
   callHost(e) {
@@ -2462,7 +2460,7 @@ Page({
     if (fbs.length) {
       const f = fbs[0];
       push('N-FB-' + (f.id||f.time), 'PLATFORM', '反馈已收到',
-        (f.content||f.type||'您提交的意见') + ' · 客服将在三个工作日内联系',
+        (f.content||f.type||'您提交的意见') + ' · 平台已收到，处理进度请留意消息通知',
         f.time || f.at || '');
     }
     return list;
@@ -2588,15 +2586,17 @@ Page({
       uploadThumbs: st.materials || {}, 'val[1960]': st.adminRemember || '',
       searchKw: '', searchResult: [], searched: false,
       hotWords: ['小白鞋', '米色包', '针织开衫', '香水', '泰迪熊', '儿童玩具'],
-      fbTypes: ['功能问题', '商品问题', '服务建议', '其他'],
-      fbType: '功能问题', feedbackText: '',
+      fbTypes: ['意见建议', '系统问题', '投诉', '其他'],
+      fbTargets: ['群主', '管理员'],
+      fbType: '意见建议', fbTarget: '管理员', feedbackText: '',
       openFaq: -1,
       faqs: [
-        { q: '小金豆怎么换算成钱？', a: '在钱包页点「兑换」，按当日上金所 Au99.99 牌价折算成钱包余额，1 克 ≈ 768 元。兑换是单向的，余额只能在商城消费。' },
+        { q: '小金豆怎么换算成钱？', a: '打开首页金价卡可看当日上金所 Au99.99 实时牌价；在钱包页点「兑换」，按当日牌价折算成钱包余额。兑换是单向的，余额只能在商城消费。' },
         { q: '回收的物品怎么估价？', a: '群主上门验货后，根据品类、成色、市场行情综合估价，按当日金价折算成小金豆，验货通过即刻到账。' },
-        { q: '商城下单后怎么交付？', a: '选择社区服务点自提，群主确认订单后到德贤华府 3 号架空层服务点现场复验、当面交付。' },
+        { q: '商城下单后怎么交付？', a: '下单后到订单详情查看自提点或交付方式，群主确认订单后按订单约定现场复验、当面交付。' },
         { q: '下单后能取消吗？', a: '群主确认前可在订单详情取消，金额原路退回钱包余额；已交付订单如有问题可申请售后。' },
-        { q: '如何联系客服？', a: '在「帮助与客服」页点在线客服进入社区群，或复制客服电话 400-800-1234 联系。' }
+        { q: '社区和校园有什么不同？', a: '社区与校园共用同一套回收、商城、群聊流程，只在名称、认证方式和院系选择上有区别。申请开通时可选社区或校园，认证时社区用房产/租赁证明，校园用学生证/校园卡/在校证明。' },
+        { q: '遇到问题或投诉怎么办？', a: '在帮助与反馈页点「意见反馈」，选择意见建议、系统问题、投诉或其他，并指定反馈给群主或管理员，提交后会真实保存到平台，处理进度可在「消息通知」查看。' }
       ]
     });
     /* v1.8.11：按本机地区重算小区列表，重启后省/市选择与过滤结果一致 */
@@ -3081,7 +3081,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.50\n\n以社区为单位的闲置回收与邻里交易平台。校园与社区共用同一套流程。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.51\n\n以社区为单位的闲置回收与邻里交易平台。校园与社区共用同一套流程。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -3090,28 +3090,35 @@ Page({
     const i = Number(e.currentTarget.dataset.i);
     this.setData({ openFaq: this.data.openFaq === i ? -1 : i });
   },
-  copyServicePhone() {
-    wx.setClipboardData({ data: '400-800-1234' });
-    this.toast('客服电话已复制');
-  },
   pickFbType(e) { this.setData({ fbType: e.currentTarget.dataset.t }); },
+  pickFbTarget(e) { this.setData({ fbTarget: e.currentTarget.dataset.t }); },
   onFeedbackInput(e) { this.setData({ feedbackText: e.detail.value }); },
-  submitFeedback() {
+  /* v1.8.51 意见反馈真功能：本地先落库 + 真写云数据库 jdxj_feedbacks；
+     反馈对象（群主/管理员）写入 content，便于平台按对象分流处理。 */
+  async submitFeedback() {
     const t = (this.data.feedbackText || '').trim();
     if (t.length < 5) { this.toast('请至少输入 5 个字，方便我们理解问题'); return; }
+    const target = this.data.fbTarget || '管理员';
     const p = n => String(n).padStart(2, '0');
     const d = new Date();
-    const item = { id: 'fb' + Date.now(), type: this.data.fbType, text: t,
+    const item = { id: 'fb' + Date.now(), type: this.data.fbType, target: target, text: t,
+      statusText: '已提交 · 平台已收到',
       time: p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) };
+    /* 游客提交也先静默建真实云会话，保证反馈真的入库而不是只存本机 */
+    const ok = await this.ensureApplySession();
+    if (!ok) { this.toast('提交失败：登录失败，请稍后重试'); return; }
+    const payload = {
+      type: item.type,
+      content: '【反馈给' + target + '】' + t,
+      owner_name: (this.data.profile || {}).nickname || (this.data.profile || {}).name || null
+    };
+    const r = await CLOUD.feedbacks.create(payload);
+    if (r && r.error) { this.toast('提交失败：请稍后重试'); return; }
     const list = [item].concat(this.data.feedbacks || []);
     this.store.feedbacks = list; this.persist();
     this.setData({ feedbacks: list, feedbackText: '' });
-    /* v1.8.21 真写云数据库：反馈持久化到平台 */
-    this.cloudWrite(CLOUD.feedbacks, {
-      type: item.type, content: item.text,
-      owner_name: (this.data.profile || {}).nickname || (this.data.profile || {}).name || null
-    });
-    this.goBack(); this.toast('反馈已提交 ✓ 感谢你的建议');
+    this.refreshNotices();
+    this.toast('反馈已提交 ✓ 感谢你的建议');
   },
 
   /* ================= 搜索 ================= */
@@ -3727,7 +3734,7 @@ Page({
       { t: '群公告', v: '查看 / 编辑群公告', code: 'notice' },
       { t: '成员管理', v: '97 位成员 · 3 条待处理申请', code: 'members' },
       { t: '社区规则', v: '查看社区公约', code: 'rules' },
-      { t: '联系平台客服', v: '400-800-1234', code: 'service' }
+      { t: '意见反馈', v: '意见建议 / 系统问题 / 投诉', code: 'feedback' }
     ], '更多操作', '关闭');
   },
   sheetMenuItem(e) {
@@ -3798,7 +3805,7 @@ Page({
       if (code === 'notice') this.openNoticeEditor('host');
       else if (code === 'members') this.openMembers();
       else if (code === 'rules') { this.closeSheet(); this.navTo('p-rules'); }
-      else if (code === 'service') { this.closeSheet(); wx.makePhoneCall({ phoneNumber: '400-800-1234', fail: () => {} }); }
+      else if (code === 'feedback') { this.closeSheet(); this.navTo('p-feedback'); }
       return;
     }
     /* v1.8.10 门禁拦截 + 群主管理菜单分发 */
@@ -3863,7 +3870,7 @@ Page({
         this.closeSheet(); this.setData({ orderTab: 'ALL' });
         this.navTo('p-orders');
       } else if (code === 'note') this.openNoticeEditor('order');
-      else if (code === 'call') { this.closeSheet(); wx.makePhoneCall({ phoneNumber: '13800136621', fail: () => {} }); }
+      else if (code === 'call') { this.closeSheet(); const op = this.data.contactBuyerPhone || ''; if (!op || op === '—') { this.toast('暂无业主电话，可在意见反馈中说明'); return; } wx.makePhoneCall({ phoneNumber: op, fail: () => {} }); }
       else if (code === 'rules') { this.closeSheet(); this.navTo('p-rules'); }
       return;
     }
@@ -3956,8 +3963,8 @@ Page({
   },
   openForgot() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '忘记密码',
-      sheetText: '金豆小集使用微信一键登录或短信验证码登录，无需重置密码。请返回登录页选择对应方式重新登录；仍有问题可复制客服电话咨询。',
-      sheetOkText: '复制客服电话', sheetCancelText: '返回', sheetAction: 'forgot' });
+      sheetText: '金豆小集使用微信一键登录或短信验证码登录，无需重置密码。请返回登录页选择对应方式重新登录；仍有问题可在「我的 → 帮助与反馈 → 意见反馈」提交。',
+      sheetOkText: '知道了', sheetCancelText: '返回' });
   },
   openAdminAvatar() {
     this.openMenuSheet('adminAvatar', [
@@ -4040,7 +4047,7 @@ Page({
     this.setData({ communityApplyStatus: 'PENDING' });
     this.logAction('提交' + vn + '开通申请', name);
     this.openSheet({ sheetType: 'generic', sheetTitle: '申请已提交',
-      sheetText: '我们将在三个工作日内完成审核，请注意接听电话，客服会与你联系确认。',
+      sheetText: '提交后平台将在三个工作日内完成审核，审核结果会通过消息通知告知，请留意查看。',
       sheetOkText: '我知道了', sheetCancelText: '', sheetAction: 'applyDone' });
   },
   submitHouseVerify() {

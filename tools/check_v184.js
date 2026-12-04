@@ -133,7 +133,7 @@ ctx.data.applyName = '';
 ctx.submitCommunityApply();
 assert.strictEqual(navCalls.length, 0, '未填小区名称仍然不能提交');
 assert(js.includes("type: 'COMMUNITY_APPLY', content: JSON.stringify(item)"), '申请改为云端 COMMUNITY_APPLY 写入');
-assert(js.includes('我们将在三个工作日内完成审核'), '提交成功后提示三工作日审核');
+assert(js.includes('三个工作日内完成审核'), '提交成功后提示三工作日审核（文案兼容 v1.8.51）');
 ctx.data.haCmIds = ['bt001'];
 ctx.data.haSlots = ['周末'];
 ctx.data.haExp = '有';
