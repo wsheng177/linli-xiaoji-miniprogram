@@ -47,7 +47,7 @@ assert(js.indexOf("if (p === 'p-wallet' && this.data.walletPrivate)") >= 0, '钱
 console.log('\n[4] 群聊游客态');
 assert(/goGroupChat\(\) \{\r\n\s*if \(!this\.data\.loggedIn\)/.test(js), '群聊入口先判登录');
 assert(js.indexOf("sheetTitle: '群聊仅对业主开放'") >= 0, '游客点群聊给专属说明');
-assert(js.indexOf('登录并完成本小区业主认证') >= 0, '文案说明认证要求');
+assert(js.indexOf('登录并完成业主认证') >= 0, '文案说明认证要求（v1.8.61 精简）');
 assert(js.indexOf("sheetAction: 'goLogin'") >= 0, '弹窗提供去登录');
 assert(/canEnterGroup\(gid, quiet\) \{\r\n\s*if \(!this\.data\.loggedIn\)/.test(js), '群聊门禁补登录判定');
 assert(js.indexOf("this.navTo('p-group', { _homeGroup: this._homeGroup || 'bt001' });") >= 0, '已登录仍走原门禁');

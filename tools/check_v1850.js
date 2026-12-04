@@ -43,7 +43,7 @@ assert(js.indexOf("patch.departmentList = departmentsOf(name || this.data.applyN
 assert(js.indexOf("if (venueType === 'campus' && !department) { this.toast('请选择所在院系 / 专业'); return; }") >= 0, '校园申请院系必填');
 assert(js.indexOf("department: venueType === 'campus' ? department : ''") >= 0, '院系写入 COMMONITY_APPLY 内容');
 assert(js.indexOf("'txt[437]': campus") >= 0 && js.indexOf("'txt[453]': campus") >= 0, '审核说明与材料要求按类型切换');
-assert(js.indexOf('学生证/校园卡/在校证明/带校名校门照片') >= 0, '校园材料说明不再写房产证明');
+assert(js.indexOf('学生证 / 校园卡 / 在校证明') >= 0, '校园材料说明不再写房产证明（v1.8.61 精简）');
 assert(js.indexOf("this.toast(this.data.applyVenueType === 'campus' ? '已从地图带入学校名称与校区地址'") >= 0, '校园地图回填提示改校区地址');
 assert(wxml.indexOf('bindchange="onApplyDepartmentPick"') >= 0, 'WXML 绑定院系选择器');
 assert(wxml.indexOf('所在院系 / 专业') >= 0, '申请页显示院系字段');
@@ -59,7 +59,7 @@ assert(js.indexOf("'txt[400]': campus ? '所属学校' : '所属小区'") >= 0, 
 assert(js.indexOf("'txt[405]': campus") >= 0, '身份信息说明按类型');
 assert(wxml.indexOf('{{venueUnitLabel}}') >= 0, '注册页单元标签绑定动态文案');
 assert(wxml.indexOf('range="{{venueUnitList}}"') >= 0, '注册页单元列表按类型');
-assert(wxml.indexOf("isCampusVenue ? '用户名按「城市·学校·院系·第N位用户」自动生成'") >= 0, '用户名规则提示按类型');
+assert(wxml.indexOf("isCampusVenue ? '用户名自动生成（城市·学校·院系·序号）'") >= 0, '用户名规则提示按类型（v1.8.61 精简）');
 assert(wxml.indexOf('位在校生注册') >= 0, '校园注册人数称在校生');
 assert(wxml.indexOf('位业主注册') >= 0, '社区注册人数仍称业主');
 assert(js.indexOf("authCampus ? '成员认证已通过' : '住户认证已通过'") >= 0, '认证通知按类型');

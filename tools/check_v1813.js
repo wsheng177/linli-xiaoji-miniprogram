@@ -24,7 +24,7 @@ assert(wxss.includes('v1.8.13 用户画像标签'), '缺画像/电话样式');
 /* 注册页：手机号输入 + 画像入口 + 隐私说明 */
 assert(wxml.includes('bindinput="onRegPhoneInput"'), '注册页缺手机号输入');
 assert(wxml.includes('catchtap="openUserTags"'), '注册页/资料页缺画像入口');
-assert(wxml.includes('只有你提交订单后，群主才可看到完整号码'), '注册页缺隐私说明');
+assert(wxml.includes('手机号仅在你下单后才对群主可见'), '注册页缺隐私说明（v1.8.61 新文案）');
 assert(wxml.includes('sheetType===\'userTags\''), '缺画像多选弹层');
 assert(wxml.includes('catchtap="toggleUserTag"'), '画像弹层缺多选交互');
 

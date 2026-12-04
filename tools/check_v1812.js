@@ -130,7 +130,7 @@ ctx.data.profile = Object.assign({}, ctx.data.profile, { nickname: '包头市·�
 ctx._editField = 'nickname'; ctx.data.editValue = '我想自定义';
 ctx.saveProfile();
 assert.strictEqual(ctx.data.profile.nickname, '包头市·中冶·德贤华府·3栋·第1位用户', '用户名竟被个人改掉');
-assert(ctx.toasts.some(t => t.includes('不可修改')), '缺不可修改提示');
+assert(ctx.toasts.some(t => t.includes('不能改')), '缺不可修改提示（v1.8.61 新文案）');
 console.log('OK 个人改名被拦截：只能用申诉流程');
 
 /* 4) 群聊消息带小区楼栋 */

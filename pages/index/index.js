@@ -658,11 +658,11 @@ Page({
   goGroupChat() {
     if (!this.data.loggedIn) {
       const gd = { sheetType: 'generic', sheetTitle: '群聊仅对业主开放',
-        sheetText: '请先登录并完成本小区业主认证，认证通过后即可进入小区群与邻居交流。',
+        sheetText: '先登录并完成业主认证，通过后即可进群与邻居交流。',
         sheetOkText: '去登录', sheetCancelText: '稍后再说', sheetAction: 'goLogin' };
       if (isCampus(this.currentVenue())) {
         gd.sheetTitle = '群聊仅对本校学生开放';
-        gd.sheetText = '请先登录并完成本学校在校生认证，认证通过后即可进入校园群与同学交流。';
+        gd.sheetText = '先登录并完成在校生认证，通过后即可进群与同学交流。';
       }
       this.openSheet(gd);
       return;
@@ -858,7 +858,7 @@ Page({
         const p = PRODUCTS[idx] || PRODUCTS[0];
         if (!p) return;
         this._buy = p;
-        this.openSheet({ sheetType: 'buy', sheetTitle: '确认预订', buyName: p.name,
+        this.openSheet({ sheetType: 'buy', sheetTitle: '确认下单', buyName: p.name,
           buyPrice: fmt(p.price), cashTxt: this.data.cash.toFixed(2),
           sheetOkText: '确认下单', sheetCancelText: '再看看' });
         return;
@@ -1843,22 +1843,22 @@ Page({
   /* v1.8.48 认证页按社区 / 校园换文案：校园用学生证/校园卡/在校证明，社区沿用房产证等 */
   applyVerifyCopy(campus) {
     const map = campus ? {
-      462: '完成成员认证后才能发布闲置、加入校园群与呼叫上门回收；未认证可先逛商城。',
+      462: '认证后才能发布闲置、进校园群和约上门回收；未认证可先逛商城。',
       465: '学生证', 466: '在校学生',
       467: '录取通知书', 468: '新生 / 在校生',
       469: '校园卡', 470: '学校发放',
       471: '在校证明', 472: '学校开具',
       475: '成员身份（必选）',
-      479: '按所选认证方式上传对应材料照片（如学生证、校园卡、在校证明），认证通过后材料将加密归档',
+      479: '上传所选证件的照片即可，通过后仅平台归档保存',
       480: '校园群'
     } : {
-      462: '完成住户认证后才能发布闲置、加入社区群与呼叫上门回收；未认证可先逛商城。',
+      462: '认证后才能发布闲置、进社区群和约上门回收；未认证可先逛商城。',
       465: '房产证', 466: '本人或配偶',
       467: '租赁合同', 468: '在租住户',
       469: '门禁卡', 470: '物业发放',
       471: '物业证明', 472: '物业开具',
       475: '住户关系（必选）',
-      479: '按所选认证方式上传对应材料照片（如房产证内页、租赁合同首页），认证通过后材料将加密归档',
+      479: '上传所选证件的照片即可，通过后仅平台归档保存',
       480: '社区群'
     };
     const patch = {};
@@ -1872,7 +1872,7 @@ Page({
   canEnterGroup(gid, quiet) {
     if (!this.data.loggedIn) {
       if (!quiet) this.openSheet({ sheetType: 'generic', sheetTitle: '请先登录',
-        sheetText: '群聊仅对本社区 / 校园已认证成员开放，登录并完成认证后才能进入。',
+        sheetText: '完成业主认证后即可进群聊。',
         sheetOkText: '去登录', sheetCancelText: '稍后再说', sheetAction: 'goLogin' });
       return false;
     }
@@ -3278,7 +3278,7 @@ Page({
   editProfile(e) {
     const f = e.currentTarget.dataset.f, label = e.currentTarget.dataset.label;
     if (['nickname', 'name', 'community', 'building', 'regBuilding'].indexOf(f) >= 0) {
-      this.toast('用户名/小区/楼栋由注册信息生成，需向群主申诉改名');
+      this.toast('用户名注册后不能改，可向群主申请改名');
       return;
     }
     this._editField = f;
@@ -3291,7 +3291,7 @@ Page({
     const f = this._editField, v = (this.data.editValue || '').trim();
     if (!f) { this.goBack(); return; }
     if (['nickname', 'name', 'community', 'building', 'regBuilding'].indexOf(f) >= 0) {
-      this.toast('用户名由注册信息生成，个人不可修改；请向群主申诉改名');
+      this.toast('用户名注册后不能改，可向群主申请改名');
       return;
     }
     if (f === 'phone' && !/^1[3-9]\d{9}$/.test(v)) { this.toast('请输入正确的 11 位手机号'); return; }
@@ -3510,7 +3510,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.60\n\n以社区为单位的闲置回收与邻里交易平台。校园与社区共用同一套流程。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.61\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -3589,7 +3589,7 @@ Page({
      反馈对象（群主/管理员）写入 content，便于平台按对象分流处理。 */
   async submitFeedback() {
     const t = (this.data.feedbackText || '').trim();
-    if (t.length < 5) { this.toast('请至少输入 5 个字，方便我们理解问题'); return; }
+    if (t.length < 5) { this.toast('再多写几个字吧（至少 5 个）'); return; }
     const target = this.data.fbTarget || '管理员';
     const p = n => String(n).padStart(2, '0');
     const d = new Date();
@@ -3692,13 +3692,13 @@ Page({
     /* v1.8.56：游客必须先注册 / 登录账号，再提交开通申请（避免静默建会话后"匿名"申请） */
     if (!this.data.loggedIn) {
       this.openSheet({ sheetType: 'generic', sheetTitle: '请先注册账号',
-        sheetText: '提交开通申请需要先注册 / 登录金豆小集账号，申请进度和审核结果才能通知到你。请先完成注册，再回来提交申请。',
+        sheetText: '先注册账号，申请进度才能通知到你。',
         sheetOkText: '去注册 / 登录', sheetCancelText: '稍后再说', sheetAction: 'goLogin' });
       return;
     }
     if (n === 1123) {
       this.openSheet({ sheetType: 'generic', sheetTitle: '申请开通社区 / 校园',
-        sheetText: '提交后平台将在三个工作日内完成审核，客服会电话联系确认。',
+        sheetText: '提交后三个工作日内完成审核，客服会电话联系你。',
         sheetOkText: '去申请开通', sheetCancelText: '返回', sheetAction: 'applyCm' });
       return;
     }
@@ -3993,11 +3993,11 @@ Page({
       'txt[400]': campus ? '所属学校' : '所属小区',
       'txt[403]': campus ? '请选择你所在的学校' : '请选择你所在的小区',
       'txt[405]': campus
-        ? '身份信息将用于校园认证与上门核验，仅限校园群群主与平台运营可见'
-        : '身份信息将用于社区认证与上门核验，仅限群主与平台运营可见',
+        ? '仅校园群群主和平台可见'
+        : '仅群主和平台可见',
       'txt[435]': campus
-        ? '找不到学校？申请创建后平台将在 1 个工作日内审核，通过后自动创建校园群'
-        : '找不到小区？申请创建后平台将在 1 个工作日内审核，通过后自动创建社区群'
+        ? '找不到学校？可申请创建，审核通过后自动建校园群'
+        : '找不到小区？可申请创建，审核通过后自动建社区群'
     };
     this.setData(patch);
     if (campus) this.refreshGeneratedName();
@@ -4006,11 +4006,11 @@ Page({
     const campus = v === 'campus';
     this.setData({
       'txt[437]': campus
-        ? '提交后平台运营将在 1 个工作日内完成审核，通过后系统自动创建该校园的闲置群，并由申请人担任群主候选。'
-        : '提交后平台运营将在 1 个工作日内完成审核，通过后系统自动创建该小区的闲置回收群，并由申请人担任群主候选。',
+        ? '提交后 1 个工作日内审核，通过后自动建校园群，由你担任群主。'
+        : '提交后 1 个工作日内审核，通过后自动建社区群，由你担任群主。',
       'txt[453]': campus
-        ? '请上传可证明该学校真实存在且你与该校相关的材料（学生证/校园卡/在校证明/带校名校门照片），照片需清晰可读'
-        : '请上传可证明该小区真实存在且你与该小区相关的材料（房产证/租赁合同/物业证明/带门牌小区照片），照片需清晰可读',
+        ? '上传学生证 / 校园卡 / 在校证明 / 校门照片任一即可，需清晰可读'
+        : '上传房产证 / 租赁合同 / 物业证明 / 门牌照片任一即可，需清晰可读',
       departmentList: campus ? departmentsOf(this.data.applyName || '') : DEPARTMENTS,
       applyDepartment: '', applyDepartmentIdx: 0, applyOwnerText: ''
     });
@@ -4601,7 +4601,7 @@ Page({
     this.setData({ communityApplyStatus: 'PENDING' });
     this.logAction('提交' + vn + '开通申请', name);
     this.openSheet({ sheetType: 'generic', sheetTitle: '申请已提交',
-      sheetText: '提交后平台将在三个工作日内完成审核，审核结果会通过消息通知告知，请留意查看。',
+      sheetText: '提交后三个工作日内完成审核，结果会以消息通知告知。',
       sheetOkText: '我知道了', sheetCancelText: '', sheetAction: 'applyDone' });
   },
   submitHouseVerify() {
@@ -4958,7 +4958,7 @@ Page({
       if ((this.data.venueUnitList || []).indexOf(building) < 0) { this.toast('请选择院系 / 专业'); return; }
     } else if (BUILDINGS.indexOf(building) < 0) { this.toast('请选择楼栋号'); return; }
     if (!/^1[3-9]\d{9}$/.test(phone)) { this.toast('请填写正确的 11 位手机号'); return; }
-    if (!tags.length) { this.toast('请至少选择 1 个用户画像标签'); return; }
+    /* v1.8.61 简化：画像标签改为选填，不挡注册 */
     const serial = this.ensureSerial();
     /* v1.8.15：注册成功后，当前小区注册人数 +1 并同步列表 / 注册页 */
     const cid = this.data.communityId || (this.store && this.store.communityId) || 'bt001';
@@ -4995,7 +4995,7 @@ Page({
     this.setData({ tagDraft: saved });
     this.openSheet({ sheetType: 'userTags', sheetTitle: '选择用户画像',
       sheetOkText: '保存', sheetCancelText: '取消',
-      sheetText: '可多选，最少 1 个。画像标签仅用于邻里相互了解，不会公开展示手机号。' });
+      sheetText: '选填，可多选。仅用于邻里相互了解，不会公开展示。' });
   },
   toggleUserTag(e) {
     const t = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.t;
@@ -5107,7 +5107,7 @@ Page({
   requireLogin(then) {
     if (this.data.loggedIn) { if (then) then(); return true; }
     this.openSheet({ sheetType: 'generic', sheetTitle: '请先登录',
-      sheetText: '登录后才能使用这个功能。金豆小集支持微信一键登录和手机号验证码登录，登录资料按账号保存在云端。',
+      sheetText: '登录后才能使用，支持微信一键登录。',
       sheetOkText: '去登录', sheetCancelText: '稍后再说', sheetAction: 'goLogin' });
     this._pendingLoginAction = then || null;
     return false;

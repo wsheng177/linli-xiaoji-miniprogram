@@ -115,7 +115,8 @@ ctx.finishRegister();
 assert(ctx.toasts.some(t => t.includes('手机号')), '没填手机号竟注册');
 ctx.data.regPhone = '13800136621'; ctx.data.userTags = [];
 ctx.finishRegister();
-assert(ctx.toasts.some(t => t.includes('画像')), '没选画像标签竟注册');
+/* v1.8.61 画像标签改选填：空标签不再拦截注册（无「画像」拦截 toast 即视为通过） */
+assert(!ctx.toasts.some(t => t.includes('画像')), '画像选填后不应拦截注册');
 ctx.data.userTags = ['环保达人'];
 ctx.finishRegister();
 assert.strictEqual(ctx.data.loggedIn, true, '资料齐全未登录');

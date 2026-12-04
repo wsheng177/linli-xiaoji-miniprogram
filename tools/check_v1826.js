@@ -65,7 +65,7 @@ console.log('\n[4] 云端提交与三工作日提示');
 assert(js.includes("type: 'COMMUNITY_APPLY', content: JSON.stringify(item)"), '申请写入云端 feedbacks 的专用类型');
 assert(js.includes('willingOwner: this.data.applyWillingOwner === true'), '群主意向随申请一起提交');
 assert(js.includes('phone: phone'), '联系电话随申请一起提交');
-assert(js.includes("提交后平台将在三个工作日内完成审核，审核结果会通过消息通知告知，请留意查看。"), '提交成功提示文案符合用户要求（v1.8.51 去电话承诺）');
+assert(js.includes('三个工作日内完成审核') && js.includes('结果会以消息通知告知'), '提交成功提示文案符合用户要求（v1.8.61 精简）');
 assert(js.includes("sheetAction: 'applyDone'"), '确认后返回上一页');
 assert(js.includes('const ok = await this.ensureApplySession();'), '提交前确保真实云会话');
 assert(js.includes('if (r && r.error) { this.toast(\'提交失败：\''), '云端写入失败不显示假成功');

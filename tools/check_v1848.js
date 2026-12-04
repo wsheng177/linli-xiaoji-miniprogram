@@ -82,7 +82,7 @@ assert(js.indexOf("469: '校园卡', 470: '学校发放'") >= 0, '校园认证�
 assert(js.indexOf("471: '在校证明', 472: '学校开具'") >= 0, '校园认证方式含在校证明');
 assert(js.indexOf('verifyTypeTextMap[verifyType]') >= 0 || wxml.indexOf('verifyTypeTextMap[verifyType]') >= 0, '已提交徽标按类型显示');
 assert(wxml.indexOf('verifyTypeTextMap[verifyType]') >= 0, 'WXML 使用动态认证类型标签');
-assert(js.indexOf("群聊仅对本社区 / 校园已认证成员开放") >= 0, '群聊游客文案兼容校园');
+assert(js.indexOf('完成业主认证后即可进群聊') >= 0, '群聊游客文案（v1.8.61 精简）');
 assert(js.indexOf("进入我的社群") >= 0, '群聊门禁菜单不再写死小区群');
 assert(js.indexOf("isCampus(c) ? '校园群' : '闲置群'") >= 0, '非预置校园也能生成群名（按类型）');
 

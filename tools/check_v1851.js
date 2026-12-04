@@ -65,7 +65,7 @@ assert(!js.includes('如何联系客服？'), 'FAQ 删除联系客服假条目')
 console.log('\n[5] 其他入口清理');
 assert(js.includes("{ t: '意见反馈', v: '意见建议 / 系统问题 / 投诉', code: 'feedback' }"), '群聊菜单改为意见反馈入口');
 assert(js.includes("code === 'feedback'") && js.includes("this.navTo('p-feedback')"), '群聊菜单跳反馈页');
-assert(js.includes('审核结果会通过消息通知告知'), '申请页提示改为消息通知而非电话');
+assert(js.includes('消息通知告知') && !js.includes('客服会电话联系确认'), '申请页提示改为消息通知而非电话（v1.8.61 精简）');
 assert(wxml.includes('使用中遇到问题或有意见建议'), '隐私政策联系方式改为意见反馈');
 
 console.log('\n[6] 页面结构完整性');
