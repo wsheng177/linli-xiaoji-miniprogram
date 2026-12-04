@@ -31,7 +31,7 @@ button,input,textarea{font-family:-apple-system,"PingFang SC","Helvetica Neue","
 .cat .ci{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff}
 .cat .ct{font-size:11.5px;color:#222}
 
-.banner{margin:10px 10px 0;border-radius:8px;overflow:hidden;position:relative;height:280px}
+.banner{margin:10px 10px 0;border-radius:8px;overflow:hidden;position:relative;height:auto}
 .gold-card{background:#FBF8F3;cursor:pointer}
 
 .seckill{margin:10px 10px 0;background:#fff;border-radius:8px;display:flex;overflow:hidden}
@@ -748,7 +748,7 @@ page{background:#F6F4F1}
 
 /* ---- 3. 内容区间距与圆角统一（外边距 14px / 圆角 16px） ---- */
 /* v1.8.44：原轮播固定高度 148px!important 会盖掉金价卡高度，改为 auto 让内容自适应 */
-.banner{margin:12px 14px 0!important;border-radius:16px!important;height:auto!important;min-height:280px}
+.banner{margin:12px 14px 0!important;border-radius:16px!important;height:auto!important;min-height:188px}
 .big-grid{padding:12px 14px 0!important;gap:12px!important}
 .big-card{border-radius:16px!important;padding:15px 13px!important;box-shadow:0 1px 2px rgba(20,20,20,.03),0 6px 18px rgba(20,20,20,.055)!important;transition:transform .14s ease}
 .big-card .t{font-size:14.5px;font-weight:700;letter-spacing:.1px}
@@ -1557,28 +1557,28 @@ image[catchtap="goBack"]{cursor:pointer}
 .hn-badge{display:inline-block;min-width:13px;height:13px;line-height:13px;text-align:center;margin-left:3px;padding:0 3px;border-radius:7px;background:#E1251B;color:#fff;font-size:9px;font-weight:700;vertical-align:middle}
 
 /* v1.8.43 首页金价卡：钱包资产重点 + 三类金价小字列表 */
-.gc-wrap{position:relative;z-index:2;width:100%;color:#1C1C1E;padding:14px 16px 13px;box-sizing:border-box}
+.gc-wrap{position:relative;z-index:2;width:100%;color:#1C1C1E;padding:9px 14px 8px;box-sizing:border-box}
 .gc-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.gc-title{font-size:12px;font-weight:800;color:#7A5A28;letter-spacing:.3px}
+.gc-title{font-size:11px;font-weight:800;color:#7A5A28;letter-spacing:.3px}
 .gc-date{font-size:9.5px;color:#A3A3A8;white-space:nowrap}
-.gc-asset{margin-top:9px}
-.gc-asset-lb{font-size:10px;color:#9E7333}
+.gc-asset{margin-top:5px}
+.gc-asset-lb{font-size:9px;line-height:12px;color:#9E7333}
 .gc-asset-num{display:flex;align-items:baseline;margin-top:2px;color:#141414;font-variant-numeric:tabular-nums}
 .gc-yen{font-size:17px;font-weight:700;margin-right:3px}
-.gc-asset-num{font-size:34px;line-height:39px;font-weight:800;letter-spacing:-.5px}
-.gc-asset-num .gc-yen{font-size:17px;line-height:20px}
-.gc-duo{display:flex;gap:8px;margin-top:9px}
-.gc-duo-i{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:6px;background:rgba(255,255,255,.78);border-radius:8px;padding:7px 10px}
-.gc-duo-lb{font-size:10px;color:#6E6E73;white-space:nowrap;flex-shrink:0}
-.gc-duo-v{font-size:13px;font-weight:700;color:#141414;font-variant-numeric:tabular-nums;white-space:nowrap}
-.gc-rates{display:flex;flex-direction:column;gap:3px;margin-top:11px;padding-top:9px;border-top:1px solid rgba(203,158,94,.20)}
-.gc-rate{display:flex;align-items:center;gap:8px;font-size:10px;color:#6E6E73;line-height:16px}
+.gc-asset-num{font-size:25px;line-height:29px;font-weight:800;letter-spacing:-.5px}
+.gc-asset-num .gc-yen{font-size:14px;line-height:17px}
+.gc-duo{display:flex;gap:7px;margin-top:6px}
+.gc-duo-i{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:6px;background:rgba(255,255,255,.78);border-radius:8px;padding:4px 9px}
+.gc-duo-lb{font-size:9px;color:#6E6E73;white-space:nowrap;flex-shrink:0}
+.gc-duo-v{font-size:12px;font-weight:700;color:#141414;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gc-rates{display:flex;flex-direction:column;gap:2px;margin-top:7px;padding-top:6px;border-top:1px solid rgba(203,158,94,.20)}
+.gc-rate{display:flex;align-items:center;gap:8px;font-size:9.5px;color:#6E6E73;line-height:14px}
 .gc-rate-k{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gc-rate-v{font-size:11px;font-weight:700;color:#141414;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gc-rate-v{font-size:10px;font-weight:700;color:#141414;font-variant-numeric:tabular-nums;white-space:nowrap}
 .gc-rate-chg{font-size:10px;font-weight:700;min-width:38px;text-align:right;white-space:nowrap}
 .gc-rate-chg.up{color:#D93A2B}
 .gc-rate-chg.down{color:#1A9E62}
-.gc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;padding-top:8px;border-top:1px solid rgba(203,158,94,.12);font-size:9px;color:#A3A3A8}
+.gc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;padding-top:5px;border-top:1px solid rgba(203,158,94,.12);font-size:8.5px;color:#A3A3A8}
 .gc-cta{font-size:10.5px;color:#9E7333;font-weight:700;white-space:nowrap}
 .tab:not(.on) .tab-order-ic{filter:grayscale(1);opacity:.6}
 /* v1.8.41 订单 tab：白简风最近订单 */

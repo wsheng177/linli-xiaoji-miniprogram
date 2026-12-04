@@ -57,7 +57,7 @@ assert(js.indexOf('bannerIdx') < 0 && js.indexOf('startBanner(') < 0, 'v1.8.40 �
 
 console.log('\n[4] 白简风样式');
 assert(wxss.indexOf('.home-goldbar{') < 0 && wxss.indexOf('.gb-num{') < 0, '旧金价条样式已清理');
-assert(/\.banner\{[^}]*height:280px\}/.test(wxss), '卡片高度放大到 280px 容纳钱包资产与金价列表');
+assert(/\.banner\{[^}]*height:auto/.test(wxss), '卡片改为内容自适应高度');
 assert(/\.gc-wrap\{/.test(wxss) && /\.gc-asset\{/.test(wxss) && /\.gc-rates\{/.test(wxss) && /\.gc-foot\{/.test(wxss), '信息卡布局样式齐全');
 assert(/\.gc-rate-chg\.up\{[^}]*#D93A2B/.test(wxss) && /\.gc-rate-chg\.down\{[^}]*#1A9E62/.test(wxss), '涨红跌绿符合国内习惯');
 assert(/\.home-noticebar\{margin:8px 16px 4px/.test(wxss), '播报栏顶部留白已补');

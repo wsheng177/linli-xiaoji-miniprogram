@@ -25,24 +25,25 @@ assert(a > 0 && b > a, '金价卡与金刚区边界可定位');
 const card = wxml.slice(a, b);
 
 console.log('\n[1] 容器高度按内容重算');
-const bannerM = wxss.match(/\.banner\{[^}]*height:(\d+)px\}/);
-assert(!!bannerM, 'banner 高度声明存在');
+const bannerM = wxss.match(/\.banner\{[^}]*min-height:(\d+)px/);
+assert(!!bannerM, 'banner 最小高度声明存在');
 const bannerH = Number(bannerM[1]);
-assert(bannerH === 280, '卡片高度 280px，给钱包资产与金价列表留足空间');
-assert(/\.gc-wrap\{[^}]*padding:14px 16px 13px/.test(wxss), '内边距调整为 14/16/13');
+assert(/\.banner\{[^}]*height:auto!important/.test(wxss), 'banner 高度自适应不被固定值覆盖');
+assert(bannerH === 188, '卡片最小高度 188px 对齐四格方块');
+assert(/\.gc-wrap\{[^}]*padding:9px 14px 8px/.test(wxss), '内边距收紧为 9/14/8');
 
 /* 内容高度估算：头部16 + 大价7+34 + 报价8+47 + 底栏7+12 + 内边距11+12 = 164px */
-const contentH = 14 + 18 + (9 + 14 + 39) + (9 + 29) + (11 + 9 + 1 + 48 + 6) + (9 + 8 + 1 + 15) + 13;
-assert(bannerH >= contentH, '容器高度 ' + bannerH + 'px ≥ 内容估算 ' + contentH + 'px，不会截断');
-assert(bannerH - contentH >= 20, '余量 ' + (bannerH - contentH) + 'px 充足，不再截断');
+const contentH = 9 + 15 + (5 + 12 + 29) + (6 + 4 + 17 + 4) + (7 + 6 + 1 + 3 * 14 + 2 * 2) + (6 + 5 + 1 + 12) + 8;
+assert(contentH <= bannerH + 12, '内容 ' + contentH + 'px 仅略高于最小高度，不占半屏');
+assert(contentH >= bannerH, '内容 ' + contentH + 'px 撑开容器，不裁切');
 
 console.log('\n[2] 两条报价并排紧凑布局');
 assert(/\.gc-rates\{[^}]*border-top/.test(wxss), '金价列表与资产区分隔');
 assert(/\.gc-duo\{display:flex/.test(wxss), '克数与余额并排');
-assert(/\.gc-asset-num\{[^}]*font-size:34px/.test(wxss), '资产总计大字号重点展示');
+assert(/\.gc-asset-num\{[^}]*font-size:25px/.test(wxss), '资产总计保持大字号重点展示');
 assert(card.indexOf('{{walletTotal}}') >= 0, '资产总计绑定真实数据');
 assert(card.indexOf('{{cashTxt}}') >= 0, '可用余额绑定真实数据');
-assert(/\.gc-rate\{[^}]*font-size:10px/.test(wxss), '三类金价为小字列表');
+assert(/\.gc-rate\{[^}]*font-size:9\.5px/.test(wxss), '三类金价为小字列表');
 assert(/\.gc-rate-chg\.up\{[^}]*#D93A2B/.test(wxss), '涨红跌绿保留');
 
 console.log('\n[3] 三行数据与入口完整');

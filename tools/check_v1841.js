@@ -72,7 +72,7 @@ assert(orders.indexOf('txt[872]') < 0 && orders.indexOf('{{cls[1666]}}') < 0, '�
 assert(orders.indexOf('catchtap="goBack"') < 0, 'tab 页不再保留返回按钮');
 
 console.log('\n[5] 白简风样式');
-assert(/\.banner\{[^}]*height:280px\}/.test(wxss), '卡片高度放大到 280px，避免文字截断');
+assert(/\.banner\{[^}]*height:auto/.test(wxss), '卡片高度自适应，避免文字截断');
 assert(/\.gc-rates\{/.test(wxss) && /\.gc-rate\{/.test(wxss) && /\.gc-rate-v\{/.test(wxss), '金价小字列表样式齐全');
 assert(/\.gc-rate-chg\.up\{[^}]*#D93A2B/.test(wxss) && /\.gc-rate-chg\.down\{[^}]*#1A9E62/.test(wxss), '涨红跌绿保留');
 assert(wxss.indexOf('.gc-facts{') < 0, '旧三格样式已清理');

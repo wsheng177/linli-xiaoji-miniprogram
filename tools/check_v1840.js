@@ -50,7 +50,7 @@ for (const sel of ['.banner .b-item', '.banner .bt', '.banner .bs', '.banner .bt
   assert(wxss.indexOf(sel) < 0, '样式已清理 ' + sel);
 }
 assert(/\.gold-card\{background:#FBF8F3;cursor:pointer\}/.test(wxss), '常驻金卡容器样式存在');
-assert(/\.banner\{[^}]*height:280px\}/.test(wxss), '卡高调整为 280px');
+assert(/\.banner\{[^}]*height:auto/.test(wxss), '卡高改为内容自适应');
 assert(/\.gc-wrap\{/.test(wxss) && /\.gc-rates\{/.test(wxss) && /\.gc-foot\{/.test(wxss), '金价卡内容样式齐全');
 assert(/\.gc-rate-chg\.up\{[^}]*#D93A2B/.test(wxss) && /\.gc-rate-chg\.down\{[^}]*#1A9E62/.test(wxss), '涨红跌绿保留');
 

@@ -25,7 +25,7 @@ const bannerRules = wxss.split('\n').filter(l => /^\s*\.banner\{/.test(l));
 assert(bannerRules.length >= 1, '存在 .banner 规则');
 const autoRule = bannerRules.find(l => /height:auto!important/.test(l));
 assert(!!autoRule, '.banner 使用 height:auto!important 覆盖旧规则');
-assert(/min-height:280px/.test(autoRule), '.banner 设 min-height:280px 保底');
+assert(/min-height:188px/.test(autoRule), '.banner min-height 对齐四格方块总高 188px');
 
 console.log('\n[2] 卡片内容能撑开容器');
 assert(/\.gold-card\{background:#FBF8F3/.test(wxss), '金价卡容器样式保留');
