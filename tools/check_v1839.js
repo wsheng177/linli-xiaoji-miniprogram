@@ -57,7 +57,7 @@ assert(js.indexOf('bannerIdx') < 0 && js.indexOf('startBanner(') < 0, 'v1.8.40 �
 
 console.log('\n[4] 白简风样式');
 assert(wxss.indexOf('.home-goldbar{') < 0 && wxss.indexOf('.gb-num{') < 0, '旧金价条样式已清理');
-assert(/\.banner\{[^}]*height:184px\}/.test(wxss), '卡片加高容纳三类金价');
+assert(/\.banner\{[^}]*height:170px\}/.test(wxss), '卡片高度按紧凑排版重算为 170px');
 assert(/\.gc-wrap\{/.test(wxss) && /\.gc-quotes\{/.test(wxss) && /\.gc-foot\{/.test(wxss), '信息卡布局样式齐全');
 assert(/\.gc-chg\.up\{[^}]*#D93A2B/.test(wxss) && /\.gc-chg\.down\{[^}]*#1A9E62/.test(wxss), '涨红跌绿符合国内习惯');
 assert(/\.home-noticebar\{margin:8px 16px 4px/.test(wxss), '播报栏顶部留白已补');

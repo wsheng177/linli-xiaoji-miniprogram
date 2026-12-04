@@ -72,7 +72,7 @@ assert(orders.indexOf('txt[872]') < 0 && orders.indexOf('{{cls[1666]}}') < 0, '�
 assert(orders.indexOf('catchtap="goBack"') < 0, 'tab 页不再保留返回按钮');
 
 console.log('\n[5] 白简风样式');
-assert(/\.banner\{[^}]*height:184px\}/.test(wxss), '卡片加高到 184px，避免文字截断');
+assert(/\.banner\{[^}]*height:170px\}/.test(wxss), '卡片高度重算为 170px，避免文字截断');
 assert(/\.gc-quotes\{/.test(wxss) && /\.gc-q\{/.test(wxss) && /\.gc-q-v\{/.test(wxss), '两行金价信息样式齐全');
 assert(/\.gc-chg\.up\{[^}]*#D93A2B/.test(wxss) && /\.gc-chg\.down\{[^}]*#1A9E62/.test(wxss), '涨红跌绿保留');
 assert(wxss.indexOf('.gc-facts{') < 0, '旧三格样式已清理');
