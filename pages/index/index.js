@@ -52,7 +52,7 @@ const TABICON = D.TAB_ICON || {};
 const HEAD = D.HEAD_STATUSBAR || { orange: '#fff', gold: '#fff', admin: '#fff', white: '#111', photo: '#111' };
 const TABS = { home: 'p-home', mall: 'p-mall', wallet: 'p-wallet', orders: 'p-orders', mine: 'p-mine' };
 /* v1.8.47 游客门禁：这些私有页未登录一律不开放，避免看到旧账号残留数据 */
-const GUEST_GATE = { 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-detail':1, 'p-notifications':1, 'p-my-recycle':1, 'p-recycle-detail':1, 'p-favorites':1, 'p-footprints':1, 'p-addresses':1, 'p-address-edit':1, 'p-profile':1, 'p-edit-profile':1, 'p-publish':1, 'p-exchange':1, 'p-verify-house':1, 'p-groups':1, 'p-group':1, 'p-host':1, 'p-host-apply':1, 'p-host-recharge':1, 'p-host-groups':1, 'p-host-order':1, 'p-host-publish':1, 'p-host-goods':1, 'p-host-income':1, 'p-admin':1, 'p-admin-community':1, 'p-admin-host':1, 'p-admin-goods':1, 'p-admin-order':1, 'p-admin-settle':1, 'p-admin-user':1 };
+const GUEST_GATE = { 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-detail':1, 'p-notifications':1, 'p-my-recycle':1, 'p-recycle-detail':1, 'p-favorites':1, 'p-footprints':1, 'p-addresses':1, 'p-address-edit':1, 'p-profile':1, 'p-edit-profile':1, 'p-publish':1, 'p-exchange':1, 'p-verify-house':1, 'p-groups':1, 'p-group':1, 'p-host':1, 'p-host-apply':1, 'p-host-recharge':1, 'p-host-groups':1, 'p-host-order':1, 'p-host-publish':1, 'p-host-goods':1, 'p-host-income':1, 'p-admin':1, 'p-admin-community':1, 'p-admin-host':1, 'p-admin-goods':1, 'p-admin-order':1, 'p-admin-settle':1, 'p-admin-user':1, 'p-admin-venue':1 };
 /* v1.8.1 钱包流水：白底可读的单色图标，与「我的」页图标体系统一 */
 const WALLET_ICONS = {
   RECYCLE: '/images/i_wallet_recycle.png',
@@ -286,6 +286,8 @@ Page({
     /* v1.8.16 小区中心 / 扫一扫充值 */
     communityImageMap: {}, communityImage: '', communityCountMap: {}, communityRegCount: 0,
     communityOnlineMap: {}, communityHubKw: '',
+    /* v1.8.55 场所介绍：当前场所真实字段 + 后台可编辑的额外信息 */
+    venueIntro: null, venueIntroSet: {},
     scanUser: null, rechargeGrams: '', rechargeNote: '', rechargeRecords: [],
     verifyType: '', verifyTypeTextMap: { house: '房产证', rent: '租赁合同', gate: '门禁卡', prop: '物业证明' }, communityApplyStatus: '',
     /* v1.8.26 申请开通小区：名称 / 省市区 / 联系电话三项，地图选点自动回填地址 */
@@ -435,7 +437,7 @@ Page({
       if (app.globalData) app.globalData.navPatch = null;
     } catch (e) {}
     if (patch && typeof patch === 'object') {
-      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup', '_sharedGood'].forEach(k => {
+      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup', '_sharedGood', '_venueId'].forEach(k => {
         if (patch[k] !== undefined) this[k] = patch[k];
       });
       if (patch.walletTab) this.setData({ walletTab: patch.walletTab });
@@ -556,6 +558,10 @@ Page({
     }
     /* v1.8.50 注册 / 小区中心 / 群聊按当前社区或校园切换称呼、院系与地址 */
     if (id === 'p-community-hub' || id === 'p-register' || id === 'p-verify-house' || id === 'p-group' || id === 'p-home') this.refreshVenueCopy();
+    /* v1.8.55 场所介绍页：进入即按 id 渲染真实字段 */
+    if (id === 'p-venue-intro') this.renderVenueIntro();
+    /* v1.8.55 后台场所资料管理：进入即载入清单 */
+    if (id === 'p-admin-venue') this.initAdminVenue();
     // 安全默认：离开后台登录页立即复位密码明文状态
     if (id !== 'p-admin-login' && this.data.pwdVisible) this.setData({ pwdVisible: false });
     this.refreshWalletPrivacy();
@@ -592,7 +598,7 @@ Page({
       const app = getApp();
       app.globalData = app.globalData || {};
       const p = {};
-      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup'].forEach(k => {
+      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup', '_venueId'].forEach(k => {
         if (this[k] !== undefined) p[k] = this[k];
       });
       Object.assign(p, patch || {}); /* 显式参数优先于自动透传的旧值 */
@@ -608,7 +614,7 @@ Page({
       // 页面栈满（微信上限 10 层）等异常：退回旧的单页切换，功能不中断
       this.stack.push(id);
       const p = patch || {};
-      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup'].forEach(k => {
+      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup', '_venueId'].forEach(k => {
         if (p[k] !== undefined) this[k] = p[k];
       });
       this._sharedGood = p._sharedGood || null;
@@ -1988,6 +1994,133 @@ Page({
     this._myLoc = { lat: lat, lng: lng };
     this.filterCommunities(this.data.communityKw || '');
   },
+  /* ============ v1.8.55 运营后台 · 场所资料管理 ============ */
+  initAdminVenue() {
+    const list = COMMUNITY_LIST.filter(c => c.venueType === 'campus');
+    const comm = COMMUNITY_LIST.filter(c => c.venueType !== 'campus');
+    this._avAll = { community: comm, campus: list };
+    this.setData({ avFilter: 'community', avList: comm, avCur: '', avCurLabel: '', avIntro: '', avImage: '', avImageCustom: false });
+    this.loadVenueIntroSet();
+  },
+  onAvFilter(e) {
+    const v = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.v;
+    if (!v) return;
+    this.setData({ avFilter: v, avList: this._avAll[v] || [], avCur: '', avCurLabel: '', avIntro: '', avImage: '', avImageCustom: false });
+  },
+  onAvPick(e) {
+    const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
+    const c = COMMUNITY_MAP[id];
+    if (!c) return;
+    const set = this.data.venueIntroSet || {};
+    const ext = set[id] || {};
+    const cover = ext.image || (this.data.communityImageMap && this.data.communityImageMap[id]) || c.img || '';
+    this.setData({ avCur: id, avCurLabel: c.label || id, avIntro: ext.intro || '', avImage: cover, avImageCustom: !!ext.image });
+  },
+  onAvIntroInput(e) { this.setData({ avIntro: (e && e.detail && e.detail.value) || '' }); },
+  onAvChooseImage() {
+    if (!this.data.avCur) { this.toast('请先选择一个场所'); return; }
+    if (!wx.chooseMedia) { this.toast('当前环境不支持选图'); return; }
+    wx.chooseMedia({ count: 1, mediaType: ['image'], sizeType: ['compressed'], sourceType: ['album', 'camera'],
+      success: res => {
+        const f = (res && res.tempFiles && res.tempFiles[0]) || {};
+        const path = f.tempFilePath;
+        if (!path) return;
+        const read = p => wx.getFileSystemManager().readFile({ filePath: p, encoding: 'base64',
+          success: r => {
+            const data = 'data:image/jpeg;base64,' + (r.data || '');
+            if (data.length > 300000) { this.toast('图片太大，请换一张'); return; }
+            this._avImageData = data;
+            this.setData({ avImage: data, avImageCustom: true });
+          },
+          fail: () => this.toast('读取图片失败') });
+        if (wx.compressImage) wx.compressImage({ src: path, quality: 60, success: r => read(r.tempFilePath || path), fail: () => read(path) });
+        else read(path);
+      }, fail: () => {} });
+  },
+  onAvResetImage() { this._avImageData = ''; this.setData({ avImage: '', avImageCustom: false }); },
+  async onAvSave() {
+    const id = this.data.avCur;
+    if (!id) { this.toast('请先选择一个场所'); return; }
+    try {
+      const CLOUD_DATA = require('../../utils/cloud-data.js');
+      const sess = await CLOUD_DATA.requireSession();
+      if (sess.error) { this.toast(sess.error.message || '请先登录'); return; }
+      const editor = sess.user.name || sess.user.nickname || null;
+      const image = this._avImageData || '';
+      const res = await CLOUD_DATA.saveVenueInfo(id, { intro: this.data.avIntro, image: image }, editor);
+      if (res && res.error) { this.toast('保存失败，请重试'); return; }
+      this.store = this.store || STORE.load();
+      this.store.venueIntroSet = this.store.venueIntroSet || {};
+      this.store.venueIntroSet[id] = { intro: this.data.avIntro, image: image, editor: editor };
+      this.persist();
+      this._venueIntroSetRemote = this._venueIntroSetRemote || {};
+      this._venueIntroSetRemote[id] = this.store.venueIntroSet[id];
+      this.setData({ venueIntroSet: Object.assign({}, this.store.venueIntroSet, this._venueIntroSetRemote) });
+      this.toast('已保存 ✓ 全站介绍页同步生效');
+      this.logAction('编辑场所资料', (COMMUNITY_MAP[id] || {}).label || id);
+    } catch (e) { this.toast('保存失败，请检查网络'); }
+  },
+  /* v1.8.55 场所介绍页：点击小区 / 学校进入，用清单真实字段 + 后台可编辑的额外介绍渲染 */
+  openVenueIntro(e) {
+    const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
+    if (!id || !COMMUNITY_MAP[id]) return;
+    this.navTo('p-venue-intro', { _venueId: id });
+  },
+  renderVenueIntro() {
+    const id = this._venueId || (this.store && this.store.communityId) || DEF_COMMUNITY_ID;
+    const c = COMMUNITY_MAP[id] || {};
+    const campus = c.venueType === 'campus';
+    const set = this.data.venueIntroSet || {};
+    const ext = set[id] || {};
+    const cover = ext.image || (this.data.communityImageMap && this.data.communityImageMap[id]) || c.img || COMMUNITY_COVER[campus ? 'university' : 'community'];
+    const regCount = (this.data.communityCountMap && this.data.communityCountMap[id]) || 0;
+    const online = (this.data.communityOnlineMap && this.data.communityOnlineMap[id]) || 0;
+    const intro = ext.intro || (campus
+      ? (c.label || '') + '，位于' + (c.city || '') + (c.area ? ' · ' + c.area : '') + '，是一所含' + (c.kind || '本科') + '层次的高等院校。校内闲置、二手教材与校园生活信息可在本校专属群里交流。'
+      : (c.label || '') + '，位于' + (c.city || '') + (c.area ? ' · ' + c.area : '') + '，' + (c.kind ? c.kind + '，' : '') + (c.year ? c.year : '') + '。小区邻居可在此发布闲置、呼叫群主上门回收，按当日金价折算小金豆。');
+    this.setData({
+      venueIntro: {
+        id: id, label: c.label || '', typeText: c.typeText || (campus ? '校园' : '社区'),
+        cover: cover, area: c.area || '', city: c.city || '', province: c.province || '',
+        kind: c.kind || '', year: c.year || '', campus: campus,
+        coord: (typeof c.lat === 'number' && typeof c.lng === 'number') ? (c.lat.toFixed(4) + '°N, ' + c.lng.toFixed(4) + '°E') : '',
+        regCount: regCount, online: online, intro: intro,
+        custom: !!ext.intro, imageCustom: !!ext.image,
+        open: !!c.open, initial: c.initial || ''
+      }
+    });
+    this.loadVenueIntroSet();
+  },
+  /* 后台编辑的场所信息存云端公开表，拉取失败则用本机空集，不阻断介绍页 */
+  async loadVenueIntroSet() {
+    try {
+      const CLOUD_DATA = require('../../utils/cloud-data.js');
+      const res = await CLOUD_DATA.venueInfo.list({ pageSize: 200 });
+      const rows = (res && res.data) || [];
+      const set = {};
+      rows.forEach(r => { if (r && r.venue_id) set[r.venue_id] = { intro: r.intro || '', image: r.image || '', editor: r.editor || '' }; });
+      this._venueIntroSetRemote = set;
+      const merged = Object.assign({}, this.store && this.store.venueIntroSet || {}, set);
+      this.setData({ venueIntroSet: merged });
+      const id = this._venueId;
+      if (id && (set[id] || ((this.store && this.store.venueIntroSet) || {})[id])) this.applyVenueIntroExt(id);
+    } catch (e) {}
+  },
+  applyVenueIntroExt(id) {
+    const set = this.data.venueIntroSet || {};
+    const ext = set[id] || {};
+    const c = COMMUNITY_MAP[id] || {};
+    const patch = { 'venueIntro.intro': ext.intro || this.data.venueIntro.intro,
+      'venueIntro.image': ext.image || this.data.venueIntro.cover,
+      'venueIntro.custom': !!ext.intro, 'venueIntro.imageCustom': !!ext.image };
+    this.setData(patch);
+  },
+  goVenueRegister() {
+    const id = this._venueId;
+    if (!id) return;
+    this.pickCommunity(id);
+    this.navTo('p-register');
+  },
   hubRegister(e) {
     const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
     const c = COMMUNITY_MAP[id];
@@ -3082,7 +3215,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.54\n\n以社区为单位的闲置回收与邻里交易平台。校园与社区共用同一套流程。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.55\n\n以社区为单位的闲置回收与邻里交易平台。校园与社区共用同一套流程。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 

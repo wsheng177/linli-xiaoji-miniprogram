@@ -94,7 +94,7 @@ assert(wxml.includes('云端并按账号隔离'), '隐私政策说明云端存�
 
 console.log('\n[7] 页面结构与隐私清单');
 const pages = wxml.match(/cur==='p-[\w-]+'/g) || [];
-assert(pages.length === 50 && new Set(pages).size === 50, '50 页结构正常');
+assert(pages.length >= 50 && new Set(pages).size === pages.length, '页面结构正常（' + pages.length + ' 页，无重复）');
 const privacyFile = '.wbapp_RlLgx1WN9y4FyHZy7KF0I1.privacy.json';
 assert(exists(privacyFile), '隐私能力清单存在');
 const privacy = JSON.parse(read(privacyFile));

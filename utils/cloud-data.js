@@ -89,7 +89,26 @@ const userState = createTableAccess(cloud, {
   orderBy: { column: 'updated_at', ascending: false }
 });
 
+/* v1.8.55 场所介绍信息：公开可读（介绍页所有人可看），写入按 owner 约束。
+   每个社区 / 学校一行，venue_id 与清单 id 对应；后台编辑走 saveVenueInfo。 */
+const venueInfo = createTableAccess(cloud, {
+  table: 'jdxj_venue_info',
+  columns: cols('id,venue_id,owner_id,editor,intro,image,created_at,updated_at'),
+  orderBy: { column: 'updated_at', ascending: false }
+});
+async function saveVenueInfo(venueId, patch, editor) {
+  const { data: rows, error: e1 } = await venueInfo.list({ pageSize: 200 });
+  if (e1) return { data: null, error: e1 };
+  const found = (rows || []).filter(r => r.venue_id === venueId)[0];
+  const row = { venue_id: venueId, editor: editor || null,
+    intro: patch.intro === undefined ? null : patch.intro,
+    image: patch.image === undefined ? null : patch.image };
+  if (found) return venueInfo.update(found.id, row);
+  return venueInfo.insert(row);
+}
+
 module.exports = {
   cloud, NEED_LOGIN, requireSession, currentUser, ownerName,
-  users, recycles, orders, walletFlow, products, chatMsgs, feedbacks, addresses, recharges, goldPrice, userState
+  users, recycles, orders, walletFlow, products, chatMsgs, feedbacks, addresses, recharges, goldPrice, userState,
+  venueInfo, saveVenueInfo
 };

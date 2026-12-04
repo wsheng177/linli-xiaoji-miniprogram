@@ -1614,3 +1614,54 @@ image[catchtap="goBack"]{cursor:pointer}
 .np-fb-plus{font-size:22px;line-height:24px}
 .np-fb-add-t{font-size:10px;line-height:14px}
 .np-fb-shots{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+
+/* ===== v1.8.55 场所介绍页：白色简约，社区灰绿 / 本科灰蓝 / 高职暖橙 ===== */
+.vi-page{background:#fff}
+.vi-cover{position:relative;width:100%;height:200px;background:#F5F6F7;overflow:hidden}
+.vi-cover-img{width:100%;height:100%;display:block}
+.vi-cover-tag{position:absolute;left:14px;bottom:12px;padding:4px 12px;border-radius:14px;background:rgba(255,255,255,.92);color:#6B7075;font-size:12px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.vi-body{padding:16px 14px 24px}
+.vi-title-row{display:flex;align-items:center;gap:10px}
+.vi-initial{width:38px;height:38px;line-height:38px;text-align:center;border-radius:10px;background:#F5F6F7;color:#E1251B;font-size:17px;font-weight:700;flex-shrink:0}
+.vi-name{font-size:20px;font-weight:700;color:#333335;line-height:28px}
+.vi-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.vi-badge{padding:3px 10px;border-radius:12px;background:#DCE9E1;color:#1F4D3A;font-size:11px;font-weight:600}
+.vi-badge.alt{background:#F5F6F7;color:#6B7075}
+.vi-sec-h{font-size:14px;font-weight:700;color:#333335;margin:20px 0 8px;padding-left:8px;border-left:3px solid #E1251B;line-height:20px}
+.vi-intro{font-size:13px;line-height:22px;color:#6B7075;background:#FAF7F2;border-radius:10px;padding:12px}
+.vi-custom-tip{font-size:11px;color:#9BA1A8;margin-top:6px;text-align:right}
+.vi-info-row{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid #E3E6E9;font-size:13px;line-height:20px}
+.vi-k{color:#9BA1A8;width:64px;flex-shrink:0}
+.vi-v{color:#333335;flex:1}
+.vi-note{font-size:11px;line-height:18px;color:#9BA1A8;margin-top:14px}
+.vi-foot{display:flex;gap:10px;padding:12px 14px 24px;background:#fff}
+.vi-btn{flex:1;height:42px;line-height:42px;text-align:center;border-radius:10px;font-size:14px;font-weight:700}
+.vi-btn.ghost{background:#F5F6F7;color:#6B7075}
+.vi-btn.main{background:#E1251B;color:#fff}
+
+/* ===== v1.8.55 运营后台 · 场所资料管理（深色控制台） ===== */
+.av-page{background:#191614;min-height:100vh}
+.av-tip{font-size:12px;line-height:19px;color:#9BA1A8;padding:10px 14px;background:#232021}
+.av-filter{display:flex;gap:8px;padding:12px 14px}
+.av-f{padding:6px 18px;border-radius:16px;border:1px solid #3A3638;color:#9BA1A8;font-size:13px}
+.av-f.on{border-color:#F0C14B;color:#F0C14B;background:#2A2622}
+.av-list{padding:0 14px}
+.av-item{display:flex;align-items:center;gap:10px;padding:9px 8px;border-bottom:1px solid #333335;border-radius:8px}
+.av-item.on{background:#2A2622}
+.av-item-img{width:44px;height:44px;border-radius:8px;background:#333335;flex-shrink:0}
+.av-item-info{flex:1;min-width:0}
+.av-item-name{font-size:13px;font-weight:700;color:#F0C14B;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av-item-type{font-size:10px;color:#9BA1A8;margin-left:6px;font-weight:400}
+.av-item-sub{font-size:11px;color:#6B7075;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av-item-flag{font-size:10px;color:#1A9E62;margin-top:2px}
+.av-item-arrow{color:#6B7075;font-size:20px}
+.av-edit{padding:14px}
+.av-edit-h{font-size:14px;font-weight:700;color:#F0C14B;margin-bottom:12px}
+.av-field{background:#232021;border-radius:10px;padding:12px;margin-bottom:12px}
+.av-label{font-size:13px;font-weight:700;color:#E3E6E9;margin-bottom:8px}
+.av-cover{width:100%;height:130px;border-radius:8px;background:#333335;display:block}
+.av-hint{font-size:11px;line-height:17px;color:#6B7075;margin-top:6px}
+.av-reset{font-size:12px;color:#E1251B;margin-top:8px;text-align:right}
+.av-textarea{width:100%;height:120px;background:#191614;color:#E3E6E9;border:1px solid #3A3638;border-radius:8px;padding:10px;font-size:13px;line-height:20px;box-sizing:border-box}
+.av-count{font-size:11px;color:#6B7075;text-align:right;margin-top:4px}
+.av-save{height:44px;line-height:44px;text-align:center;border-radius:10px;background:#E1251B;color:#fff;font-size:14px;font-weight:700}

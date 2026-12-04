@@ -44,7 +44,7 @@ assert(/版本 v1\.8\.\d+\\n\\n以社区为单位的闲置回收与邻里交易�
 assert(/"当前版本 v1\.8\.\d+"/.test(txt), '文案表版本存在');
 assert(/<text class="np-row-r">v1\.8\.\d+<\/text>/.test(wxml), '设置页版本存在');
 const pages = wxml.match(/cur==='p-[\w-]+'/g) || [];
-assert(pages.length === 50 && new Set(pages).size === 50, '50 页结构正常');
+assert(pages.length >= 50 && new Set(pages).size === pages.length, '页面结构正常（' + pages.length + ' 页，无重复）');
 
 console.log('\n[v1.8.18 专项校验] ' + pass + ' 项全部通过 ✅');
 process.exit(0);

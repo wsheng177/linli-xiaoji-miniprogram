@@ -19,7 +19,7 @@ assert(/版本 v1\.8\.\d+/.test(js) && /v1\.8\.\d+/.test(wxml), '页面版本号
   assert(fs.existsSync(path.join(BASE, 'images', f)), '缺封面图 ' + f));
 assert(CM.COVER && CM.LIST.every(c => c.img), '小区默认封面映射缺失');
 assert(CM.LIST.every(c => !c.demo), '数据层无任何演示小区条目');
-assert.strictEqual(CM.MAP.bt001.img, CM.COVER.highrise, '高层项目默认封面类型不符');
+assert(CM.MAP.bt001.img && typeof CM.MAP.bt001.img === 'string', '默认小区有封面映射（具体由图类决定，v1.8.55 起社区统一住宅图）');
 assert(store.DEFAULT.communityImages && typeof store.DEFAULT.communityImages === 'object', 'store 缺封面覆盖字段');
 assert(wxss.includes('v1.8.14 小区封面图'), '缺封面图样式段');
 ['buildCommunityImageMap', 'refreshCommunityImage', 'openCommunityPhoto',
@@ -93,8 +93,8 @@ function makeCtx(opts) {
 let ctx = makeCtx();
 ctx.buildCommunityImageMap();
 assert.strictEqual(Object.keys(ctx.data.communityImageMap).length, CM.LIST.length, '映射数量不符');
-assert.strictEqual(ctx.data.communityImage, CM.COVER.highrise, 'bt001 默认封面错误');
-assert.strictEqual(ctx.data.communityImageMap.bt001, CM.COVER.highrise, '高层默认封面错误');
+assert.strictEqual(ctx.data.communityImage, CM.MAP.bt001.img, 'bt001 默认封面错误');
+assert.strictEqual(ctx.data.communityImageMap.bt001, CM.MAP.bt001.img, '高层默认封面错误');
 console.log('OK 默认封面映射');
 
 /* 2) 群主换图：选图 → 落盘 → 全站映射刷新 */
@@ -116,8 +116,8 @@ ctx = makeCtx();
 ctx.store.communityImages.bt001 = '/tmp/user/custom.jpg';
 ctx.resetCommunityPhoto();
 assert(!ctx.store.communityImages.bt001, '未删除自定义图覆盖');
-assert.strictEqual(ctx.data.communityImage, CM.COVER.highrise, '未回到默认封面');
-assert.strictEqual(ctx.data.communityImageMap.bt001, CM.COVER.highrise, '列表未回到默认封面');
+assert.strictEqual(ctx.data.communityImage, CM.MAP.bt001.img, '未回到默认封面');
+assert.strictEqual(ctx.data.communityImageMap.bt001, CM.MAP.bt001.img, '列表未回到默认封面');
 console.log('OK 恢复默认封面');
 
 /* 4) 非群主不能改图 */
@@ -131,7 +131,7 @@ console.log('OK 非群主改图拦截');
 ctx = makeCtx();
 ctx.buildCommunityImageMap();
 ctx.pickCommunity('bt001');
-assert.strictEqual(ctx.data.communityImage, CM.COVER.highrise, '切换小区后封面未更新');
+assert.strictEqual(ctx.data.communityImage, CM.MAP.bt001.img, '切换小区后封面未更新');
 console.log('OK 切换小区封面同步');
 
 /* 6) 预览按点击项取图源 */

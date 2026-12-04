@@ -202,16 +202,25 @@ const COVER = {
   highrise: '/images/community-highrise.jpg',
   garden: '/images/community-garden.jpg',
   block: '/images/community-block.jpg',
-  campus: '/images/community-garden.jpg'
+  /* v1.8.55 新封面：社区住宅 / 本科大学 / 高职学院，白色简约扁平插画，三类视觉区分 */
+  community: '/images/cover-community.jpg',
+  university: '/images/cover-university.jpg',
+  college: '/images/cover-college.jpg',
+  campus: '/images/cover-university.jpg'
 };
+/* v1.8.55 封面归类：社区→住宅插画；校园按办学层次分本科大学 / 高职学院两种插画 */
 function coverOf(c) {
   const k = c.kind || '';
-  if (c.venueType === 'campus') return COVER.campus;
-  if (/高层|塔板/.test(k)) return COVER.highrise;
-  if (/商住|社区/.test(k)) return COVER.block;
-  if (/洋房|小高层/.test(k)) return COVER.garden;
-  const n = parseInt((c.id || '').replace(/\D/g, ''), 10) || 0;
-  return n % 2 === 0 ? COVER.garden : COVER.highrise;
+  if (c.venueType === 'campus') {
+    // 本科院校 / 职业本科 → 大学；高职 / 专科 / 职业 → 学院
+    if (/高职|专科|职业技术|职业学院/.test(k) && !/本科/.test(k)) return COVER.college;
+    return COVER.university;
+  }
+  return COVER.community;
+  /* 旧三套按物业类型细分封面已由统一社区插画替代；保留上面三张文件供后台自定义回退使用 */
+  // if (/高层|塔板/.test(k)) return COVER.highrise;
+  // if (/商住|社区/.test(k)) return COVER.block;
+  // if (/洋房|小高层/.test(k)) return COVER.garden;
 }
 LIST.forEach(c => { c.img = coverOf(c); });
 /* v1.8.25 小区注册人数：本机展示基准 + 本机注册增量（store.communityRegCounts）。
