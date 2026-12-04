@@ -59,7 +59,7 @@ assert(/\.chat-input \.mp-input\{[^}]*border-radius:19px/.test(wxss), '群聊输
 const CLS = require(path.join(root, 'utils/cls.js'));
 const inputRe = /<(input|textarea)\b[^>]*>/g;
 let m, total = 0, uncovered = [];
-const coveredClasses = ['mp-input','in','np-reg-phone-i','np-hub-search-input','np-rc-input','np-ca-input','np-edit-input','np-field-i','admin-in','ex-num','home-search-input','np-fb-text','np-editor','np-appeal-reason','av-textarea',''];
+const coveredClasses = ['mp-input','in','np-reg-phone-i','np-hub-search-input','np-rc-input','np-ca-input','np-edit-input','np-field-i','admin-in','ex-num','home-search-input','np-fb-text','np-editor','np-appeal-reason','av-textarea','an-input',''];
 while ((m = inputRe.exec(wxml))) {
   total++;
   const cm = m[0].match(/class="([^"]*)"/);

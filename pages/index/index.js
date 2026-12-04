@@ -52,7 +52,7 @@ const TABICON = D.TAB_ICON || {};
 const HEAD = D.HEAD_STATUSBAR || { orange: '#fff', gold: '#fff', admin: '#fff', white: '#111', photo: '#111' };
 const TABS = { home: 'p-home', mall: 'p-mall', wallet: 'p-wallet', orders: 'p-orders', mine: 'p-mine' };
 /* v1.8.47 游客门禁：这些私有页未登录一律不开放，避免看到旧账号残留数据 */
-const GUEST_GATE = { 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-detail':1, 'p-notifications':1, 'p-my-recycle':1, 'p-recycle-detail':1, 'p-favorites':1, 'p-footprints':1, 'p-addresses':1, 'p-address-edit':1, 'p-profile':1, 'p-edit-profile':1, 'p-publish':1, 'p-exchange':1, 'p-verify-house':1, 'p-groups':1, 'p-group':1, 'p-host':1, 'p-host-apply':1, 'p-host-recharge':1, 'p-host-groups':1, 'p-host-order':1, 'p-host-publish':1, 'p-host-goods':1, 'p-host-income':1, 'p-admin':1, 'p-admin-community':1, 'p-admin-host':1, 'p-admin-goods':1, 'p-admin-order':1, 'p-admin-settle':1, 'p-admin-user':1, 'p-admin-venue':1 };
+const GUEST_GATE = { 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-detail':1, 'p-notifications':1, 'p-my-recycle':1, 'p-recycle-detail':1, 'p-favorites':1, 'p-footprints':1, 'p-addresses':1, 'p-address-edit':1, 'p-profile':1, 'p-edit-profile':1, 'p-publish':1, 'p-exchange':1, 'p-verify-house':1, 'p-groups':1, 'p-group':1, 'p-host':1, 'p-host-apply':1, 'p-host-recharge':1, 'p-host-groups':1, 'p-host-order':1, 'p-host-publish':1, 'p-host-goods':1, 'p-host-income':1, 'p-admin':1, 'p-admin-community':1, 'p-admin-host':1, 'p-admin-goods':1, 'p-admin-order':1, 'p-admin-settle':1, 'p-admin-user':1, 'p-admin-venue':1, 'p-admin-applies':1, 'p-admin-newvenue':1 };
 /* v1.8.1 钱包流水：白底可读的单色图标，与「我的」页图标体系统一 */
 const WALLET_ICONS = {
   RECYCLE: '/images/i_wallet_recycle.png',
@@ -288,6 +288,11 @@ Page({
     communityOnlineMap: {}, communityHubKw: '',
     /* v1.8.55 场所介绍：当前场所真实字段 + 后台可编辑的额外信息 */
     venueIntro: null, venueIntroSet: {},
+    /* v1.8.56 管理端：开通申请处理 + 新建场所（AI 生成介绍） */
+    adminApplyList: [], adminApplyCount: 0, applyTab: 'PENDING',
+    nvType: 'community', nvName: '', nvCity: '', nvArea: '', nvKind: '', nvYear: '',
+    nvIntro: '', nvImage: '', nvDefaultCover: '/images/cover-community.jpg', nvAiBusy: false,
+    nvPhone: '', nvDepartment: '', nvFromApply: '',
     scanUser: null, rechargeGrams: '', rechargeNote: '', rechargeRecords: [],
     verifyType: '', verifyTypeTextMap: { house: '房产证', rent: '租赁合同', gate: '门禁卡', prop: '物业证明' }, communityApplyStatus: '',
     /* v1.8.26 申请开通小区：名称 / 省市区 / 联系电话三项，地图选点自动回填地址 */
@@ -427,6 +432,8 @@ Page({
     this.loadStore();
     /* v1.8.21：恢复真实云会话。云端已登录则以云端用户为准；云端未登录则本机也置为游客态 */
     this.restoreCloudSession();
+    /* v1.8.56：新建场所公开读，游客 / 登录用户都在冷启动合并一次，进小区中心即可见 */
+    this.loadCustomVenues();
     /* v1.8.8 群聊：恢复本机持久化消息到发送缓存 */
     this._myMsgs = (this.data.myMsgs || []).slice();
     /* v1.8.0 真实页面栈：恢复上一页通过 navTo 透传的临时状态 */
@@ -551,6 +558,8 @@ Page({
     this.setData(data);
     /* v1.8.36 进入通知页/首页时刷新真实通知 */
     if (id === 'p-notifications' || id === 'p-home') this.refreshNotices();
+    /* v1.8.56 进通知页时回读云端反馈，拿到管理员标记的最新申请状态 */
+    if (id === 'p-notifications' && this._cloudLoggedIn) this.refreshApplyStatus();
     /* v1.8.48 认证页文案按社区 / 校园切换，不拆两套页面 */
     if (id === 'p-verify-house') {
       const c = COMMUNITY_MAP[this.data.communityId || (this.store && this.store.communityId) || DEF_COMMUNITY_ID] || {};
@@ -562,6 +571,9 @@ Page({
     if (id === 'p-venue-intro') this.renderVenueIntro();
     /* v1.8.55 后台场所资料管理：进入即载入清单 */
     if (id === 'p-admin-venue') this.initAdminVenue();
+    /* v1.8.56 后台开通申请管理 / 新建场所：进入即载入 */
+    if (id === 'p-admin-applies') this.loadAdminApplies();
+    if (id === 'p-admin-newvenue') this.initNewVenue();
     // 安全默认：离开后台登录页立即复位密码明文状态
     if (id !== 'p-admin-login' && this.data.pwdVisible) this.setData({ pwdVisible: false });
     this.refreshWalletPrivacy();
@@ -1994,6 +2006,169 @@ Page({
     this._myLoc = { lat: lat, lng: lng };
     this.filterCommunities(this.data.communityKw || '');
   },
+  /* ============ v1.8.56 运营后台 · 开通申请管理 / 新建场所 ============ */
+  async loadAdminApplies() {
+    try {
+      const r = await CLOUD.adminListApplies();
+      if (r && r.error) { this.toast('读取申请失败：' + (r.error.message || '请重试')); return; }
+      const rows = (r && r.data) || [];
+      const parse = raw => {
+        const o = { _raw: raw };
+        try { Object.assign(o, JSON.parse(raw.content || '{}')); } catch (e) {}
+        o._ref = raw.ref_id || o.id || '';
+        o.owner_name = raw.owner_name || o.owner_name || '';
+        o.status = raw.status || o.status || 'PENDING';
+        o.statusText = ({ PENDING: '待查看', VIEWED: '已查看', PROCESSING: '处理中' })[o.status] || o.status;
+        o.venueTypeText = o.venueType === 'campus' ? '校园' : '社区';
+        return o;
+      };
+      const all = rows.map(parse);
+      this._adminAppliesAll = all;
+      this.setData({ adminApplyCount: all.filter(a => a.status === 'PENDING').length });
+      this.applyApplyFilter();
+    } catch (e) { this.toast('读取申请异常'); }
+  },
+  applyApplyFilter() {
+    const t = this.data.applyTab || 'ALL';
+    const all = this._adminAppliesAll || [];
+    const list = t === 'ALL' ? all : all.filter(a => a.status === t);
+    this.setData({ adminApplyList: list });
+  },
+  onApplyTab(e) {
+    const v = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.v;
+    if (!v) return;
+    this.setData({ applyTab: v }, () => this.applyApplyFilter());
+  },
+  async onApplyMark(e) {
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
+    const id = ds.id, stt = ds.s;
+    if (!id || !stt) return;
+    try {
+      const r = await CLOUD.adminSetApplyStatus(id, stt);
+      if (r && r.error) { this.toast('标记失败：' + (r.error.message || '请重试')); return; }
+      this.toast(stt === 'VIEWED' ? '已标记已读 ✓ 用户将收到通知' : '已标记处理中 ✓ 用户将收到通知');
+      this.loadAdminApplies();
+    } catch (e) { this.toast('标记异常'); }
+  },
+  onApplyCreate(e) {
+    const id = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || '';
+    const a = ((this._adminAppliesAll || []).filter(x => x._ref === id)[0]) || {};
+    /* 带着申请里的真实字段跳新建页，避免管理员重复录入 */
+    this.setData({
+      nvType: a.venueType === 'campus' ? 'campus' : 'community',
+      nvName: a.name || '', nvCity: a.city || '', nvArea: a.area || '',
+      nvKind: a.venueType === 'campus' ? (a.department || '') : '',
+      nvYear: '', nvIntro: a.intro || '', nvImage: '', nvPhone: a.phone || '',
+      nvDepartment: a.department || '', nvFromApply: id
+    });
+    this.navTo('p-admin-newvenue');
+  },
+  initNewVenue() {
+    if (this.data.nvFromApply) return; /* 从申请带数据过来，保留表单 */
+    const t = this.data.nvType || 'community';
+    this.setData({ nvType: t, nvDefaultCover: t === 'campus' ? COMMUNITY_COVER.university : COMMUNITY_COVER.community,
+      nvIntro: '', nvImage: '' });
+    this._nvImageData = '';
+  },
+  onNvType(e) {
+    const v = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.v) || 'community';
+    this.setData({ nvType: v, nvDefaultCover: v === 'campus' ? COMMUNITY_COVER.university : COMMUNITY_COVER.community });
+  },
+  onNvInput(e) {
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
+    const k = ds.k;
+    if (!k) return;
+    const v = (e.detail && e.detail.value) || '';
+    this.setData({ [k]: v });
+  },
+  onNvChooseImage() {
+    if (!wx.chooseMedia) { this.toast('当前环境不支持选图'); return; }
+    wx.chooseMedia({ count: 1, mediaType: ['image'], sizeType: ['compressed'], sourceType: ['album', 'camera'],
+      success: res => {
+        const f = (res && res.tempFiles && res.tempFiles[0]) || {};
+        const path = f.tempFilePath;
+        if (!path) return;
+        const read = p => wx.getFileSystemManager().readFile({ filePath: p, encoding: 'base64',
+          success: r => {
+            const data = 'data:image/jpeg;base64,' + (r.data || '');
+            if (data.length > 300000) { this.toast('图片太大，请换一张'); return; }
+            this._nvImageData = data; this.setData({ nvImage: data });
+          }, fail: () => this.toast('读取图片失败') });
+        if (wx.compressImage) wx.compressImage({ src: path, quality: 60, success: r => read(r.tempFilePath || path), fail: () => read(path) });
+        else read(path);
+      }, fail: () => {} });
+  },
+  onNvResetImage() { this._nvImageData = ''; this.setData({ nvImage: '' }); },
+  async onNvAiGen() {
+    if (this.data.nvAiBusy) return;
+    const name = String(this.data.nvName || '').trim();
+    if (!name) { this.toast('请先填写名称，AI 才能生成介绍'); return; }
+    this.setData({ nvAiBusy: true });
+    this.toast('AI 生成中，请稍候…');
+    try {
+      /* v1.8.56 免密钥大模型（免费模型 hy4flash-free，0 积分）。只允许用管理员填入的事实，
+         system 明确禁止编造坐标 / 年份 / 资质等客观数据。 */
+      const campus = this.data.nvType === 'campus';
+      const facts = [
+        '名称：' + name,
+        '类型：' + (campus ? '学校' : '社区'),
+        '城市：' + (this.data.nvCity || '未提供'),
+        '区域：' + (this.data.nvArea || '未提供'),
+        (campus ? '办学层次：' : '物业类型：') + (this.data.nvKind || '未提供'),
+        (campus ? '办学性质：' : '交付年份：') + (this.data.nvYear || '未提供')
+      ].join('；');
+      const sys = '你是金豆小集平台的场所介绍文案助手。只能使用用户给出的事实写一段 120-180 字的介绍，语气亲切中性。严禁编造或推断地理位置、坐标、年份、资质、评级、人数等事实；未提供的事实一律不写。不要出现"据称/大约/可能"等猜测词。直接输出介绍正文，不要标题、不要前缀。';
+      const prompt = '请根据以下事实生成一段社区/学校介绍文案：\n' + facts;
+      let text = '';
+      const stream = await CLOUD_CLIENT.llm.chat.completions.create({
+        model: 'hy4flash-free',
+        messages: [{ role: 'system', content: sys }, { role: 'user', content: prompt }],
+        stream: true
+      });
+      for await (const chunk of stream) {
+        const d = chunk && (chunk.choices && chunk.choices[0] && (chunk.choices[0].delta || chunk.choices[0].message));
+        if (d && d.content) text += d.content;
+      }
+      if (!text.trim()) { this.toast('AI 未返回内容，请自己填写'); return; }
+      text = text.replace(/^\s*['"「]|[ ''"」]\s*$/g, '').trim().slice(0, 500);
+      this.setData({ nvIntro: text });
+      this.toast('AI 介绍已生成 ✓ 请核对后保存');
+    } catch (e) {
+      const msg = (e && e.message) || '';
+      this.toast(msg.indexOf('login') >= 0 ? '请先登录后再使用 AI' : 'AI 生成失败，请自己填写');
+    } finally {
+      this.setData({ nvAiBusy: false });
+    }
+  },
+  async onNvSave() {
+    const d = this.data;
+    const name = String(d.nvName || '').trim();
+    if (!name) { this.toast('请填写名称'); return; }
+    const dup = COMMUNITY_LIST.filter(c => c.label === name)[0];
+    if (dup) { this.toast('该名称已在清单中，无需重复新建'); return; }
+    try {
+      const sess = await CLOUD.requireSession();
+      if (sess.error) { this.toast(sess.error.message || '请先登录'); return; }
+      const venueId = 'cx' + Date.now();
+      const campus = d.nvType === 'campus';
+      const res = await CLOUD.addVenueCustom({
+        venue_id: venueId, venue_type: d.nvType, name: name,
+        city: d.nvCity || DEF_CITY, area: d.nvArea || '', kind: d.nvKind || '',
+        year: d.nvYear || '', intro: d.nvIntro || '', image: this._nvImageData || ''
+      });
+      if (res && res.error) { this.toast('保存失败：' + (res.error.message || '请重试')); return; }
+      /* 立即在本次会话合并进清单，免得重启才可见 */
+      await this.loadCustomVenues();
+      if (d.nvFromApply) {
+        try { await CLOUD.adminSetApplyStatus(d.nvFromApply, 'PROCESSING'); } catch (e) {}
+      }
+      this.setData({ nvName: '', nvArea: '', nvKind: '', nvYear: '', nvIntro: '', nvImage: '', nvPhone: '', nvDepartment: '', nvFromApply: '' });
+      this._nvImageData = '';
+      this.toast('已新建并发布 ✓ 全站清单可见');
+      this.logAction('新建场所', name);
+      this.goBack();
+    } catch (e) { this.toast('保存异常，请重试'); }
+  },
   /* ============ v1.8.55 运营后台 · 场所资料管理 ============ */
   initAdminVenue() {
     const list = COMMUNITY_LIST.filter(c => c.venueType === 'campus');
@@ -2538,6 +2713,48 @@ Page({
   },
 
   /* ===== v1.8.36 真实通知：全部来自本机真实业务数据，无写死文案 ===== */
+  /* v1.8.56 把管理员在后台新建的场所合并进全站清单（去重，云端为准）。
+     新建场所无精确坐标时用城市中心兜底，保证能出现在附近 / 搜索列表。 */
+  async loadCustomVenues() {
+    try {
+      const r = await CLOUD.venueCustom.list({ pageSize: 200 });
+      if (r.error || !r.data || !r.data.length) return;
+      let added = 0;
+      r.data.forEach(v => {
+        if (!v || !v.venue_id || !v.name) return;
+        if (COMMUNITY_MAP[v.venue_id]) return; /* 已存在（内置清单或已合并）跳过 */
+        const campus = v.venue_type === 'campus';
+        const city = v.city || DEF_CITY;
+        const cc = GEO.centerOfCity(city) || { lat: 0, lng: 0 };
+        const cover = v.image || (campus
+          ? (/高职|专科|职业技术|职业学院/.test(v.kind || '') ? COMMUNITY_COVER.college : COMMUNITY_COVER.university)
+          : COMMUNITY_COVER.community);
+        const item = {
+          id: v.venue_id, label: v.name, area: v.area || (v.district ? v.district + ' · 新建' : '新建'),
+          kind: v.kind || (campus ? '本科院校' : '新建社区'), year: v.year || '新建',
+          initial: v.name.slice(0, 1), open: true, custom: true,
+          venueType: campus ? 'campus' : 'community', typeText: campus ? '校园' : '社区',
+          province: v.province || DEF_PROVINCE, city: city, district: v.district || '',
+          lat: cc.lat, lng: cc.lng, img: cover, intro: v.intro || '',
+          members: 0, online: 0, dist: ''
+        };
+        COMMUNITY_LIST.push(item);
+        COMMUNITY_MAP[item.id] = item;
+        added++;
+      });
+      if (added) {
+        this.buildCommunityImageMap();
+        if (this.data.cur === 'p-community-hub') this.filterCommunities(this.data.communityKw || '');
+      }
+    } catch (e) {}
+  },
+  /* v1.8.56 回读云端自己提交的反馈，刷新开通申请的真实处理状态 */
+  async refreshApplyStatus() {
+    try {
+      const r = await CLOUD.feedbacks.list();
+      if (!r.error && r.data) { this.setData({ cloudFeedbacks: r.data }); this.refreshNotices(); }
+    } catch (e) {}
+  },
   buildNotices() {
     const st = this.store || {};
     const p = this.data.profile || {};
@@ -2595,6 +2812,23 @@ Page({
       push('N-FB-' + (f.id||f.time), 'PLATFORM', '反馈已收到',
         (f.content||f.type||'您提交的意见') + ' · 平台已收到，处理进度请留意消息通知',
         f.time || f.at || '');
+    }
+    /* 6) v1.8.56 开通申请处理进度：读云端自己那条 COMMUNITY_APPLY 的真实 status，
+       管理员标记已读 / 处理中后，用户下次进入即看到最新状态，不再依赖本机快照。 */
+    const cfs = (this.data.cloudFeedbacks || []).slice();
+    const apply = cfs.filter(f => f && f.type === 'COMMUNITY_APPLY')[0];
+    if (apply) {
+      let nm = '', ct = '';
+      try { const o = JSON.parse(apply.content || '{}'); nm = o.name || ''; ct = o.createdAt || ''; } catch (e) {}
+      const stt = apply.status || 'PENDING';
+      const COPY = {
+        PENDING:    ['开通申请已提交', '等待管理员查看', 'AUDIT'],
+        VIEWED:     ['管理员已查看申请', '你的开通申请已被管理员查看，请留意后续通知', 'PLATFORM'],
+        PROCESSING: ['申请处理中', '管理员已查看并处理中，审核结果将通过消息通知告知', 'PLATFORM']
+      };
+      const c = COPY[stt] || COPY.PENDING;
+      push('N-APPLY-' + (apply.id || ct), c[2], c[0],
+        (nm ? nm + ' · ' : '') + c[1], ct || '');
     }
     return list;
   },
@@ -3215,7 +3449,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.55\n\n以社区为单位的闲置回收与邻里交易平台。校园与社区共用同一套流程。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.56\n\n以社区为单位的闲置回收与邻里交易平台。校园与社区共用同一套流程。群主上门验货，按当日金价折算小金豆，可兑换余额在商城消费。\n\n已接入微信登录与云端存储：登录身份、发布、订单、反馈等按账号隔离保存；定位仅在授权后用于附近距离计算。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -3394,6 +3628,13 @@ Page({
   },
 
   openCommunityApply(n) {
+    /* v1.8.56：游客必须先注册 / 登录账号，再提交开通申请（避免静默建会话后"匿名"申请） */
+    if (!this.data.loggedIn) {
+      this.openSheet({ sheetType: 'generic', sheetTitle: '请先注册账号',
+        sheetText: '提交开通申请需要先注册 / 登录金豆小集账号，申请进度和审核结果才能通知到你。请先完成注册，再回来提交申请。',
+        sheetOkText: '去注册 / 登录', sheetCancelText: '稍后再说', sheetAction: 'goLogin' });
+      return;
+    }
     if (n === 1123) {
       this.openSheet({ sheetType: 'generic', sheetTitle: '申请开通社区 / 校园',
         sheetText: '提交后平台将在三个工作日内完成审核，客服会电话联系确认。',

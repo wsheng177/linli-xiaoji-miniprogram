@@ -107,8 +107,30 @@ async function saveVenueInfo(venueId, patch, editor) {
   return venueInfo.insert(row);
 }
 
+/* v1.8.56 管理员新建场所：全站可读，写入按 owner 约束。venue_id 由前端生成（cx+时间戳）。 */
+const venueCustom = createTableAccess(cloud, {
+  table: 'jdxj_venue_custom',
+  columns: cols('id,venue_id,venue_type,name,city,area,kind,year,intro,image,owner_id,created_at,updated_at'),
+  orderBy: { column: 'created_at', ascending: false }
+});
+async function addVenueCustom(row) {
+  return venueCustom.insert({
+    venue_id: row.venue_id, venue_type: row.venue_type || 'community',
+    name: row.name || '', city: row.city || '', area: row.area || '',
+    kind: row.kind || '', year: row.year || '', intro: row.intro || '', image: row.image || ''
+  });
+}
+/* v1.8.56 管理端读全部开通申请 / 改申请状态：走 SECURITY DEFINER 函数绕过 owner 隔离。
+   服务端校验 role（owner/host/admin），前端不传身份。 */
+async function adminListApplies() {
+  return cloud.database.rpc('jdxj_admin_list_applies');
+}
+async function adminSetApplyStatus(refId, status) {
+  return cloud.database.rpc('jdxj_admin_set_apply_status', { p_ref_id: refId, p_status: status });
+}
+
 module.exports = {
   cloud, NEED_LOGIN, requireSession, currentUser, ownerName,
   users, recycles, orders, walletFlow, products, chatMsgs, feedbacks, addresses, recharges, goldPrice, userState,
-  venueInfo, saveVenueInfo
+  venueInfo, saveVenueInfo, venueCustom, addVenueCustom, adminListApplies, adminSetApplyStatus
 };
