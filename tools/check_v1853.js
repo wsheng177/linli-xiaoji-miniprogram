@@ -38,7 +38,9 @@ console.log('\n[3] 顶部顺序与完整性');
 const applyPos = hub.indexOf('np-hub-noopen-apply');
 const searchPos = hub.indexOf('np-hub-search');
 const filterPos = hub.indexOf('np-hub-filter');
-assert(applyPos < searchPos && searchPos < filterPos && filterPos < secPos, '顶部：申请按钮 → 搜索 → 筛选 → 标题 顺序不变');
+// v1.8.54 起申请按钮已移到列表区（由 check_v1854 锁定），顶部仅校验搜索/筛选/标题顺序
+assert(searchPos < filterPos && filterPos < secPos, '顶部：搜索 → 筛选 → 标题 顺序不变');
+assert(applyPos > secPos, '申请按钮已移至列表区（v1.8.54），不在顶部');
 assert(hub.includes('np-hub-cur-refresh') && hub.includes('catchtap="refreshHubLocation"'), '定位卡刷新按钮仍在');
 assert(hub.includes("{{'附近无开通' + venueLabel + '，请申请开通'}}"), '定位卡无开通文案仍在');
 assert(hub.includes('{{locCoordText}}'), '定位卡坐标文案仍在');
