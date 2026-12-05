@@ -198,6 +198,9 @@ async function recycleList() {
 async function recycleCredit(bizId, grams, note) {
   return cloud.database.rpc('jdxj_recycle_credit', { p_biz_id: String(bizId || ''), p_grams: Number(grams) || 0, p_note: String(note || '') });
 }
+async function hostCreditStat() {
+  return cloud.database.rpc('jdxj_host_credit_stat', {});
+}
 async function recycleSetStatus(bizId, status) {
   return cloud.database.rpc('jdxj_recycle_set_status', { p_biz_id: String(bizId || ''), p_status: String(status || '') });
 }
@@ -228,5 +231,5 @@ module.exports = {
   venueInfo, saveVenueInfo, venueCustom, addVenueCustom, adminListApplies, adminSetApplyStatus,
   ops, adminListOps, adminSetOpStatus, opsUpsert, adminListUsers, adminListBiz, adminSetBizStatus,
   adminSetUserRole, adminSetProductPrice, hostMembers, myOps, walletExchange, orderPay, orderCancel,
-  recycleList, recycleSetStatus, recycleCredit, shops, shopOpen, shopProductSave, shopOrderBuy, shopMyProducts, shopSales
+  recycleList, recycleSetStatus, recycleCredit, hostCreditStat, shops, shopOpen, shopProductSave, shopOrderBuy, shopMyProducts, shopSales
 };

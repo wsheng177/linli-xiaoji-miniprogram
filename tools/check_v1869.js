@@ -16,9 +16,10 @@ const ids = fs.readFileSync(path.join(R, 'utils/ids.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(R, 'package.json'), 'utf8'));
 
 /* 版本 */
-chk('版本号 1.8.69', pkg.version === '1.8.69');
-chk('index.js 版本串', js.indexOf('版本 v1.8.69') >= 0);
-chk('wxml 关于版本', wxml.indexOf('>v1.8.69<') >= 0);
+const V = pkg.version.split('.').map(Number);
+chk('版本号 >= 1.8.69（通用写法）', V[0] > 1 || V[1] > 8 || V[2] >= 69);
+chk('index.js 版本串一致', js.indexOf('版本 v' + pkg.version + '\\n') >= 0);
+chk('wxml 关于版本一致', wxml.indexOf('>v' + pkg.version + '<') >= 0);
 
 /* 云访问层 */
 chk('recycles 列含 credit_grams', cd.indexOf('host_id,credit_grams,created_at') >= 0);

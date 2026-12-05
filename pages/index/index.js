@@ -53,6 +53,8 @@ const HEAD = D.HEAD_STATUSBAR || { orange: '#fff', gold: '#fff', admin: '#fff', 
 const TABS = { home: 'p-home', mall: 'p-mall', wallet: 'p-wallet', orders: 'p-orders', mine: 'p-mine' };
 /* v1.8.47 游客门禁：这些私有页未登录一律不开放，避免看到旧账号残留数据 */
 const GUEST_GATE = { 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-detail':1, 'p-notifications':1, 'p-my-recycle':1, 'p-recycle-detail':1, 'p-favorites':1, 'p-footprints':1, 'p-addresses':1, 'p-address-edit':1, 'p-profile':1, 'p-edit-profile':1, 'p-publish':1, 'p-exchange':1, 'p-verify-house':1, 'p-groups':1, 'p-group':1, 'p-host':1, 'p-host-apply':1, 'p-host-recharge':1, 'p-host-groups':1, 'p-host-order':1, 'p-host-publish':1, 'p-host-goods':1, 'p-host-income':1,'p-host-recycle':1,'p-shop-manage':1,'p-pay-credit':1, 'p-admin':1, 'p-admin-community':1, 'p-admin-host':1, 'p-admin-goods':1, 'p-admin-order':1, 'p-admin-settle':1, 'p-admin-user':1, 'p-admin-venue':1, 'p-admin-applies':1, 'p-admin-newvenue':1 };
+/* v1.8.70 转豆预警线（仅预警不拦截）：每日/每月累计转豆克数上限 */
+const CREDIT_WARN_DAY = 500, CREDIT_WARN_MONTH = 3000;
 /* v1.8.66 节日主题：六套皮肤，经典为默认，其余带节日横幅与全局强调色 */
 const THEMES = [
   { id: 'classic', name: '经典红', emoji: '🟥', sub: '品牌默认 · 白底红标', banner: '' },
@@ -345,7 +347,7 @@ Page({
     /* v1.8.68 店铺端 */
     shopCat: '', shopCond: '', myShop: null, shopProducts: [], shopSales: [], shopLoaded: false,
     /* v1.8.69 回收结算支付页 */
-    payBiz: null, payCrediting: false,
+    payBiz: null, payCrediting: false, payStat: null, warnDay: CREDIT_WARN_DAY, warnMonth: CREDIT_WARN_MONTH,
     sheetItems: [], menuKind: '', noticeKind: '', noticeDraft: '',
     pwdVisible: false, captcha: '7YNG',
     adminNotice: '', adminAvatar: '',
@@ -2394,6 +2396,7 @@ Page({
         const u = this.parseUserQr(res && res.result);
         if (!u) { this.toast('未识别用户二维码，请使用用户充值码'); return; }
         this.navTo('p-host-recharge', { data: { scanUser: u, rechargeGrams: '', rechargeNote: '' } });
+        this.loadHostCreditStat();
       },
       fail: () => { this.toast('扫码已取消'); }
     });
@@ -2425,6 +2428,10 @@ Page({
     const g = r2(Number(this.data.rechargeGrams) || 0);
     if (!(g > 0)) { this.toast('请输入充值克数'); return; }
     const note = String(this.data.rechargeNote || '');
+    /* v1.8.70 超线弹窗提醒，可继续不拦截 */
+    this._creditWarnModal(g, '继续充值', () => this._doRecharge(u, g, note));
+  },
+  _doRecharge(u, g, note) {
     this.setData({ rechargeGrams: '', rechargeNote: '' });
     /* 云端事务：校验群主身份 → 找到目标用户 → 入账并在目标用户钱包流水留痕 */
     Promise.resolve(this.creditRechargeOnCloud({
@@ -2449,6 +2456,15 @@ Page({
       this.toast('充值成功 ✓ 已到账 ' + g + ' 克');
       this.loadCloudPrivateData();
     }).catch(() => this.toast('充值失败，请检查网络后重试'));
+  },
+  /* v1.8.70 转豆预警统计：今日/本月已转克数（云端汇总） */
+  async loadHostCreditStat() {
+    try {
+      const r = await CLOUD.hostCreditStat();
+      const d0 = (r && r.data && (Array.isArray(r.data) ? r.data[0] : r.data)) || {};
+      const t = r2(Number(d0.today_grams) || 0), m = r2(Number(d0.month_grams) || 0);
+      this.setData({ payStat: { today: t, month: m, overDay: t >= CREDIT_WARN_DAY, overMonth: m >= CREDIT_WARN_MONTH } });
+    } catch (e) { this.setData({ payStat: null }); }
   },
   /* 云端入账事务：群主身份校验 + 目标用户加豆 + 双方流水留痕 */
   creditRechargeOnCloud(payload) {
@@ -3663,11 +3679,19 @@ Page({
     const row = (this._hostRecycleAll || []).find(x => x.bizId === id);
     if (!row) { this.toast('单据信息已过期，请刷新列表'); return; }
     if (row.credited > 0) { this.toast('该单已结算过 ' + row.credited + ' 克'); return; }
+    this.loadHostCreditStat();
     this.navTo('p-pay-credit', { data: {
       payBiz: { bizId: row.bizId, title: row.title, owner: row.owner,
         grams: row.grams, price: row.price, addr: row.addr, slot: row.slot, catCond: row.catCond },
       'val[2614]': row.grams > 0 ? String(row.grams) : ''
     } });
+  },
+  /* v1.8.70 转豆预警：今日/本月累计超预警线时弹窗提醒（仅提醒不拦截，确认可继续） */
+  _creditWarnModal(g, okText, cb) {
+    const st = this.data.payStat;
+    const daySum = r2(((st && st.today) || 0) + g);
+    if (!(daySum > CREDIT_WARN_DAY || (((st && st.month) || 0) + g) > CREDIT_WARN_MONTH)) { cb(); return; }
+    wx.showModal({ title: '转豆预警（不拦截）', content: '本次 ' + g + ' 克，今日累计将达 ' + daySum + ' 克，超预警线 ' + CREDIT_WARN_DAY + ' 克/日。仅提醒，确认无误可继续。', confirmText: okText, cancelText: '再想想', success: (res2) => { if (res2.confirm) cb(); } });
   },
   /* 结算支付页确认：云端原子转账（客户到账 + 单据记 credit_grams + 双留痕） */
   async confirmPayCredit() {
@@ -3677,6 +3701,11 @@ Page({
     const g = r2(Number(this.getVal('payGrams')) || 0);
     if (!(g > 0)) { this.toast('请填写实收克数'); return; }
     if (!this._cloudLoggedIn) { this.toast('请先登录云端账号'); return; }
+    /* v1.8.70 超线弹窗提醒，可继续不拦截 */
+    this._creditWarnModal(g, '继续结算', () => this._doPayCredit(b, g));
+  },
+  async _doPayCredit(b, g) {
+    if (this.data.payCrediting) return;
     this.setData({ payCrediting: true });
     try {
       const r = await CLOUD.recycleCredit(b.bizId, g, (this.getVal('payNote') || '').trim());
@@ -3845,7 +3874,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.69\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.70\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
