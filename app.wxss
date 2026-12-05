@@ -1797,3 +1797,41 @@ image[catchtap="goBack"]{cursor:pointer}
 .hr-btn { flex: 1; height: 36px; line-height: 36px; text-align: center; border-radius: 18px; font-size: 13px; }
 .hr-btn.main { background: #E1251B; color: #FFFFFF; font-weight: 600; }
 .hr-btn.ghost { background: #F5F6F7; color: #6B7075; }
+
+/* ============ v1.8.68 店铺端（模式二）· 白色简约 ============ */
+.mall-cloud-buy { margin-top: 6px; background: #E1251B; color: #FFFFFF; font-size: 12px; font-weight: 600; height: 26px; line-height: 26px; padding: 0 14px; border-radius: 13px; text-align: center; }
+.sh-wrap { padding: 0 12px 24px; }
+.sh-open-card { background: #FFFFFF; border: 1px solid #E3E6E9; border-radius: 12px; padding: 16px 14px; margin: 10px 0; }
+.sh-big { font-size: 16px; font-weight: 700; color: #333335; }
+.sh-sub { font-size: 12px; color: #6B7075; line-height: 1.7; margin: 8px 0 4px; }
+.sh-form { background: #FFFFFF; border: 1px solid #E3E6E9; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+.sh-label { font-size: 12.5px; color: #333335; font-weight: 600; margin: 10px 0 6px; }
+.sh-label:first-child { margin-top: 0; }
+.sh-input { height: 38px; line-height: 38px; background: #F5F6F7; border-radius: 8px; padding: 0 10px; font-size: 13px; color: #333335; }
+.sh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sh-chip { padding: 0 12px; height: 30px; line-height: 30px; background: #F5F6F7; color: #6B7075; font-size: 12.5px; border-radius: 15px; }
+.sh-chip.on { background: #E1251B; color: #FFFFFF; font-weight: 600; }
+.sh-photo { width: 64px; height: 64px; background: #F5F6F7; border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sh-photo-img { width: 64px; height: 64px; }
+.sh-btn { margin-top: 14px; height: 44px; line-height: 44px; background: #E1251B; color: #FFFFFF; font-size: 15px; font-weight: 600; border-radius: 22px; text-align: center; }
+.sh-shop-card { background: #FFFFFF; border: 1px solid #E3E6E9; border-radius: 12px; padding: 14px; margin: 10px 0; }
+.sh-shop-h { display: flex; align-items: center; gap: 8px; }
+.sh-shop-name { font-size: 15px; font-weight: 700; color: #333335; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sh-shop-badge { flex-shrink: 0; font-size: 11px; color: #1F4D3A; background: #DCE9E1; border: 1px solid #B7CFC2; border-radius: 10px; padding: 2px 8px; }
+.sh-shop-intro { font-size: 12px; color: #6B7075; margin-top: 6px; line-height: 1.6; }
+.sh-refresh { margin-top: 10px; height: 30px; line-height: 30px; text-align: center; font-size: 12px; color: #1F4D3A; background: #DCE9E1; border: 1px solid #B7CFC2; border-radius: 15px; }
+.sh-sec { font-size: 14px; font-weight: 700; color: #333335; margin: 14px 0 8px; }
+.sh-n { font-size: 12px; color: #9BA1A8; font-weight: 400; margin-left: 6px; }
+.sh-goods { background: #FFFFFF; border: 1px solid #E3E6E9; border-radius: 12px; padding: 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+.sh-goods-main { flex: 1; min-width: 0; }
+.sh-goods-name { font-size: 13.5px; color: #333335; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sh-goods-meta { font-size: 12px; color: #9BA1A8; margin-top: 3px; }
+.sh-goods-side { flex-shrink: 0; text-align: right; }
+.sh-goods-price { font-size: 14px; color: #E1251B; font-weight: 700; }
+.sh-goods-st { font-size: 11px; color: #9BA1A8; margin-top: 2px; }
+.sh-sale { background: #FFFFFF; border: 1px solid #E3E6E9; border-radius: 12px; padding: 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+.sh-sale-main { flex: 1; min-width: 0; }
+.sh-sale-title { font-size: 13.5px; color: #333335; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sh-sale-meta { font-size: 11.5px; color: #9BA1A8; margin-top: 3px; line-height: 1.5; }
+.sh-sale-amt { flex-shrink: 0; font-size: 14px; color: #1F4D3A; font-weight: 700; }
+.sh-empty { text-align: center; font-size: 12.5px; color: #9BA1A8; padding: 16px 0; }

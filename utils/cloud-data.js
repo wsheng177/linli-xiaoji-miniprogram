@@ -52,6 +52,12 @@ const products = createTableAccess(cloud, {
   columns: cols('id,biz_id,owner_name,name,category,condition,price,old_price,grams,image,community_id,status,badge,created_at'),
   orderBy: { column: 'created_at', ascending: false }
 });
+/* v1.8.68 店铺表：公开读，本人可写（与 products 同口径） */
+const shops = createTableAccess(cloud, {
+  table: 'jdxj_shops',
+  columns: cols('id,owner_id,owner_name,biz_id,shop_name,intro,image,community_id,status,created_at'),
+  orderBy: { column: 'created_at', ascending: false }
+});
 const chatMsgs = createTableAccess(cloud, {
   table: 'jdxj_chat_msgs',
   columns: cols('id,owner_name,community_id,type,content,voice_path,image_path,good_json,room,created_at'),
@@ -193,11 +199,31 @@ async function recycleSetStatus(bizId, status) {
   return cloud.database.rpc('jdxj_recycle_set_status', { p_biz_id: String(bizId || ''), p_status: String(status || '') });
 }
 
+/* v1.8.68 模式二店铺端：开通 / 上架 / 钱包余额购买（云端抽佣+卖家入账）/ 我的商品 / 卖出记录 */
+async function shopOpen(shopName, intro) {
+  return cloud.database.rpc('jdxj_shop_open', { p_shop_name: String(shopName || ''), p_intro: String(intro || '') });
+}
+async function shopProductSave(bizId, name, category, condition, price, image) {
+  return cloud.database.rpc('jdxj_shop_product_save', {
+    p_biz_id: String(bizId || ''), p_name: String(name || ''), p_category: String(category || ''),
+    p_condition: String(condition || ''), p_price: Number(price) || 0, p_image: image || null
+  });
+}
+async function shopOrderBuy(bizId) {
+  return cloud.database.rpc('jdxj_shop_order_buy', { p_biz_id: String(bizId || '') });
+}
+async function shopMyProducts() {
+  return cloud.database.rpc('jdxj_shop_my_products');
+}
+async function shopSales() {
+  return cloud.database.rpc('jdxj_shop_sales');
+}
+
 module.exports = {
   cloud, NEED_LOGIN, requireSession, currentUser, ownerName,
   users, recycles, orders, walletFlow, products, chatMsgs, feedbacks, addresses, recharges, goldPrice, userState,
   venueInfo, saveVenueInfo, venueCustom, addVenueCustom, adminListApplies, adminSetApplyStatus,
   ops, adminListOps, adminSetOpStatus, opsUpsert, adminListUsers, adminListBiz, adminSetBizStatus,
   adminSetUserRole, adminSetProductPrice, hostMembers, myOps, walletExchange, orderPay, orderCancel,
-  recycleList, recycleSetStatus
+  recycleList, recycleSetStatus, shops, shopOpen, shopProductSave, shopOrderBuy, shopMyProducts, shopSales
 };

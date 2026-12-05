@@ -52,7 +52,7 @@ const TABICON = D.TAB_ICON || {};
 const HEAD = D.HEAD_STATUSBAR || { orange: '#fff', gold: '#fff', admin: '#fff', white: '#111', photo: '#111' };
 const TABS = { home: 'p-home', mall: 'p-mall', wallet: 'p-wallet', orders: 'p-orders', mine: 'p-mine' };
 /* v1.8.47 游客门禁：这些私有页未登录一律不开放，避免看到旧账号残留数据 */
-const GUEST_GATE = { 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-detail':1, 'p-notifications':1, 'p-my-recycle':1, 'p-recycle-detail':1, 'p-favorites':1, 'p-footprints':1, 'p-addresses':1, 'p-address-edit':1, 'p-profile':1, 'p-edit-profile':1, 'p-publish':1, 'p-exchange':1, 'p-verify-house':1, 'p-groups':1, 'p-group':1, 'p-host':1, 'p-host-apply':1, 'p-host-recharge':1, 'p-host-groups':1, 'p-host-order':1, 'p-host-publish':1, 'p-host-goods':1, 'p-host-income':1,'p-host-recycle':1, 'p-admin':1, 'p-admin-community':1, 'p-admin-host':1, 'p-admin-goods':1, 'p-admin-order':1, 'p-admin-settle':1, 'p-admin-user':1, 'p-admin-venue':1, 'p-admin-applies':1, 'p-admin-newvenue':1 };
+const GUEST_GATE = { 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-detail':1, 'p-notifications':1, 'p-my-recycle':1, 'p-recycle-detail':1, 'p-favorites':1, 'p-footprints':1, 'p-addresses':1, 'p-address-edit':1, 'p-profile':1, 'p-edit-profile':1, 'p-publish':1, 'p-exchange':1, 'p-verify-house':1, 'p-groups':1, 'p-group':1, 'p-host':1, 'p-host-apply':1, 'p-host-recharge':1, 'p-host-groups':1, 'p-host-order':1, 'p-host-publish':1, 'p-host-goods':1, 'p-host-income':1,'p-host-recycle':1,'p-shop-manage':1, 'p-admin':1, 'p-admin-community':1, 'p-admin-host':1, 'p-admin-goods':1, 'p-admin-order':1, 'p-admin-settle':1, 'p-admin-user':1, 'p-admin-venue':1, 'p-admin-applies':1, 'p-admin-newvenue':1 };
 /* v1.8.66 节日主题：六套皮肤，经典为默认，其余带节日横幅与全局强调色 */
 const THEMES = [
   { id: 'classic', name: '经典红', emoji: '🟥', sub: '品牌默认 · 白底红标', banner: '' },
@@ -342,6 +342,8 @@ Page({
     /* v1.7.6 群主工作台真联动状态 */
     hgdFilter: 'ALL', hiCycle: 'month', hostQueueSel: 'PUBLISHED', hgdShow: [1, 1, 1],
     hgdPrices: {}, hgdOffIds: [], hostPickRecycle: '', hostRecycleTab: 'PUBLISHED', hostRecycleList: [], priceTable: PRICE_TABLE,
+    /* v1.8.68 店铺端 */
+    shopCat: '', shopCond: '', myShop: null, shopProducts: [], shopSales: [], shopLoaded: false,
     sheetItems: [], menuKind: '', noticeKind: '', noticeDraft: '',
     pwdVisible: false, captcha: '7YNG',
     adminNotice: '', adminAvatar: '',
@@ -507,6 +509,8 @@ Page({
       }
       this.refreshHubLocation();
     }
+    /* v1.8.68 进入店铺页：云端会话恢复后自动拉店铺数据（shopLoad 内部有未登录重试） */
+    if (view === 'p-shop-manage') this.shopLoad();
     /* v1.8.4：patch.data 必须在 setPage 之后落地，否则 dockMain 会被页面配置覆盖 */
     if (patch && patch.data && typeof patch.data === 'object') this.setData(patch.data);
     if (this._orderTab) this.setData({ orderTab: this._orderTab });
@@ -1537,6 +1541,8 @@ Page({
       this.goBack();
       return;
     }
+    /* v1.8.68 店铺宝贝购买确认 */
+    if (this._sheetAction === 'shopBuy') { this._sheetAction = ''; this.closeSheet(); this.cloudBuyDo(); return; }
     if (t === 'renameAppeal') return this.submitRenameAppeal(); // v1.8.12 改名申诉
     if (t === 'userTags') return this.saveUserTags();    // v1.8.13 用户画像标签
     if (t === 'editor') return this.saveNotice();        // v1.7.5 公告 / 备注编辑
@@ -3452,6 +3458,150 @@ Page({
     this.store.recycles = list; this.persist();
     this.setData({ myRecycles: list });
   },
+  /* ================= v1.8.68 模式二：店铺端（开店/上架/钱包购买/卖出记录） ================= */
+  async shopLoad(silent) {
+    if (!this._cloudLoggedIn) {
+      /* 云端会话可能还在恢复：等待一次再试 */
+      if (!this._shopRetried) {
+        this._shopRetried = true;
+        setTimeout(() => { this._shopRetried = false; if (this._cloudLoggedIn) this.shopLoad(true); }, 1500);
+      }
+      return;
+    }
+    try {
+      const u = await CLOUD.currentUser();
+      const uid = u && u.id;
+      const res = await CLOUD.shops.list({ pageSize: 50 });
+      const rows = res && !res.error && Array.isArray(res.data) ? res.data : [];
+      const mine = uid ? rows.find(r => r.owner_id === uid) : null;
+      const patch = { shopLoaded: true };
+      if (mine) patch.myShop = { bizId: mine.biz_id, name: mine.shop_name, intro: mine.intro || '' };
+      this.setData(patch);
+      if (mine) { this.shopMyGoods(); this.shopMySales(); }
+    } catch (e) { if (!silent) this.toast('店铺加载失败，点「刷新」重试'); }
+  },
+  shopRefresh() { this.shopLoad(); },
+  async shopMyGoods() {
+    try {
+      const r = await CLOUD.shopMyProducts();
+      if (r && !r.error && Array.isArray(r.data)) {
+        const ST = { ON_SALE: '在售', SOLD: '已售', OFF_SHELF: '已下架', PENDING_REVIEW: '审核中' };
+        this.setData({ shopProducts: r.data.map(o => ({ bizId: o.biz_id, name: o.name,
+          catCond: [o.category, o.condition].filter(Boolean).join(' · '),
+          price: Number(o.price) || 0, status: o.status, statusText: ST[o.status] || o.status })) });
+      }
+    } catch (e) {}
+  },
+  async shopMySales() {
+    try {
+      const r = await CLOUD.shopSales();
+      if (r && !r.error && Array.isArray(r.data)) {
+        this.setData({ shopSales: r.data.map(o => ({ bizId: o.biz_id, title: o.title,
+          price: Number(o.price) || 0, net: Number(o.net) || 0, pct: o.pct || 10,
+          buyer: o.buyer || '邻居', status: ORDER_ST_LABEL[o.status] || o.status || '',
+          dt: String(o.created_at || '').slice(5, 16).replace('T', ' ') })) });
+      }
+    } catch (e) {}
+  },
+  async shopOpenDo() {
+    const name = (this.getVal('shopNm') || '').trim();
+    if (name.length < 2) { this.toast('先给店铺起个名字（2 字以上）'); return; }
+    if (!this._cloudLoggedIn) {
+      const ok = await this.ensureApplySession();
+      if (!ok) { this.toast('开通店铺需要先登录'); return; }
+    }
+    try {
+      const r = await CLOUD.shopOpen(name, (this.getVal('shopIntro') || '').trim());
+      if (r && r.error) { this.toast('开通失败：' + (r.error.message || '请重试')); return; }
+      this.setData({ myShop: { bizId: (r.data && r.data.biz_id) || '', name: name, intro: (this.getVal('shopIntro') || '').trim() } });
+      CLOUD.opsUpsert('SHOP_OPEN', (r.data && r.data.biz_id) || '', '开通店铺：' + name, { shop: name }, 'DONE', this.data.communityId || '').catch(() => {});
+      this.logAction('开通店铺', name);
+      this.toast('店铺开通 ✓\n可以上架宝贝了');
+    } catch (e) { this.toast('开通失败，请重试'); }
+  },
+  shopPickCat(e) { this.setData({ shopCat: String(e.currentTarget.dataset.t || '') }); },
+  shopPickCond(e) { this.setData({ shopCond: String(e.currentTarget.dataset.t || '') }); },
+  async shopProductDo() {
+    const d = this.data;
+    if (!d.myShop) { this.toast('请先开通店铺'); return; }
+    const name = (this.getVal('shopPnm') || '').trim();
+    if (name.length < 2) { this.toast('先填写宝贝名称'); return; }
+    const price = Number(this.getVal('shopPrice'));
+    if (!(price > 0)) { this.toast('先填写售价（元）'); return; }
+    if (!d.shopCat) { this.toast('选一下宝贝分类'); return; }
+    if (!this._cloudLoggedIn) { this.toast('请先登录云端账号'); return; }
+    /* 首图压缩转 base64 上云（25 万字符封顶，超限跳过不阻断上架） */
+    const imgPath = (d.uploadThumbs || {})[2610];
+    let imgB64 = null;
+    if (imgPath) {
+      try {
+        const c = await new Promise(res => wx.compressImage({ src: imgPath, quality: 40,
+          success: r => res(r.tempFilePath), fail: () => res(imgPath) }));
+        const b64 = await new Promise(res => wx.getFileSystemManager().readFile({
+          filePath: c, encoding: 'base64', success: r => res(r.data), fail: () => res(null) }));
+        if (b64 && b64.length <= 250000) imgB64 = b64;
+      } catch (e) {}
+    }
+    try {
+      const r = await CLOUD.shopProductSave('', name, d.shopCat, d.shopCond || '九成新', price, imgB64);
+      if (r && r.error) {
+        const m = String(r.error.message || '');
+        this.toast(m.indexOf('NO_SHOP') >= 0 ? '店铺状态异常，请刷新后重开' : '上架失败：' + m);
+        return;
+      }
+      CLOUD.opsUpsert('SHOP_GOODS', (r.data && r.data.biz_id) || '', '店铺上架：' + name,
+        { name: name, price: price, cat: d.shopCat }, 'DONE', d.communityId || '').catch(() => {});
+      this.logAction('店铺上架', name + ' ¥' + price);
+      this.toast('已上架 ✓\n邻居在商城就能买到');
+      this.setVal('shopPnm', ''); this.setVal('shopPrice', '');
+      const t = Object.assign({}, d.uploadThumbs || {}); t[2610] = '';
+      this.setData({ shopCat: '', shopCond: '', uploadThumbs: t });
+      this.shopMyGoods();
+      this.loadMallCloud(true);
+    } catch (e) { this.toast('上架失败，请重试'); }
+  },
+  cloudBuy(e) {
+    const id = String(e.currentTarget.dataset.id || '');
+    const row = (this.data.cloudProducts || []).find(x => String(x.bizId) === id);
+    if (!row) { this.toast('商品信息已过期，请刷新商城'); return; }
+    this._shopBuy = { id: id, name: row.name, price: Number(row.price) || 0 };
+    if (!this.data.loggedIn) { this.requireLogin(() => this.cloudBuy(e)); return; }
+    this.openSheet({ sheetType: 'generic', sheetTitle: '确认购买',
+      sheetText: row.name + '\n¥' + row.price + ' · 钱包余额支付 · 当前余额 ¥' + fmt(this.data.cash),
+      sheetOkText: '确认支付', sheetCancelText: '再想想', sheetAction: 'shopBuy' });
+  },
+  async cloudBuyDo() {
+    const b = this._shopBuy;
+    this._shopBuy = null;
+    if (!b) return;
+    if (!this._cloudLoggedIn) { this.toast('请先登录云端账号'); return; }
+    try {
+      const r = await CLOUD.shopOrderBuy(b.id);
+      if (r && r.error) {
+        const m = String(r.error.message || '');
+        if (m.indexOf('INSUFFICIENT') >= 0) { this.toast('钱包余额不足\n先把小金豆兑换成余额吧'); this.navTo('p-exchange'); }
+        else if (m.indexOf('SELF_BUY') >= 0) this.toast('这是你自己店里的宝贝');
+        else if (m.indexOf('NOT_ON_SALE') >= 0) this.toast('宝贝已下架或已售出');
+        else this.toast('购买失败：' + m);
+        return;
+      }
+      const newCash = (r && r.data && r.data.new_cash != null) ? r2(Number(r.data.new_cash)) : r2(this.data.cash - b.price);
+      const net = (r && r.data) ? Number(r.data.net) || 0 : 0;
+      const pct = (r && r.data) ? Number(r.data.pct) || 10 : 10;
+      const stamp = nowZh();
+      const order = { id: 'DD-' + Date.now(), gid: b.id, title: b.name, price: b.price,
+        st: 'DONE', dt: stamp, payFrom: 'balance', pickup: '店铺宝贝 · 线上成交', host: '店铺订单', hostIni: '店', art: '' };
+      this.store.orders = [order].concat(this.store.orders || []);
+      this.store.walletFlow = [{ id: 'C-' + Date.now(), type: 'CONSUME', nm: b.name, dt: stamp,
+        cash: -b.price, note: order.id + ' · 店铺购买 · 钱包余额支付' }].concat(this.store.walletFlow || []);
+      this.persist();
+      this.applyAssets(this.data.grams, newCash);
+      this.refreshWalletBills();
+      this.loadMallCloud(true);
+      this.toast('购买成功 ✓\n卖家已入账 ¥' + fmt(net) + '（佣金 ' + pct + '%）');
+      this.navTo('p-orders');
+    } catch (e) { this.toast('购买失败，请重试'); }
+  },
   /* ================= v1.8.67 群主回收接单：列表走 SEC DEFINER RPC，动作云端校验角色与状态流转 ================= */
   async hrLoad() {
     if (!this._cloudLoggedIn) { this.toast('请先登录云端账号'); return; }
@@ -3651,7 +3801,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.67\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.68\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 

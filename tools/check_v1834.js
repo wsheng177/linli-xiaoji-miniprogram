@@ -59,7 +59,9 @@ assert(/\.chat-input \.mp-input\{[^}]*border-radius:19px/.test(wxss), '群聊输
 const CLS = require(path.join(root, 'utils/cls.js'));
 const inputRe = /<(input|textarea)\b[^>]*>/g;
 let m, total = 0, uncovered = [];
-const coveredClasses = ['mp-input','in','np-reg-phone-i','np-hub-search-input','np-rc-input','np-ca-input','np-edit-input','np-field-i','admin-in','ex-num','home-search-input','np-fb-text','np-editor','np-appeal-reason','av-textarea','an-input',''];
+const coveredClasses = ['mp-input','in','np-reg-phone-i','np-hub-search-input','np-rc-input','np-ca-input','np-edit-input','np-field-i','admin-in','ex-num','home-search-input','np-fb-text','np-editor','np-appeal-reason','av-textarea','an-input','sh-input',''];
+/* v1.8.68 店铺表单输入框：.sh-input 必须自带 height + line-height（与铁律同标准） */
+assert(/\.sh-input\s*\{[^}]*height:\s*38px[^}]*line-height:\s*38px/.test(wxss), '店铺输入框 sh-input 高度规则存在');
 while ((m = inputRe.exec(wxml))) {
   total++;
   const cm = m[0].match(/class="([^"]*)"/);
