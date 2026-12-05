@@ -1729,3 +1729,5 @@ image[catchtap="goBack"]{cursor:pointer}
 .mall-cloud-price{font-size:14px;font-weight:700;color:#C08A17}
 .mall-cloud-st{font-size:10px;color:#1F4D3A;background:#DCE9E1;border:1px solid #B7CFC2;border-radius:8px;padding:1px 7px;margin-top:4px;display:inline-block;line-height:16px}
 .mall-cloud-empty{font-size:11px;color:#9BA1A8;padding:10px 0 2px;text-align:center}
+/* ===== v1.8.62 商城云端区块独占整行（修复挤进双列网格） ===== */
+.mall-cloud-sec{flex:1 1 100%;order:99;box-sizing:border-box;margin:12px 4px 20px}
