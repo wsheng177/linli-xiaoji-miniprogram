@@ -34,7 +34,7 @@ assert(js.includes("this.store.themeId = this.data.themeId || 'classic';"), 'per
 assert(js.includes("themeId: 'classic', themeName: '经典红'"), 'data 初始字段应存在');
 /* CSS：主题变量与换肤 */
 assert(wxss.includes('.screen.theme-christmas{'), '圣诞主题变量应存在');
-assert(wxss.includes('.home-hd.theme-hd-christmas{'), '节日头图样式应存在');
+assert(wxss.includes('.hd-fest-bg{position:absolute'), '节日头图 image 组件样式应存在');
 assert(wxss.includes('.th-card-classic .th-card-band{'), '主题色带样式应存在');
 assert(wxss.includes('.screen.theme-christmas .tab-mid .tm-ic'), 'tab 凸起按钮换肤规则应存在');
 ['newyear', 'spring', 'lantern', 'qixi'].forEach(id => {

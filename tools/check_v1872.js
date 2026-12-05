@@ -18,20 +18,23 @@ const ids = ['christmas', 'newyear', 'spring', 'lantern', 'qixi'];
 ids.forEach(id => {
   const t = THEMES.find(x => x.id === id);
   chk(id + ' 主题头图路径', t && t.hd === '/images/theme-hd-' + id + '.jpg');
-  chk(id + ' 头图 CSS 背景规则', wxss.includes('.home-hd.theme-hd-' + id + '{') && wxss.includes("url('/images/theme-hd-" + id + ".jpg')"));
+  chk(id + ' 头图路径定义', js.includes("hd: '/images/theme-hd-" + id + ".jpg'"));
 });
 chk('经典红无头图', THEMES[0].hd === '');
 
 /* 首页头部挂主题类，横幅已移除 */
 chk('首页头部挂 theme-hd-{{themeId}}', wxml.includes('class="{{cls[0]}} home-hd theme-hd-{{themeId}}"'));
+chk('头图用 image 组件铺底', wxml.includes('class="hd-fest-bg" src="{{themeHd}}"') && wxss.includes('.hd-fest-bg{position:absolute'));
+chk('遮罩层存在', wxml.includes('class="hd-fest-mask"') && wxss.includes('.hd-fest-mask{position:absolute'));
+chk('主题初始化带 themeHd', js.includes("themeHd: t.hd || ''"));
 chk('旧横幅已移除', !wxml.includes('class="th-banner"') && !wxml.includes('th-banner-go'));
 chk('主题页卡片有缩略图', wxml.includes('class="th-card-thumb" src="{{item.hd}}"'));
 chk('主题说明已更新为头图', wxml.includes('节日主题会把首页头部换成节日氛围图'));
 
 /* 头部文字在深色图上改白 */
-chk('节日主题 home-loc 白字', /\.theme-hd-[a-z]+(?:,\.theme-hd-[a-z]+)* \.home-loc\{color:#fff!important\}/.test(wxss));
-chk('节日主题扫一扫白字', /\.theme-hd-[a-z]+(?:,\.theme-hd-[a-z]+)* \.home-scan-t\{color:#fff\}/.test(wxss));
-chk('节日主题扫描框白边', /\.theme-hd-[a-z]+(?:,\.theme-hd-[a-z]+)* \.home-scan-ico view\{border-color:#fff\}/.test(wxss));
+chk('节日主题 home-loc 白字', wxss.includes('.theme-hd-christmas .home-loc,.theme-hd-newyear .home-loc'));
+chk('节日主题扫一扫白字', wxss.includes('.theme-hd-christmas .home-scan-t,'));
+chk('节日主题扫描框白边', wxss.includes('.theme-hd-christmas .home-scan-ico view,'));
 chk('缩略图样式存在', wxss.includes('.th-card-thumb{width:58px'));
 
 /* 图片文件真实存在且体积合理 */

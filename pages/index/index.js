@@ -328,7 +328,7 @@ Page({
     isCampusVenue: false, venueUnitLabel: '楼栋号', venueUnitList: BUILDINGS,
     venueUnitIdx: Math.max(0, BUILDINGS.indexOf(DEF_BUILDING)),
     hubTitle: '小区中心', venueLabel: '社区', hubSwitchText: '点下方小区可切换',
-    themeId: 'classic', themeName: '经典红', themeBanner: '', themeList: [],
+    themeId: 'classic', themeName: '经典红', themeBanner: '', themeHd: '', themeList: [],
     applyProvince: '', applyCity: '', applyDistrict: '',
     applyProvinceList: [], applyCityList: [], applyDistrictList: [],
     applyProvinceIdx: 0, applyCityIdx: 0, applyDistrictIdx: 0,
@@ -3328,7 +3328,7 @@ Page({
   /* v1.8.66 节日主题：应用并持久化（silent 用于启动恢复） */
   initTheme(id, silent) {
     const t = THEMES.find(x => x.id === id) || THEMES[0];
-    this.setData({ themeId: t.id, themeName: t.name, themeBanner: t.banner, themeList: THEMES });
+    this.setData({ themeId: t.id, themeName: t.name, themeBanner: t.banner, themeHd: t.hd || '', themeList: THEMES });
     if (this.store) this.store.themeId = t.id;
     if (!silent) this.persist();
   },
@@ -3874,7 +3874,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.72\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.73\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
