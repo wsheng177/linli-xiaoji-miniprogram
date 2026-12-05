@@ -1735,3 +1735,42 @@ image[catchtap="goBack"]{cursor:pointer}
 .np-reg-submit{margin:20px 14px 26px}
 .np-reg-submit-btn{display:flex;align-items:center;justify-content:center;height:46px;border-radius:23px;background:#E1251B;color:#fff;font-size:16px;font-weight:700;box-shadow:0 6px 16px rgba(225,37,27,.22)}
 .np-reg-submit-sub{margin-top:8px;text-align:center;font-size:12px;color:#9BA1A8}
+/* ===== v1.8.66 节日主题 ===== */
+/* 主题变量：经典默认，其余按 theme-* 类覆盖 */
+.screen{--th-brand:#E1251B;--th-brand2:#FF8A3D;--th-gold:#C08A17;--th-soft:#FFF1EA}
+.screen.theme-christmas{--th-brand:#1F4D3A;--th-brand2:#2E7D5B;--th-gold:#B98A2F;--th-soft:#EAF2EC}
+.screen.theme-newyear{--th-brand:#C0392B;--th-brand2:#E0A526;--th-gold:#B98A2F;--th-soft:#FDEEEA}
+.screen.theme-spring{--th-brand:#D02A1E;--th-brand2:#E8B93E;--th-gold:#C08A17;--th-soft:#FDEBDD}
+.screen.theme-lantern{--th-brand:#D97706;--th-brand2:#E2571B;--th-gold:#C08A17;--th-soft:#FDF3E4}
+.screen.theme-qixi{--th-brand:#C2185B;--th-brand2:#E86A92;--th-gold:#B98A2F;--th-soft:#FBEAF0}
+/* 首页节日横幅 */
+.th-banner{margin:8px 14px 0;display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 12px;border-radius:12px;font-size:12.5px;font-weight:700;color:#fff;background:linear-gradient(120deg,var(--th-brand),var(--th-brand2));box-shadow:0 4px 12px rgba(0,0,0,.08);box-sizing:border-box}
+.th-banner-go{margin-left:auto;font-size:11px;font-weight:600;opacity:.85;flex-shrink:0}
+/* 我的页主题行图标 */
+.th-row-ico{font-size:16px;line-height:1}
+/* 主题选择页 */
+.th-page{background:#F5F6F7}
+.th-wrap{padding:12px 14px 30px}
+.th-card{position:relative;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E3E6E9;border-radius:16px;padding:13px 12px 13px 16px;margin-bottom:10px;overflow:hidden}
+.th-card.on{border-color:var(--th-brand);box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.th-card-band{position:absolute;left:0;top:0;bottom:0;width:6px}
+.th-card-main{flex:1;min-width:0}
+.th-card-name{font-size:14.5px;font-weight:700;color:#333335}
+.th-card-cur{margin-left:8px;font-size:10.5px;color:var(--th-brand);background:var(--th-soft);border-radius:9px;padding:2px 8px;vertical-align:2px}
+.th-card-sub{margin-top:4px;font-size:12px;color:#6B7075}
+.th-card-check{font-size:16px;font-weight:800;color:var(--th-brand);padding-right:4px}
+.th-note{margin-top:8px;font-size:12px;color:#9BA1A8;line-height:1.6}
+/* 各主题色带 */
+.th-card-classic .th-card-band{background:linear-gradient(180deg,#E1251B,#FF8A3D)}
+.th-card-christmas .th-card-band{background:linear-gradient(180deg,#1F4D3A,#F0C14B)}
+.th-card-newyear .th-card-band{background:linear-gradient(180deg,#C0392B,#E0A526)}
+.th-card-spring .th-card-band{background:linear-gradient(180deg,#D02A1E,#E8B93E)}
+.th-card-lantern .th-card-band{background:linear-gradient(180deg,#D97706,#E2571B)}
+.th-card-qixi .th-card-band{background:linear-gradient(180deg,#C2185B,#E86A92)}
+/* 全局换肤：只覆盖 class 定义的强调色元素，inline 样式不动 */
+.screen.theme-christmas .tab-mid .tm-ic,.screen.theme-newyear .tab-mid .tm-ic,.screen.theme-spring .tab-mid .tm-ic,.screen.theme-lantern .tab-mid .tm-ic,.screen.theme-qixi .tab-mid .tm-ic{background:linear-gradient(135deg,var(--th-brand2),var(--th-brand))}
+.screen.theme-christmas .tab-mid .tm-lb,.screen.theme-newyear .tab-mid .tm-lb,.screen.theme-spring .tab-mid .tm-lb,.screen.theme-lantern .tab-mid .tm-lb,.screen.theme-qixi .tab-mid .tm-lb{color:var(--th-brand)}
+.screen.theme-christmas .np-reg-submit-btn,.screen.theme-newyear .np-reg-submit-btn,.screen.theme-spring .np-reg-submit-btn,.screen.theme-lantern .np-reg-submit-btn,.screen.theme-qixi .np-reg-submit-btn{background:var(--th-brand);box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.screen.theme-christmas .np-hub-apply-btn,.screen.theme-newyear .np-hub-apply-btn,.screen.theme-spring .np-hub-apply-btn,.screen.theme-lantern .np-hub-apply-btn,.screen.theme-qixi .np-hub-apply-btn{color:var(--th-brand);background:var(--th-soft)}
+.screen.theme-christmas .np-hub-btn,.screen.theme-newyear .np-hub-btn,.screen.theme-spring .np-hub-btn,.screen.theme-lantern .np-hub-btn,.screen.theme-qixi .np-hub-btn{color:var(--th-brand);background:var(--th-soft)}
+.screen.theme-christmas .hn-badge,.screen.theme-newyear .hn-badge,.screen.theme-spring .hn-badge,.screen.theme-lantern .hn-badge,.screen.theme-qixi .hn-badge{background:var(--th-brand)}

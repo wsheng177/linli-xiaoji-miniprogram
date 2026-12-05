@@ -53,6 +53,15 @@ const HEAD = D.HEAD_STATUSBAR || { orange: '#fff', gold: '#fff', admin: '#fff', 
 const TABS = { home: 'p-home', mall: 'p-mall', wallet: 'p-wallet', orders: 'p-orders', mine: 'p-mine' };
 /* v1.8.47 游客门禁：这些私有页未登录一律不开放，避免看到旧账号残留数据 */
 const GUEST_GATE = { 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-detail':1, 'p-notifications':1, 'p-my-recycle':1, 'p-recycle-detail':1, 'p-favorites':1, 'p-footprints':1, 'p-addresses':1, 'p-address-edit':1, 'p-profile':1, 'p-edit-profile':1, 'p-publish':1, 'p-exchange':1, 'p-verify-house':1, 'p-groups':1, 'p-group':1, 'p-host':1, 'p-host-apply':1, 'p-host-recharge':1, 'p-host-groups':1, 'p-host-order':1, 'p-host-publish':1, 'p-host-goods':1, 'p-host-income':1, 'p-admin':1, 'p-admin-community':1, 'p-admin-host':1, 'p-admin-goods':1, 'p-admin-order':1, 'p-admin-settle':1, 'p-admin-user':1, 'p-admin-venue':1, 'p-admin-applies':1, 'p-admin-newvenue':1 };
+/* v1.8.66 节日主题：六套皮肤，经典为默认，其余带节日横幅与全局强调色 */
+const THEMES = [
+  { id: 'classic', name: '经典红', emoji: '🟥', sub: '品牌默认 · 白底红标', banner: '' },
+  { id: 'christmas', name: '圣诞节', emoji: '🎄', sub: '松绿 × 金 · 平安夜氛围', banner: '🎄 圣诞快乐 · 闲置换金迎新年' },
+  { id: 'newyear', name: '元旦', emoji: '🎊', sub: '暖红 × 金 · 跨年焕新', banner: '🎊 新年快乐 · 金豆陪你跨年' },
+  { id: 'spring', name: '春节', emoji: '🧧', sub: '正红 × 鎏金 · 新春纳福', banner: '🧧 新春大吉 · 阖家团圆纳福' },
+  { id: 'lantern', name: '元宵节', emoji: '🏮', sub: '灯笼橙 × 暖红 · 火树银花', banner: '🏮 元宵快乐 · 团团圆圆闹花灯' },
+  { id: 'qixi', name: '七夕', emoji: '💖', sub: '玫红 × 粉 · 心动好物', banner: '💖 七夕快乐 · 把闲置送给对的人' }
+];
 /* v1.8.1 钱包流水：白底可读的单色图标，与「我的」页图标体系统一 */
 const WALLET_ICONS = {
   RECYCLE: '/images/i_wallet_recycle.png',
@@ -303,6 +312,7 @@ Page({
     isCampusVenue: false, venueUnitLabel: '楼栋号', venueUnitList: BUILDINGS,
     venueUnitIdx: Math.max(0, BUILDINGS.indexOf(DEF_BUILDING)),
     hubTitle: '小区中心', venueLabel: '社区', hubSwitchText: '点下方小区可切换',
+    themeId: 'classic', themeName: '经典红', themeBanner: '', themeList: [],
     applyProvince: '', applyCity: '', applyDistrict: '',
     applyProvinceList: [], applyCityList: [], applyDistrictList: [],
     applyProvinceIdx: 0, applyCityIdx: 0, applyDistrictIdx: 0,
@@ -2960,6 +2970,8 @@ Page({
       phoneShared: st.phoneShared === true,
       contactBuyerPhone: st.phoneShared === true ? ((st.user && st.user.phone) || '—')
         : (st.user && st.user.phone ? this.maskPhone(st.user.phone) : '—') });
+    /* v1.8.66 节日主题：启动时从本机缓存恢复 */
+    this.initTheme(st.themeId || 'classic', true);
     const u = st.user;
     const artName = { bag: '包', shoes: '鞋', knit: '衣', perfume: '妆', bear: '熊', mug: '杯', blocks: '积木', makeup: '彩' };
     const favs = (st.favorites || []).map(id => {
@@ -3109,6 +3121,7 @@ Page({
     this.store.regCity = this.data.regCity || DEF_CITY;
     this.store.regBuilding = this.data.regBuilding || DEF_BUILDING;
     this.store.regSerial = Number(this.data.regSerial) || 0;
+    this.store.themeId = this.data.themeId || 'classic';
     STORE.save(this.store);
     /* v1.8.32：用户私有散数据异步上云，换设备/重装后可从云端恢复 */
     this.scheduleStateSync();
@@ -3268,6 +3281,21 @@ Page({
     if (p === 'p-notifications' && !this.data.loggedIn) { this.openLoginPage(); return; }
     this.navTo(p);
     if (p === 'p-favorites') this.refreshFavorites();
+  },
+  /* v1.8.66 节日主题：应用并持久化（silent 用于启动恢复） */
+  initTheme(id, silent) {
+    const t = THEMES.find(x => x.id === id) || THEMES[0];
+    this.setData({ themeId: t.id, themeName: t.name, themeBanner: t.banner, themeList: THEMES });
+    if (this.store) this.store.themeId = t.id;
+    if (!silent) this.persist();
+  },
+  applyTheme(e) {
+    const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
+    const t = THEMES.find(x => x.id === id);
+    if (!t) return;
+    if (this.data.themeId === t.id) { this.toast('当前已是该主题'); return; }
+    this.initTheme(t.id, false);
+    this.toast('已切换：' + t.name);
   },
 
   /* ================= 个人资料 ================= */
@@ -3506,7 +3534,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.65\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.66\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
