@@ -17,9 +17,10 @@ const acts = fs.readFileSync(path.join(R, 'utils/acts.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(R, 'package.json'), 'utf8'));
 
 /* 版本 */
-chk('版本号 1.8.68', pkg.version === '1.8.68');
-chk('index.js 版本串', js.indexOf('版本 v1.8.68') >= 0);
-chk('wxml 关于版本', wxml.indexOf('>v1.8.68<') >= 0);
+const V = pkg.version.split('.').map(Number);
+chk('版本号 >= 1.8.68（通用写法）', V[0] > 1 || V[1] > 8 || V[2] >= 68);
+chk('index.js 版本串一致', js.indexOf('版本 v' + pkg.version) >= 0);
+chk('wxml 关于版本一致', wxml.indexOf('>v' + pkg.version + '<') >= 0);
 
 /* 云访问层 */
 chk('shops 表封装', cd.indexOf("table: 'jdxj_shops'") >= 0);

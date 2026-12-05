@@ -47,7 +47,8 @@ assert(js.includes("PUBLIC: '已发布', IGNORED: '已忽略', PUBLISHED: '待�
 assert(wxml.includes("cur==='p-host-recycle'"), 'p-host-recycle 面板应存在');
 assert(wxml.includes('catchtap="hrLoad">刷新列表'), '刷新列表入口应存在');
 assert(wxml.includes('catchtap="hrClaim" data-id="{{item.bizId}}"'), '接单按钮应绑定 hrClaim');
-assert(wxml.includes('catchtap="hrDone" data-id="{{item.bizId}}"'), '验货完成按钮应绑定 hrDone');
+/* v1.8.69 起验货完成升级为结算转豆（hrPay），hrDone 语义被取代 */
+assert(wxml.includes('catchtap="hrPay" data-id="{{item.bizId}}"'), '验货完成按钮应绑定 hrPay（v1.8.69 结算转豆）');
 assert(wxml.includes('catchtap="hrCancel" data-id="{{item.bizId}}"'), '取消按钮应绑定 hrCancel');
 assert(wxml.includes('平台报价参考（按新品价残值，最终以验货为准）'), '接单页应有报价参考卡');
 ['hr-wrap', '.hr-ref-card', '.hr-tabs', '.hr-card', '.hr-btn.main', '.hr-btn.ghost'].forEach(c => {
@@ -65,7 +66,8 @@ assert(wxml.includes('data-act="255" data-n="2606">回收接单'), '群主后台
 assert(js.includes("'p-host-income':1,'p-host-recycle':1,"), 'GUEST_GATE 应拦游客进接单页');
 
 /* 云数据访问层 */
-assert(cloudData.includes("cols('id,biz_id,owner_name,title,category,condition,price,grams,image,addr,slot,community_id,status,host_id,created_at')"), 'recycles 列应含 addr/slot');
+/* v1.8.69 追加 credit_grams 列（回收结算转豆） */
+assert(cloudData.includes("cols('id,biz_id,owner_name,title,category,condition,price,grams,image,addr,slot,community_id,status,host_id,credit_grams,created_at')"), 'recycles 列应含 addr/slot（v1.8.69 加 credit_grams）');
 assert(cloudData.includes("rpc('jdxj_recycle_list')"), '应有 jdxj_recycle_list 封装');
 assert(cloudData.includes("rpc('jdxj_recycle_set_status'"), '应有 jdxj_recycle_set_status 封装');
 assert(cloudData.includes('recycleList, recycleSetStatus'), 'module.exports 应导出新封装');

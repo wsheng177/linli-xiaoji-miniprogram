@@ -52,7 +52,7 @@ const TABICON = D.TAB_ICON || {};
 const HEAD = D.HEAD_STATUSBAR || { orange: '#fff', gold: '#fff', admin: '#fff', white: '#111', photo: '#111' };
 const TABS = { home: 'p-home', mall: 'p-mall', wallet: 'p-wallet', orders: 'p-orders', mine: 'p-mine' };
 /* v1.8.47 游客门禁：这些私有页未登录一律不开放，避免看到旧账号残留数据 */
-const GUEST_GATE = { 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-detail':1, 'p-notifications':1, 'p-my-recycle':1, 'p-recycle-detail':1, 'p-favorites':1, 'p-footprints':1, 'p-addresses':1, 'p-address-edit':1, 'p-profile':1, 'p-edit-profile':1, 'p-publish':1, 'p-exchange':1, 'p-verify-house':1, 'p-groups':1, 'p-group':1, 'p-host':1, 'p-host-apply':1, 'p-host-recharge':1, 'p-host-groups':1, 'p-host-order':1, 'p-host-publish':1, 'p-host-goods':1, 'p-host-income':1,'p-host-recycle':1,'p-shop-manage':1, 'p-admin':1, 'p-admin-community':1, 'p-admin-host':1, 'p-admin-goods':1, 'p-admin-order':1, 'p-admin-settle':1, 'p-admin-user':1, 'p-admin-venue':1, 'p-admin-applies':1, 'p-admin-newvenue':1 };
+const GUEST_GATE = { 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-detail':1, 'p-notifications':1, 'p-my-recycle':1, 'p-recycle-detail':1, 'p-favorites':1, 'p-footprints':1, 'p-addresses':1, 'p-address-edit':1, 'p-profile':1, 'p-edit-profile':1, 'p-publish':1, 'p-exchange':1, 'p-verify-house':1, 'p-groups':1, 'p-group':1, 'p-host':1, 'p-host-apply':1, 'p-host-recharge':1, 'p-host-groups':1, 'p-host-order':1, 'p-host-publish':1, 'p-host-goods':1, 'p-host-income':1,'p-host-recycle':1,'p-shop-manage':1,'p-pay-credit':1, 'p-admin':1, 'p-admin-community':1, 'p-admin-host':1, 'p-admin-goods':1, 'p-admin-order':1, 'p-admin-settle':1, 'p-admin-user':1, 'p-admin-venue':1, 'p-admin-applies':1, 'p-admin-newvenue':1 };
 /* v1.8.66 节日主题：六套皮肤，经典为默认，其余带节日横幅与全局强调色 */
 const THEMES = [
   { id: 'classic', name: '经典红', emoji: '🟥', sub: '品牌默认 · 白底红标', banner: '' },
@@ -344,6 +344,8 @@ Page({
     hgdPrices: {}, hgdOffIds: [], hostPickRecycle: '', hostRecycleTab: 'PUBLISHED', hostRecycleList: [], priceTable: PRICE_TABLE,
     /* v1.8.68 店铺端 */
     shopCat: '', shopCond: '', myShop: null, shopProducts: [], shopSales: [], shopLoaded: false,
+    /* v1.8.69 回收结算支付页 */
+    payBiz: null, payCrediting: false,
     sheetItems: [], menuKind: '', noticeKind: '', noticeDraft: '',
     pwdVisible: false, captcha: '7YNG',
     adminNotice: '', adminAvatar: '',
@@ -1181,7 +1183,7 @@ Page({
       if (!phone || (mine && phone !== mine)) return;
       const d = String(r.created_at || '').replace('T', ' ').slice(5, 16);
       all.push(this._walletFlowItem({
-        id: r.id, type: 'RECHARGE', nm: '群主扫码充值', dt: d,
+        id: r.id, type: 'RECHARGE', nm: (r.status || '') === 'RECYCLE' ? '回收结算入账' : '群主扫码充值', dt: d,
         gram: Number(r.grams) || 0, note: r.note || '群主扫码充值到账'
       }, 'c' + i));
     });
@@ -3446,13 +3448,15 @@ Page({
     const rows = cloudRows || this.data.cloudRecycles || [];
     if (!rows.length || !this.store) return;
     const map = {};
-    rows.forEach(r => { map[r.biz_id] = r.status; });
+    rows.forEach(r => { map[r.biz_id] = { st: r.status, credit: Number(r.credit_grams) || 0 }; });
     let changed = false;
     const list = (this.store.recycles || []).map(x => {
-      const st = map[x.id];
-      if (!st || x._cloudSt === st) return x;
+      const info = map[x.id];
+      if (!info || (x._cloudSt === info.st && x._credit === info.credit)) return x;
       changed = true;
-      return Object.assign({}, x, { st: st, _cloudSt: st, statusText: RECYCLE_ST[st] || st });
+      const stT = RECYCLE_ST[info.st] || info.st;
+      return Object.assign({}, x, { st: info.st, _cloudSt: info.st, _credit: info.credit,
+        statusText: info.credit > 0 ? (stT + ' · 入账 ' + info.credit + ' 克') : stT });
     });
     if (!changed) return;
     this.store.recycles = list; this.persist();
@@ -3613,6 +3617,7 @@ Page({
         return { bizId: o.biz_id, title: o.title || '闲置物品', owner: o.owner_name || '邻居',
           catCond: [o.category, o.condition].filter(Boolean).join(' · ') || '品类未填',
           priceLine: '预估 ¥' + (Number(o.price) || 0) + ' · 约 ' + (Number(o.grams) || 0) + ' 克',
+          grams: Number(o.grams) || 0, price: Number(o.price) || 0, credited: Number(o.credit_grams) || 0,
           addr: o.addr || '未填写', slot: o.slot || '随时',
           cm: o.community_id || '',
           community: (COMMUNITY_MAP[o.community_id] || {}).label || o.community_id || '',
@@ -3652,7 +3657,46 @@ Page({
     } catch (e) { this.toast('操作失败，请重试'); }
   },
   hrClaim(e) { this.hrSetStatus(String(e.currentTarget.dataset.id || ''), 'CLAIMED', '已接单'); },
-  hrDone(e) { this.hrSetStatus(String(e.currentTarget.dataset.id || ''), 'DONE', '已完成'); },
+  /* v1.8.69 验货完成 → 进结算支付页：把该单应转的小金豆真实转给客户（挂单可追溯，重复结算云端拦截） */
+  hrPay(e) {
+    const id = String(e.currentTarget.dataset.id || '');
+    const row = (this._hostRecycleAll || []).find(x => x.bizId === id);
+    if (!row) { this.toast('单据信息已过期，请刷新列表'); return; }
+    if (row.credited > 0) { this.toast('该单已结算过 ' + row.credited + ' 克'); return; }
+    this.navTo('p-pay-credit', { data: {
+      payBiz: { bizId: row.bizId, title: row.title, owner: row.owner,
+        grams: row.grams, price: row.price, addr: row.addr, slot: row.slot, catCond: row.catCond },
+      'val[2614]': row.grams > 0 ? String(row.grams) : ''
+    } });
+  },
+  /* 结算支付页确认：云端原子转账（客户到账 + 单据记 credit_grams + 双留痕） */
+  async confirmPayCredit() {
+    const b = this.data.payBiz;
+    if (!b || !b.bizId) { this.toast('缺少结算单据，请从回收接单页进入'); return; }
+    if (this.data.payCrediting) return;
+    const g = r2(Number(this.getVal('payGrams')) || 0);
+    if (!(g > 0)) { this.toast('请填写实收克数'); return; }
+    if (!this._cloudLoggedIn) { this.toast('请先登录云端账号'); return; }
+    this.setData({ payCrediting: true });
+    try {
+      const r = await CLOUD.recycleCredit(b.bizId, g, (this.getVal('payNote') || '').trim());
+      if (r && r.error) {
+        const m = String(r.error.message || '');
+        this.toast(m.indexOf('ALREADY_CREDITED') >= 0 ? '该单已结算过，请刷新列表'
+          : (m.indexOf('BAD_STATUS') >= 0 ? '该单当前状态不可结算，请刷新'
+          : (m.indexOf('BAD_GRAMS') >= 0 ? '克数必须大于 0' : '结算失败：' + m)));
+        this.setData({ payCrediting: false });
+        return;
+      }
+      const d0 = (r && r.data && (Array.isArray(r.data) ? r.data[0] : r.data)) || {};
+      const who = d0.target_name || b.owner || '客户';
+      CLOUD.opsUpsert('RECYCLE_CREDIT', b.bizId, '回收结算：' + b.title, { grams: g, to: who }, 'DONE', this.data.communityId || '').catch(() => {});
+      this.logAction('回收结算转豆', b.bizId + ' · ' + g + ' 克 → ' + who);
+      this.toast('结算成功 ✓\n' + who + ' 已到账 ' + g + ' 克\n返回接单页点「刷新列表」更新状态');
+      this.setData({ payCrediting: false });
+      setTimeout(() => { this.goBack(); }, 900);
+    } catch (e) { this.setData({ payCrediting: false }); this.toast('结算失败，请检查网络后重试'); }
+  },
   hrCancel(e) { this.hrSetStatus(String(e.currentTarget.dataset.id || ''), 'CANCELLED', '已取消'); },
   /* ================= 浏览足迹 ================= */
   openFootprintDetail(e) {
@@ -3801,7 +3845,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.68\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.69\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
