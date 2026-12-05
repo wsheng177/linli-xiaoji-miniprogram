@@ -24,15 +24,15 @@ assert(wxml.includes('>v' + ver + '<'), '设置页版本与包版本一致');
 
 console.log('\n[2] 定位卡位置');
 const listPos = hub.indexOf('<view class="np-hub-list">');
-const cardPos = hub.indexOf('<view class="np-hub-cur">');
+const cardPos = hub.indexOf('<view class="np-hub-cur"');
 const itemPos = hub.indexOf('<view class="np-hub-item"');
 const secPos = hub.indexOf('np-hub-sec');
 assert(listPos >= 0 && cardPos >= 0, '列表容器与定位卡都存在');
 assert(cardPos > listPos, '定位卡在列表容器内部（位置在 np-hub-list 之后）');
 assert(cardPos < itemPos, '定位卡在列表首行（在第一项 np-hub-item 之前）');
 assert(secPos < listPos, '列表标题仍在列表上方');
-assert(hub.indexOf('<view class="np-hub-cur">', cardPos + 1) < 0, '定位卡只出现一次');
-assert(hub.indexOf('<view class="np-hub-cur">') === cardPos, '顶部已无定位卡');
+assert(hub.indexOf('<view class="np-hub-cur"', cardPos + 1) < 0, '定位卡只出现一次');
+assert(hub.indexOf('<view class="np-hub-cur"') === cardPos, '顶部已无定位卡');
 
 console.log('\n[3] 顶部顺序与完整性');
 const applyPos = hub.indexOf('np-hub-noopen-apply');
