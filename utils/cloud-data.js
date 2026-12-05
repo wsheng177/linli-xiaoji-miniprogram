@@ -33,7 +33,8 @@ const users = createTableAccess(cloud, {
 });
 const recycles = createTableAccess(cloud, {
   table: 'jdxj_recycles',
-  columns: cols('id,biz_id,owner_name,title,category,condition,price,grams,image,community_id,status,host_id,created_at'),
+  /* v1.8.67 新增 addr / slot：上门地址与方便时间，随回收单一并上云 */
+  columns: cols('id,biz_id,owner_name,title,category,condition,price,grams,image,addr,slot,community_id,status,host_id,created_at'),
   orderBy: { column: 'created_at', ascending: false }
 });
 const orders = createTableAccess(cloud, {
@@ -184,10 +185,19 @@ async function orderCancel(bizId) {
   return cloud.database.rpc('jdxj_order_cancel', { p_biz_id: String(bizId || '') });
 }
 
+/* v1.8.67 回收接单闭环：群主 / 管理员读全部回收单、改回收单状态（云端校验角色与状态流转） */
+async function recycleList() {
+  return cloud.database.rpc('jdxj_recycle_list');
+}
+async function recycleSetStatus(bizId, status) {
+  return cloud.database.rpc('jdxj_recycle_set_status', { p_biz_id: String(bizId || ''), p_status: String(status || '') });
+}
+
 module.exports = {
   cloud, NEED_LOGIN, requireSession, currentUser, ownerName,
   users, recycles, orders, walletFlow, products, chatMsgs, feedbacks, addresses, recharges, goldPrice, userState,
   venueInfo, saveVenueInfo, venueCustom, addVenueCustom, adminListApplies, adminSetApplyStatus,
   ops, adminListOps, adminSetOpStatus, opsUpsert, adminListUsers, adminListBiz, adminSetBizStatus,
-  adminSetUserRole, adminSetProductPrice, hostMembers, myOps, walletExchange, orderPay, orderCancel
+  adminSetUserRole, adminSetProductPrice, hostMembers, myOps, walletExchange, orderPay, orderCancel,
+  recycleList, recycleSetStatus
 };

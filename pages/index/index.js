@@ -52,7 +52,7 @@ const TABICON = D.TAB_ICON || {};
 const HEAD = D.HEAD_STATUSBAR || { orange: '#fff', gold: '#fff', admin: '#fff', white: '#111', photo: '#111' };
 const TABS = { home: 'p-home', mall: 'p-mall', wallet: 'p-wallet', orders: 'p-orders', mine: 'p-mine' };
 /* v1.8.47 游客门禁：这些私有页未登录一律不开放，避免看到旧账号残留数据 */
-const GUEST_GATE = { 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-detail':1, 'p-notifications':1, 'p-my-recycle':1, 'p-recycle-detail':1, 'p-favorites':1, 'p-footprints':1, 'p-addresses':1, 'p-address-edit':1, 'p-profile':1, 'p-edit-profile':1, 'p-publish':1, 'p-exchange':1, 'p-verify-house':1, 'p-groups':1, 'p-group':1, 'p-host':1, 'p-host-apply':1, 'p-host-recharge':1, 'p-host-groups':1, 'p-host-order':1, 'p-host-publish':1, 'p-host-goods':1, 'p-host-income':1, 'p-admin':1, 'p-admin-community':1, 'p-admin-host':1, 'p-admin-goods':1, 'p-admin-order':1, 'p-admin-settle':1, 'p-admin-user':1, 'p-admin-venue':1, 'p-admin-applies':1, 'p-admin-newvenue':1 };
+const GUEST_GATE = { 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-detail':1, 'p-notifications':1, 'p-my-recycle':1, 'p-recycle-detail':1, 'p-favorites':1, 'p-footprints':1, 'p-addresses':1, 'p-address-edit':1, 'p-profile':1, 'p-edit-profile':1, 'p-publish':1, 'p-exchange':1, 'p-verify-house':1, 'p-groups':1, 'p-group':1, 'p-host':1, 'p-host-apply':1, 'p-host-recharge':1, 'p-host-groups':1, 'p-host-order':1, 'p-host-publish':1, 'p-host-goods':1, 'p-host-income':1,'p-host-recycle':1, 'p-admin':1, 'p-admin-community':1, 'p-admin-host':1, 'p-admin-goods':1, 'p-admin-order':1, 'p-admin-settle':1, 'p-admin-user':1, 'p-admin-venue':1, 'p-admin-applies':1, 'p-admin-newvenue':1 };
 /* v1.8.66 节日主题：六套皮肤，经典为默认，其余带节日横幅与全局强调色 */
 const THEMES = [
   { id: 'classic', name: '经典红', emoji: '🟥', sub: '品牌默认 · 白底红标', banner: '' },
@@ -70,6 +70,18 @@ const WALLET_ICONS = {
   REFUND: '/images/i_wallet_refund.png'
 };
 const WALLET_TABS = { '全部': 'ALL', '入账': 'RECYCLE', '兑换': 'EXCHANGE', '消费': 'CONSUME', '退款': 'REFUND' };
+/* v1.8.67 回收单状态映射与品类报价参考（发布页提示 + 接单页报价卡共用） */
+const RECYCLE_ST = { PUBLISHED: '待接单', CLAIMED: '已接单', DONE: '已完成', CANCELLED: '已取消' };
+const PRICE_TABLE = [
+  { cat: '服饰鞋帽', ref: '新品价 1~3 折', tip: '旧衣物按斤走批量出货' },
+  { cat: '箱包', ref: '新品价 2~5 折', tip: '五金 / 皮面状态影响大' },
+  { cat: '鞋靴', ref: '新品价 1~3 折', tip: '鞋底磨损是主要扣项' },
+  { cat: '美妆', ref: '未拆封 3~5 折', tip: '已拆封化妆品不回收' },
+  { cat: '母婴玩具', ref: '新品价 2~4 折', tip: '需完整清洁消毒' },
+  { cat: '图书文具', ref: '定价 1~2 折', tip: '教材 / 套装保值更高' },
+  { cat: '日用家居', ref: '新品价 2~4 折', tip: '易碎品当面验' },
+  { cat: '运动户外', ref: '新品价 2~4 折', tip: '器材功能必须完好' }
+];
 const ADMIN_TABS = D.ADMIN_TABS || { home: 'p-admin', community: 'p-admin-community', host: 'p-admin-host', order: 'p-admin-order', mine: 'p-admin-user' };
 const CATS = ['全部', '服饰', '箱包', '鞋靴', '美妆', '母婴', '日用'];
 /* v1.8.2 商城页：商品图与商品索引绑定，详情页不再永远显示第一张图 */
@@ -142,6 +154,8 @@ const RULES_DATA = {
 const PICK_RANGES = [
   { page: 'p-publish', field: 'publishCat', from: 631, to: 638, labels: TXT0.slice(326, 334) },
   { page: 'p-publish', field: 'publishCond', from: 643, to: 647, labels: TXT0.slice(336, 341) },
+  /* v1.8.67 方便上门时间 chips：节点 2600-2604，grp p_publish_slot */
+  { page: 'p-publish', field: 'publishSlot', from: 2600, to: 2604, labels: ['今天下午', '今晚', '明天上午', '明天下午', '周末'] },
   { page: 'p-host-publish', field: 'hpCat', from: 1322, to: 1329, labels: TXT0.slice(672, 680) },
   { page: 'p-host-publish', field: 'hpCond', from: 1334, to: 1338, labels: TXT0.slice(682, 687) },
   { page: 'p-order-detail', field: 'afterSaleReason', from: 1792, to: 1795, labels: TXT0.slice(928, 932) }
@@ -267,7 +281,7 @@ Page({
     isGroupOwner: true, groupMembers: GROUP_MEMBERS, groupRules: { needApprove: true, muteAll: false },
 
     /* ---- v1.7.5：32 项真实功能的语义状态（wxml 条件绑定用） ---- */
-    publishCat: '', publishCond: '', hpCat: '', hpCond: '', afterSaleReason: '',
+    publishCat: '', publishCond: '', publishSlot: '', hpCat: '', hpCond: '', afterSaleReason: '',
     role: '', regAvatar: '',
     communityId: 'bt001', communityLabel: '中冶·德贤华府', loc: {}, locText: '',
     /* v1.8.21 真实定位状态：locReal=true 为 GPS 实时定位，false 为参考位置 */
@@ -327,7 +341,7 @@ Page({
     scrollTarget: '', schedFlash: false,
     /* v1.7.6 群主工作台真联动状态 */
     hgdFilter: 'ALL', hiCycle: 'month', hostQueueSel: 'PUBLISHED', hgdShow: [1, 1, 1],
-    hgdPrices: {}, hgdOffIds: [], hostPickRecycle: '',
+    hgdPrices: {}, hgdOffIds: [], hostPickRecycle: '', hostRecycleTab: 'PUBLISHED', hostRecycleList: [], priceTable: PRICE_TABLE,
     sheetItems: [], menuKind: '', noticeKind: '', noticeDraft: '',
     pwdVisible: false, captcha: '7YNG',
     adminNotice: '', adminAvatar: '',
@@ -421,6 +435,8 @@ Page({
       }
       this.setData(patch);
       this.refreshWalletBills();
+      /* v1.8.67 拉到云端回收单后，把本机「我的回收单」状态对齐云端 */
+      this.syncMyRecycleStatus();
     } catch (e) {}
   },
   onLoad(options) {
@@ -3053,6 +3069,9 @@ Page({
     const pubCat = fd.publishCat || this.data.publishCat, pubCond = fd.publishCond || this.data.publishCond;
     if (PUB_CAT[pubCat]) om.p_publish_pick = PUB_CAT[pubCat];
     else if (PUB_COND[pubCond]) om.p_publish_pick = PUB_COND[pubCond]; // 共用 grp：优先分类
+    /* v1.8.67 方便上门时间 chip 高亮恢复 */
+    const PUB_SLOT = { '今天下午': 2600, '今晚': 2601, '明天上午': 2602, '明天下午': 2603, '周末': 2604 };
+    if (PUB_SLOT[fd.publishSlot]) om.p_publish_slot = PUB_SLOT[fd.publishSlot];
     const ROLE_N = { owner: 748, host: 754 };
     if (ROLE_N[st.role]) om.p_register_pickRole = ROLE_N[st.role];
     if (st.regAvatar) om.p_register_pickAvatar = 763;
@@ -3360,16 +3379,29 @@ Page({
     });
   },
 
-  submitPublish() {
+  /* ================= v1.8.67 发布回收信息：品类 / 成色 / 照片 / 地址 / 时间全量收集 ================= */
+  async submitPublish() {
     const name = (this.getVal('fName') || '').trim();
     if (!name) { this.toast('请先填写宝贝标题'); return; }
     const price = Number(this.getVal('fPrice')) || 0;
     if (price <= 0) { this.toast('请先填写预估价格'); return; }
+    const fd = this.store.formDraft || {};
+    const cat = this.data.publishCat || fd.publishCat || '其他';
+    const cond = this.data.publishCond || fd.publishCond || '';
+    const slot = this.data.publishSlot || fd.publishSlot || '随时';
+    const note = String(this.data.txt[346] || '').trim();
+    const addrExtra = (this.getVal('fAddr') || '').trim();
+    const prof = this.data.profile || {};
+    const addr = [this.data.communityLabel || prof.community || '', prof.building || '', addrExtra].filter(Boolean).join(' ');
+    /* 游客先登录（沿用 v1.8.56 申请页门禁）：回收单要推给群主，不能匿名 */
+    const ok = await this.ensureApplySession();
+    if (!ok) { this.toast('发布需要登录，请先注册账号'); return; }
     const p = n => String(n).padStart(2, '0');
     const d = new Date();
     const rec = { id: 'SJ-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '-' + String(Date.now()).slice(-4),
-      nm: name, price: price, grams: r2(price / GOLD), dt: p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()),
-      st: 'PUBLISHED', note: '待群主接单' };
+      nm: name, cat: cat, cond: cond, slot: slot, addr: addr, note: note,
+      price: price, grams: r2(price / GOLD), dt: p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()),
+      st: 'PUBLISHED', statusText: RECYCLE_ST.PUBLISHED };
     const list = [rec].concat(this.store.recycles || []);
     this.store.recycles = list; this.persist();
     this.setData({ myRecycles: list });
@@ -3378,15 +3410,100 @@ Page({
     SUB.queue(this.store, 'RECYCLE_CREDIT', { bizKey: rec.id,
       title: '回收单已提交 · ' + rec.nm, amount: rec.grams + ' 克', time: rec.dt, page: 'pages/index/index' });
     this.persist();
-    /* v1.8.21 真写云数据库：发布闲置进入社区共享池 */
+    /* v1.8.67 第一张照片压缩转 base64 随单上云（单张 25 万字符封顶，超限跳过不阻断发布） */
+    const imgPath = (this.data.uploadThumbs || {})[615];
+    let imgB64 = null;
+    if (imgPath) {
+      try {
+        const c = await new Promise(res => wx.compressImage({ src: imgPath, quality: 40,
+          success: r => res(r.tempFilePath), fail: () => res(imgPath) }));
+        const b64 = await new Promise(res => wx.getFileSystemManager().readFile({
+          filePath: c, encoding: 'base64', success: r => res(r.data), fail: () => res(null) }));
+        if (b64 && b64.length <= 250000) imgB64 = b64;
+      } catch (e) {}
+    }
+    /* v1.8.21 真写云数据库：品类 / 成色 / 地址 / 时间一并入库，群主接单页直接可读 */
     this.cloudWrite(CLOUD.recycles, {
-      biz_id: rec.id, owner_name: (this.data.profile || {}).nickname || (this.data.profile || {}).name || null,
-      title: rec.nm, price: rec.price, grams: rec.grams, status: rec.st,
+      biz_id: rec.id, owner_name: prof.nickname || prof.name || null,
+      title: rec.nm, category: cat, condition: cond, price: rec.price, grams: rec.grams,
+      image: imgB64, addr: addr, slot: slot, status: rec.st,
       community_id: this.data.communityId
     });
-    this.toast('发布成功 ✓\n群主将联系你上门验货');
+    this.logAction('发布回收单', rec.nm);
+    this.toast('发布成功 ✓\n等待群主接单上门');
     this.navTo('p-my-recycle');
   },
+  /* v1.8.67 发布页备注框真实绑定（原来 textarea 没接事件，填了也白填） */
+  publishNote(e) { this.setData({ 'txt[346]': String(e.detail.value || '') }); },
+  /* v1.8.67 我的回收单状态与云端对齐：群主接单 / 完成后，用户端看到真实进度 */
+  syncMyRecycleStatus(cloudRows) {
+    const rows = cloudRows || this.data.cloudRecycles || [];
+    if (!rows.length || !this.store) return;
+    const map = {};
+    rows.forEach(r => { map[r.biz_id] = r.status; });
+    let changed = false;
+    const list = (this.store.recycles || []).map(x => {
+      const st = map[x.id];
+      if (!st || x._cloudSt === st) return x;
+      changed = true;
+      return Object.assign({}, x, { st: st, _cloudSt: st, statusText: RECYCLE_ST[st] || st });
+    });
+    if (!changed) return;
+    this.store.recycles = list; this.persist();
+    this.setData({ myRecycles: list });
+  },
+  /* ================= v1.8.67 群主回收接单：列表走 SEC DEFINER RPC，动作云端校验角色与状态流转 ================= */
+  async hrLoad() {
+    if (!this._cloudLoggedIn) { this.toast('请先登录云端账号'); return; }
+    try {
+      const r = await CLOUD.recycleList();
+      if (r && r.error) { this.toast('读取失败：' + (r.error.message || '请重试')); return; }
+      const all = (r.data || []).map(o => {
+        const st = o.status || 'PUBLISHED';
+        return { bizId: o.biz_id, title: o.title || '闲置物品', owner: o.owner_name || '邻居',
+          catCond: [o.category, o.condition].filter(Boolean).join(' · ') || '品类未填',
+          priceLine: '预估 ¥' + (Number(o.price) || 0) + ' · 约 ' + (Number(o.grams) || 0) + ' 克',
+          addr: o.addr || '未填写', slot: o.slot || '随时',
+          cm: o.community_id || '',
+          community: (COMMUNITY_MAP[o.community_id] || {}).label || o.community_id || '',
+          status: st, statusText: RECYCLE_ST[st] || st,
+          dt: String(o.created_at || '').slice(5, 16).replace('T', ' ') };
+      });
+      this._hostRecycleAll = all;
+      this.hrApplyFilter();
+      this.toast('已刷新 · 共 ' + all.length + ' 单');
+    } catch (e) { this.toast('读取失败，请重试'); }
+  },
+  /* 只展示本小区的单；管理员切到「全部」标签看全市 */
+  hrApplyFilter() {
+    const tab = this.data.hostRecycleTab || 'PUBLISHED';
+    const all = this._hostRecycleAll || [];
+    const myCm = this.data.communityId || '';
+    const scope = all.filter(x => x.cm === myCm);
+    this.setData({ hostRecycleList: tab === 'ALL' ? scope : scope.filter(x => x.status === tab) });
+  },
+  hrTab(e) {
+    const t = String(e.currentTarget.dataset.t || 'PUBLISHED');
+    this.setData({ hostRecycleTab: t });
+    this.hrApplyFilter();
+    if (!this._hostRecycleAll) this.hrLoad();
+  },
+  async hrSetStatus(bizId, status, okMsg) {
+    if (!this._cloudLoggedIn) { this.toast('请先登录云端账号'); return; }
+    try {
+      const r = await CLOUD.recycleSetStatus(bizId, status);
+      if (r && r.error) { this.toast('操作失败：' + (r.error.message || '请重试')); return; }
+      if (r && r.data === 0) { this.toast('该单状态已变化，请刷新列表'); this.hrLoad(); return; }
+      /* 动作上 ops 留痕（幂等 ref_id），运营记录与后续分佣结算都能追溯到单 */
+      CLOUD.opsUpsert('RECYCLE_STATUS', bizId, '回收单' + okMsg, { status: status, by: (this.data.profile || {}).nickname || '' }, status === 'CANCELLED' ? 'CANCELLED' : 'DONE', this.data.communityId || '').catch(() => {});
+      this.logAction('回收单' + okMsg, bizId);
+      this.toast(okMsg + ' ✓');
+      this.hrLoad();
+    } catch (e) { this.toast('操作失败，请重试'); }
+  },
+  hrClaim(e) { this.hrSetStatus(String(e.currentTarget.dataset.id || ''), 'CLAIMED', '已接单'); },
+  hrDone(e) { this.hrSetStatus(String(e.currentTarget.dataset.id || ''), 'DONE', '已完成'); },
+  hrCancel(e) { this.hrSetStatus(String(e.currentTarget.dataset.id || ''), 'CANCELLED', '已取消'); },
   /* ================= 浏览足迹 ================= */
   openFootprintDetail(e) {
     const fp = this.data.footprints[Number(e.currentTarget.dataset.i)];
@@ -3534,7 +3651,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.66\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.67\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -5216,7 +5333,7 @@ Page({
       REJECTED: '已驳回', BANNED: '已封禁', DONE: '已完成', OFF_SHELF: '已下架',
       PENDING_REVIEW: '待审核', ON_SALE: '在售', SUSPENDED: '已暂停', EXCHANGE: '兑换完成',
       REFUND: '退款完成', RECHARGE: '充值到账', CONSUME: '消费', TO_DELIVER: '待线下交付',
-      PUBLIC: '已发布', IGNORED: '已忽略' }[s] || s);
+      PUBLIC: '已发布', IGNORED: '已忽略', PUBLISHED: '待接单', CLAIMED: '已接单', CANCELLED: '已取消' }[s] || s);
     const c = o => o.contentObj || {};
     if (group === 'ah') return ops.filter(o => o.op_type === 'HOST_APPLY').map(o => {
       const d = c(o);
