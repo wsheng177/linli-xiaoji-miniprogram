@@ -14,18 +14,18 @@ const m = js.match(/const THEMES = \[([\s\S]*?)\n\];/);
 assert(m, 'THEMES 常量应存在');
 const THEMES = eval('[' + m[1] + ']');
 assert(THEMES.length === 6, '应含 6 套主题，实际 ' + THEMES.length);
-assert(THEMES[0].id === 'classic' && THEMES[0].banner === '', '经典红应默认且无横幅');
+assert(THEMES[0].id === 'classic' && THEMES[0].hd === '', '经典红应默认且无头图');
 ['christmas', 'newyear', 'spring', 'lantern', 'qixi'].forEach(id => {
   const t = THEMES.find(x => x.id === id);
-  assert(t && t.name && t.banner, '主题 ' + id + ' 应有名称与横幅');
+  assert(t && t.name && t.banner && t.hd, '主题 ' + id + ' 应有名称与头图');
 });
 /* 我的页入口 + 主题选择页 */
 assert(wxml.includes('data-p="p-theme"'), '我的页应有节日主题入口');
 assert(wxml.includes("cur==='p-theme'"), '主题选择页应存在');
 assert(wxml.includes('catchtap="applyTheme" data-id="{{item.id}}"'), '主题卡片应绑定 applyTheme');
-/* 首页节日横幅 */
-assert(wxml.includes('class="th-banner" wx:if="{{themeBanner}}"'), '首页应按 themeBanner 显隐节日横幅');
-assert(wxml.includes('th-banner-go">换主题 ›'), '横幅应有换主题入口');
+/* 首页节日头图（v1.8.72 起头图取代横幅） */
+assert(wxml.includes('class="{{cls[0]}} home-hd theme-hd-{{themeId}}"'), '首页头部应挂 theme-hd-{{themeId}}');
+assert(!wxml.includes('class="th-banner"'), '旧节日横幅应已移除');
 /* JS 方法与持久化 */
 assert(js.includes('  initTheme(id, silent) {'), 'initTheme 方法应存在');
 assert(js.includes('  applyTheme(e) {'), 'applyTheme 方法应存在');
@@ -34,7 +34,7 @@ assert(js.includes("this.store.themeId = this.data.themeId || 'classic';"), 'per
 assert(js.includes("themeId: 'classic', themeName: '经典红'"), 'data 初始字段应存在');
 /* CSS：主题变量与换肤 */
 assert(wxss.includes('.screen.theme-christmas{'), '圣诞主题变量应存在');
-assert(wxss.includes('.th-banner{'), '节日横幅样式应存在');
+assert(wxss.includes('.home-hd.theme-hd-christmas{'), '节日头图样式应存在');
 assert(wxss.includes('.th-card-classic .th-card-band{'), '主题色带样式应存在');
 assert(wxss.includes('.screen.theme-christmas .tab-mid .tm-ic'), 'tab 凸起按钮换肤规则应存在');
 ['newyear', 'spring', 'lantern', 'qixi'].forEach(id => {

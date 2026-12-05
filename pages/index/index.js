@@ -57,12 +57,12 @@ const GUEST_GATE = { 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-det
 const CREDIT_WARN_DAY = 500, CREDIT_WARN_MONTH = 3000;
 /* v1.8.66 节日主题：六套皮肤，经典为默认，其余带节日横幅与全局强调色 */
 const THEMES = [
-  { id: 'classic', name: '经典红', emoji: '🟥', sub: '品牌默认 · 白底红标', banner: '' },
-  { id: 'christmas', name: '圣诞节', emoji: '🎄', sub: '松绿 × 金 · 平安夜氛围', banner: '🎄 圣诞快乐 · 闲置换金迎新年' },
-  { id: 'newyear', name: '元旦', emoji: '🎊', sub: '暖红 × 金 · 跨年焕新', banner: '🎊 新年快乐 · 金豆陪你跨年' },
-  { id: 'spring', name: '春节', emoji: '🧧', sub: '正红 × 鎏金 · 新春纳福', banner: '🧧 新春大吉 · 阖家团圆纳福' },
-  { id: 'lantern', name: '元宵节', emoji: '🏮', sub: '灯笼橙 × 暖红 · 火树银花', banner: '🏮 元宵快乐 · 团团圆圆闹花灯' },
-  { id: 'qixi', name: '七夕', emoji: '💖', sub: '玫红 × 粉 · 心动好物', banner: '💖 七夕快乐 · 把闲置送给对的人' }
+  { id: 'classic', name: '经典红', emoji: '🟥', sub: '品牌默认 · 白底红标', banner: '', hd: '' },
+  { id: 'christmas', name: '圣诞节', emoji: '🎄', sub: '松绿 × 金 · 平安夜氛围', banner: '🎄 圣诞快乐 · 闲置换金迎新年', hd: '/images/theme-hd-christmas.jpg' },
+  { id: 'newyear', name: '元旦', emoji: '🎊', sub: '暖红 × 金 · 跨年焕新', banner: '🎊 新年快乐 · 金豆陪你跨年', hd: '/images/theme-hd-newyear.jpg' },
+  { id: 'spring', name: '春节', emoji: '🧧', sub: '正红 × 鎏金 · 新春纳福', banner: '🧧 新春大吉 · 阖家团圆纳福', hd: '/images/theme-hd-spring.jpg' },
+  { id: 'lantern', name: '元宵节', emoji: '🏮', sub: '灯笼橙 × 暖红 · 火树银花', banner: '🏮 元宵快乐 · 团团圆圆闹花灯', hd: '/images/theme-hd-lantern.jpg' },
+  { id: 'qixi', name: '七夕', emoji: '💖', sub: '玫红 × 粉 · 心动好物', banner: '💖 七夕快乐 · 把闲置送给对的人', hd: '/images/theme-hd-qixi.jpg' }
 ];
 /* v1.8.1 钱包流水：白底可读的单色图标，与「我的」页图标体系统一 */
 const WALLET_ICONS = {
@@ -3874,7 +3874,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.71\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.72\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
