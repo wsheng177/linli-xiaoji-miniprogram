@@ -2013,11 +2013,7 @@ Page({
       if (isReal) { this.store.myLat = lat; this.store.myLng = lng; this.persist(); }
       this.buildCommunityImageMap();
       this.buildCommunityCountMap();
-      const msg = !isReal ? '未获定位授权，按参考位置计算 · ' + c.label
-        : this.data.hubCityUnknown ? '当前城市暂未收录小区，可申请开通'
-          : near ? ('附近已开通：' + near.label + ' · ' + GEO.fmtDist(near.distKm))
-            : '附近 3 公里无开通小区，可申请开通';
-      this.toast(msg);
+      /* v1.8.62 去掉多余黑卡 toast：定位卡文案已表达同样信息 */
       this.logAction(isReal ? 'GPS 真实定位刷新' : '参考位置刷新', near ? near.label : c.label);
     };
     const fallback = GEO.centerOfCity(city);
@@ -3510,7 +3506,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.62\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.63\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 

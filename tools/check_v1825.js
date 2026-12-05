@@ -123,7 +123,7 @@ ctx2.data.cur = 'p-community-hub';
 ctx2.refreshHubLocation();
 assert(ctx2.data.locReal === false && ctx2.data.hubCity === '包头市', '定位失败按注册城市回退参考位置');
 assert(ctx2.data.communityList.every(c => c.city === '包头市' && c.distKm <= 10), '参考位置同样只列 10 公里内');
-assert(ctx2.toasts.some(t => t.includes('参考位置')), '参考位置有明确提示');
+assert(ctx2.data.locText.includes('参考位置'), '定位卡明确标注参考位置（v1.8.63 去多余 toast，状态由定位卡表达）');
 
 console.log('\n[5] 版本同步');
 assert(/^1\.\d+\.\d+$/.test(pkg.version), 'package.json 版本号格式正确（' + pkg.version + '）');
