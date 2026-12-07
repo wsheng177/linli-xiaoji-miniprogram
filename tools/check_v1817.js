@@ -21,7 +21,7 @@ assert(!!homeLine, '首页块存在');
 assert(homeLine.includes('class="home-scan"'), '首页头部含扫一扫按钮');
 assert(homeLine.includes('catchtap="scanForRecharge"'), '扫一扫按钮绑定 scanForRecharge');
 assert(homeLine.indexOf('home-loc') < homeLine.indexOf('home-scan'), '扫一扫在小区定位之后');
-assert(homeLine.includes('home-search') && homeLine.indexOf('home-search') < homeLine.indexOf('home-scan'), '扫一扫在搜索框之后（右侧）');
+assert(!homeLine.includes('home-search'), '首页搜索框已移除（v1.8.98）');
 
 console.log('\n[2] 新页面统一头部');
 function blockOf(id) {

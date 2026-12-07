@@ -38,7 +38,10 @@ assert(C.MAP['bt001'].img === '/images/cover-community.jpg', '社区样本用住
 assert(C.MAP['btu01'].img === '/images/cover-university.jpg', '本科样本用大学封面');
 assert(C.MAP['btu04'].img === '/images/cover-college.jpg', '高职样本用学院封面');
 const imgStat = {}; C.LIST.forEach(c => { imgStat[c.img] = (imgStat[c.img] || 0) + 1; });
-assert((imgStat['/images/cover-community.jpg'] || 0) === 94, '94 个社区全部住宅封面');
+/* v1.8.93：数量改为通用写法（社区总数从清单读），后续补录小区无需改本脚本 */
+const communityCount = C.LIST.filter(c => c.venueType !== 'campus').length;
+const explicitCommunityCovers = C.LIST.filter(c => c.venueType !== 'campus' && c.img && c.img.indexOf('/images/cover-') !== 0).length;
+assert((imgStat['/images/cover-community.jpg'] || 0) + explicitCommunityCovers === communityCount, '全部 ' + communityCount + ' 个社区封面齐全（含真实照片覆盖）');
 assert((imgStat['/images/cover-university.jpg'] || 0) + (imgStat['/images/cover-college.jpg'] || 0) === 32, '32 个校园全部走校园封面');
 
 console.log('\n[3] 介绍页');
@@ -48,7 +51,7 @@ assert(wxml.includes('以上信息来自平台公开清单'), '介绍页含真�
 assert(js.includes('openVenueIntro(e)'), 'openVenueIntro 方法存在');
 assert(js.includes('renderVenueIntro()'), 'renderVenueIntro 方法存在');
 assert(wxml.includes('catchtap="openVenueIntro" data-id="{{item.id}}"'), '列表项可点进介绍页');
-assert(wxml.includes('catchtap="openVenueIntro" data-id="{{communityId}}"'), '定位卡可点进介绍页');
+assert(wxml.includes('data-id="{{hubNearOpen.id || communityId}}"'), '定位卡点进介绍页时用最近小区 id（v1.8.82 修正）');
 assert(js.includes("'_sharedGood', '_venueId'"), '_venueId 已加入导航透传');
 assert(js.includes("if (id === 'p-venue-intro') this.renderVenueIntro()"), 'setPage 进入介绍页时渲染');
 

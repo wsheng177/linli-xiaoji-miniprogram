@@ -20,7 +20,7 @@ const pkg = JSON.parse(read('package.json'));
 const txt = read('utils/txt.js');
 
 console.log('\n[1] !important 覆盖陷阱已消除');
-assert(wxss.indexOf('height:148px!important') < 0, '旧的 148px!important 固定高度已删除');
+assert(wxss.replace(/min-height:/g, '').indexOf('height:148px!important') < 0, '旧的 148px!important 固定高度已删除（min-height 不算）');
 const bannerRules = wxss.split('\n').filter(l => /^\s*\.banner\{/.test(l));
 assert(bannerRules.length >= 1, '存在 .banner 规则');
 const autoRule = bannerRules.find(l => /height:auto!important/.test(l));

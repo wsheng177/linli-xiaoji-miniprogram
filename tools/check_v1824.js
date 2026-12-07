@@ -32,7 +32,7 @@ assert(p1.year !== p2.year, '两期建造年份不同：' + p1.year + ' / ' + p2
 assert(/2019/.test(p1.year) && /2021/.test(p2.year), '一期 2019 建造、二期 2021 竣工');
 assert(/东河区/.test(p1.area) && /东河区/.test(p2.area), '均在东河区（西脑包青山路）');
 assert([p1, p2].every(c => typeof c.lat === 'number' && typeof c.lng === 'number'), '两期均有经纬度');
-assert(C.REAL_LIST.length === 78 && C.COMMUNITY_ONLY_LIST.length === 94 && C.LIST.length === 126, '包头社区 78 / 社区总数 94 / 含校园总数 126');
+assert(C.REAL_LIST.length >= 78 && C.COMMUNITY_ONLY_LIST.length >= 94 && C.LIST.length === C.COMMUNITY_ONLY_LIST.length + C.CAMPUS_LIST.length, '包头社区 / 社区总数 / 含校园总数（数量只增不减）');
 
 console.log('\n[2] 附近列表与搜索统一入口');
 assert(js.indexOf('this._distList') < 0, '不再缓存跨城 _distList 列表');

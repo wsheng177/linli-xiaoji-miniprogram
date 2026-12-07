@@ -43,7 +43,7 @@ assert(card.indexOf('金店首饰 · {{goldJewelryBrand}}') >= 0 && card.indexOf
 assert(card.indexOf('银行金条 · {{goldBankBrand}}') >= 0 && card.indexOf('{{goldBankPrice}}') >= 0, '银行金价与品牌保留');
 assert(card.indexOf('{{goldChangeTxt}}') >= 0 && card.indexOf("goldChangeUp?'up':'down'") >= 0, '涨跌随数据变色');
 assert(/\.gc-rate-chg\.up\{color:#D93A2B\}/.test(wxss) && /\.gc-rate-chg\.down\{color:#1A9E62\}/.test(wxss), '涨红跌绿符合国内习惯');
-assert(/\.gc-rate\{[^}]*font-size:9\.5px/.test(wxss), '金价列表为小字');
+assert(/\.gc-rate\{[^}]*font-size:8px/.test(wxss), '金价列表为小字');
 
 console.log('\n[3] 云端字段查询修复（原空值根因）');
 const goldCols = (cd.match(/table: 'jdxj_gold_price',[\s\S]*?columns: cols\('([^']+)'\)/) || [])[1] || '';
@@ -54,14 +54,14 @@ assert(js.indexOf('jewelry_price: Number(info && info.jewelry_price) || 0') >= 0
 assert(js.indexOf('CLOUD.goldPrice.list()') >= 0, '权威价仍来自云数据库');
 
 console.log('\n[4] 高度与样式完整性');
-const bannerM = wxss.match(/\.banner\{[^}]*min-height:(\d+)px/);
-assert(!!bannerM && Number(bannerM[1]) === 188, '卡片最小高度 188px 对齐四格方块');
+const bannerM = wxss.match(/#banner\.gold-card\{[^}]*min-height:(\d+)px/);
+assert(!!bannerM && Number(bannerM[1]) === 148, '首页卡片最小高度按 ID 覆盖为 148px');
 assert(/\.banner\{[^}]*height:auto!important/.test(wxss), '高度自适应不裁切');
-/* 内容估算：padding 14+13 + 头18 + 资产9+14+39 + 双栏9+29 + 列表11+9+1+3*16+2*3 + 底9+8+1+15 = 255px */
-const contentH = 9 + 15 + (5 + 12 + 29) + (6 + 4 + 17 + 4) + (7 + 6 + 1 + 3 * 14 + 2 * 2) + (6 + 5 + 1 + 12) + 8;
-assert(contentH <= 200, '内容 ' + contentH + 'px 控制在 200px 内，不占半屏');
-assert(contentH >= 188, '内容 ' + contentH + 'px 不低于四格方块高度');
-assert(/\.gc-asset-num\{[^}]*font-size:25px/.test(wxss), '资产总计保持大字号');
+/* v1.8.96 紧凑版内容估算：外边距8+7 + 头14 + 资产4+26 + 双栏5+22 + 列表5+4+1+1+12+12 + 底4+3+1+12 = 141px */
+const contentH = 8 + 14 + (4 + 26) + (5 + 22) + (5 + 4 + 1 + 1 + 12 + 12) + (4 + 3 + 1 + 12) + 7;
+assert(contentH <= 160, '内容 ' + contentH + 'px 控制在 160px 内，不占半屏');
+assert(contentH >= 136, '内容 ' + contentH + 'px 与最小高度 148px 接近，不裁切');
+assert(/\.gc-asset-num\{[^}]*font-size:23px/.test(wxss), '资产总计保持大字号');
 assert(/\.gc-duo\{display:flex/.test(wxss), '克数与余额并排');
 assert(/\.gc-rates\{[^}]*border-top/.test(wxss), '金价列表与资产区间隔线');
 assert((wxss.match(/\{/g) || []).length === (wxss.match(/\}/g) || []).length, 'WXSS 大括号平衡');

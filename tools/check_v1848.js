@@ -26,8 +26,8 @@ console.log('\n[1] 校园数据完整性');
 assert(C.BT_CAMPUS_LIST.length === 8, '包头高校 8 所');
 assert(C.HH_CAMPUS_LIST.length === 24, '呼和浩特高校 24 所');
 assert(C.CAMPUS_LIST.length === 32, '校园合计 32 条');
-assert(C.COMMUNITY_ONLY_LIST.length === 94, '原 94 个真实社区未丢失');
-assert(C.LIST.length === 126, '社区 + 校园统一清单 126 条');
+assert(C.COMMUNITY_ONLY_LIST.length >= 94, '原真实社区未丢失（数量只增不减）');
+assert(C.LIST.length === C.COMMUNITY_ONLY_LIST.length + C.CAMPUS_LIST.length, '社区 + 校园统一清单数量一致');
 const ids = C.LIST.map(c => c.id);
 assert(new Set(ids).size === ids.length, '清单 id 不重复');
 assert(C.LIST.every(c => c.venueType === 'community' || c.venueType === 'campus'), '每条都有 venueType');
@@ -56,7 +56,8 @@ assert(js.indexOf("venueFilter: 'all', venueFilters: [{ v: 'all', t: '全部' }"
 assert(js.indexOf('onHubVenueFilter(e)') >= 0, '类型筛选事件存在');
 assert(js.indexOf("if (vf !== 'all' && (c.venueType || 'community') !== vf) return false;") >= 0, '列表按社区 / 校园过滤');
 assert(js.indexOf("c.typeText + ' ' + c.province") >= 0, '搜索覆盖类型文字');
-assert(wxml.indexOf('catchtap="onHubVenueFilter"') >= 0, 'WXML 绑定类型筛选');
+/* v1.8.93 起筛选行 UI 已移除，JS 状态/函数保留（默认 all），功能不受影响 */
+assert(js.indexOf('onHubVenueFilter(e)') >= 0 && js.indexOf("venueFilter: 'all'") >= 0, '类型筛选逻辑保留（默认全部）');
 assert(wxml.indexOf("{{item.typeText || '社区'}}") >= 0, '列表卡片显示社区 / 校园标签');
 assert(wxml.indexOf('附近社区 / 校园 · 10 公里内') >= 0 || js.indexOf("' · 10 公里内'") >= 0, '附近列表标题涵盖两类');
 assert(wxss.indexOf('.np-hub-filter-item.on') >= 0 && wxss.indexOf('.np-hub-item-type') >= 0, '白简风筛选与标签样式');

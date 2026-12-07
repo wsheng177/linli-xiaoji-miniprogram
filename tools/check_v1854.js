@@ -25,9 +25,9 @@ assert(wxml.includes('>v' + ver + '<'), '设置页版本与包版本一致');
 console.log('\n[2] 顶部不再有申请按钮');
 const applyPos = hub.indexOf('np-hub-noopen-apply');
 const searchPos = hub.indexOf('np-hub-search');
-const filterPos = hub.indexOf('np-hub-filter');
 const secPos = hub.indexOf('np-hub-sec');
-assert(searchPos < filterPos && filterPos < secPos, '顶部：搜索 → 筛选 → 标题 顺序不变');
+// v1.8.93 起筛选行 UI 已移除
+assert(searchPos < secPos, '顶部：搜索 → 标题 顺序不变');
 assert(applyPos > secPos, '申请按钮已不在顶部（位置在列表标题之后）');
 
 console.log('\n[3] 申请按钮新位置');

@@ -93,13 +93,11 @@ ctx.syncOrderTabMap('DONE');
 assert.strictEqual(ctx.data.onMap.p_orders_orTab, 1676, '已完成订单高亮错误');
 console.log('OK 订单深链：orderTab 与高亮同步');
 
-/* 首页搜索带词跳转 */
-navCalls.length = 0;
-ctx.data.val7 = '小白鞋';
-ctx.goSearch();
-assert.strictEqual(navCalls[0][1], 'p-search');
-assert.strictEqual(navCalls[0][2].data.searchKw, '小白鞋');
-console.log('OK 首页搜索：关键词透传到搜索页实例');
+/* 首页搜索已下线（v1.8.98），商城/小区中心各自保留搜索入口 */
+assert(!wxml.includes('home-search'), '首页搜索框已移除');
+assert(!js.includes('goSearch() {') && !js.includes('onHomeSearchInput('), '首页搜索绑定函数已移除');
+assert(wxml.includes('np-hub-search') && wxml.includes('id="mallSearch"'), '商城/小区中心搜索仍在');
+console.log('OK 首页搜索已下线，其他页搜索入口保留');
 
 /* 登录校验 */
 navCalls.length = 0;

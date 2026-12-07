@@ -28,7 +28,7 @@ const labels = CM.LIST.map(c => c.label);
   .forEach(n => assert(labels.includes(n), '缺确认高层项目：' + n));
 assert(CM.LIST.filter(c => c.demo).length === 0, '可见 LIST 无演示小区');
 assert(['bt001','bt002','bt003','bt004','bt005'].every(k => !!CM.MAP[k]), '真实小区 MAP 索引可用');
-assert(CM.COMMUNITY_ONLY_LIST.length === 94 && CM.LIST.length === 126, '94 个真实社区 + 32 个真实校园');
+assert(CM.COMMUNITY_ONLY_LIST.length >= 94 && CM.LIST.length === CM.COMMUNITY_ONLY_LIST.length + CM.CAMPUS_LIST.length && CM.CAMPUS_LIST.length === 32, '真实社区 + 32 个真实校园（社区数只增不减）');
 assert(wxml.includes('wx:for="{{communityList}}"'), '小区页未改为数据驱动');
 assert(wxml.includes('catchtap="pickCommunity"') && wxml.includes('data-id="{{item.id}}"'), '小区卡未绑定新选择方法');
 assert(wxml.includes('data-iact="searchCommunity"'), '搜索框未接真过滤');

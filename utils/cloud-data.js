@@ -205,24 +205,91 @@ async function recycleSetStatus(bizId, status) {
   return cloud.database.rpc('jdxj_recycle_set_status', { p_biz_id: String(bizId || ''), p_status: String(status || '') });
 }
 
-/* v1.8.68 模式二店铺端：开通 / 上架 / 钱包余额购买（云端抽佣+卖家入账）/ 我的商品 / 卖出记录 */
-async function shopOpen(shopName, intro) {
-  return cloud.database.rpc('jdxj_shop_open', { p_shop_name: String(shopName || ''), p_intro: String(intro || '') });
+
+/* v1.8.99 四大入口真化：呼叫上门 / 用户货架 / 管理员商城礼品 + 排队发货 */
+const pickupCalls = createTableAccess(cloud, {
+  table: 'jdxj_pickup_calls',
+  columns: cols('id,owner_id,owner_name,biz_id,community_id,contact,phone,address,slot,items,note,status,host_id,sync_chat,created_at'),
+  orderBy: { column: 'created_at', ascending: false }
+});
+const shelfProducts = createTableAccess(cloud, {
+  table: 'jdxj_shelf_products',
+  columns: cols('id,owner_id,owner_name,biz_id,name,category,condition,price_grams,image,intro,community_id,status,created_at'),
+  orderBy: { column: 'created_at', ascending: false }
+});
+const mallGoods = createTableAccess(cloud, {
+  table: 'jdxj_mall_goods',
+  columns: cols('id,owner_id,owner_name,biz_id,name,category,price_cash,image,intro,stock,limit_per_user,status,created_at'),
+  orderBy: { column: 'created_at', ascending: false }
+});
+const mallQueue = createTableAccess(cloud, {
+  table: 'jdxj_mall_queue',
+  columns: cols('id,owner_id,owner_name,goods_id,status,created_at'),
+  orderBy: { column: 'created_at', ascending: false }
+});
+const mallOrders = createTableAccess(cloud, {
+  table: 'jdxj_mall_orders',
+  columns: cols('id,owner_id,owner_name,biz_id,goods_id,title,price_cash,qty,image,status,receiver_name,receiver_phone,receiver_address,express_company,express_no,created_at,shipped_at'),
+  orderBy: { column: 'created_at', ascending: false }
+});
+async function pickupList(community) {
+  return cloud.database.rpc('jdxj_pickup_list', { p_community: community || '' });
 }
-async function shopProductSave(bizId, name, category, condition, price, image) {
-  return cloud.database.rpc('jdxj_shop_product_save', {
-    p_biz_id: String(bizId || ''), p_name: String(name || ''), p_category: String(category || ''),
-    p_condition: String(condition || ''), p_price: Number(price) || 0, p_image: image || null
+async function pickupSetStatus(biz, status) {
+  return cloud.database.rpc('jdxj_pickup_set_status', { p_biz: String(biz || ''), p_status: String(status || '') });
+}
+async function shelfBuy(biz) {
+  return cloud.database.rpc('jdxj_shelf_buy', { p_biz_id: String(biz || '') });
+}
+async function shelfMy() {
+  return cloud.database.rpc('jdxj_shelf_my');
+}
+/* v1.8.104 货架卖出记录：合并旧「我的店铺」能力，统一走金豆口径 */
+async function shelfSales() {
+  return cloud.database.rpc('jdxj_shelf_sales');
+}
+async function mallAdminBootstrap() {
+  return cloud.database.rpc('jdxj_mall_admin_bootstrap');
+}
+async function mallGoodsSave(biz, name, category, price, stock, limit, image, intro, status) {
+  return cloud.database.rpc('jdxj_mall_goods_save', {
+    p_biz: String(biz || ''), p_name: String(name || ''), p_category: String(category || ''),
+    p_price: Number(price) || 0, p_stock: Number(stock) || 0, p_limit: Number(limit) || 1,
+    p_image: image || null, p_intro: String(intro || ''), p_status: String(status || 'ON_SALE')
   });
 }
-async function shopOrderBuy(bizId) {
-  return cloud.database.rpc('jdxj_shop_order_buy', { p_biz_id: String(bizId || '') });
+async function mallQueueJoin(goodsId) {
+  return cloud.database.rpc('jdxj_mall_queue_join', { p_goods_id: String(goodsId || '') });
 }
-async function shopMyProducts() {
-  return cloud.database.rpc('jdxj_shop_my_products');
+async function mallQueueList(goodsId) {
+  return cloud.database.rpc('jdxj_mall_queue_list', { p_goods_id: String(goodsId || '') });
 }
-async function shopSales() {
-  return cloud.database.rpc('jdxj_shop_sales');
+async function mallQueueCall(goodsId, queueId) {
+  return cloud.database.rpc('jdxj_mall_queue_call', { p_goods_id: String(goodsId || ''), p_queue_id: Number(queueId) || 0 });
+}
+async function mallQueueSkip(queueId) {
+  return cloud.database.rpc('jdxj_mall_queue_skip', { p_queue_id: Number(queueId) || 0 });
+}
+async function mallOrderBuy(goodsId, receiver, phone, address, qty) {
+  return cloud.database.rpc('jdxj_mall_order_buy', {
+    p_goods_id: String(goodsId || ''), p_receiver: String(receiver || ''), p_phone: String(phone || ''),
+    p_address: String(address || ''), p_qty: Number(qty) || 1
+  });
+}
+async function mallOrderRedeem(goodsId, receiver, phone, address, qty) {
+  return cloud.database.rpc('jdxj_mall_order_redeem', {
+    p_goods_id: String(goodsId || ''), p_receiver: String(receiver || ''), p_phone: String(phone || ''),
+    p_address: String(address || ''), p_qty: Number(qty) || 1
+  });
+}
+async function mallOrderList() {
+  return cloud.database.rpc('jdxj_mall_order_list');
+}
+async function mallOrderShip(biz, company, no) {
+  return cloud.database.rpc('jdxj_mall_order_ship', { p_biz: String(biz || ''), p_company: String(company || ''), p_no: String(no || '') });
+}
+async function myMallOrders() {
+  return cloud.database.rpc('jdxj_my_mall_orders');
 }
 
 module.exports = {
@@ -231,5 +298,8 @@ module.exports = {
   venueInfo, saveVenueInfo, venueCustom, addVenueCustom, adminListApplies, adminSetApplyStatus,
   ops, adminListOps, adminSetOpStatus, opsUpsert, adminListUsers, adminListBiz, adminSetBizStatus,
   adminSetUserRole, adminSetProductPrice, hostMembers, myOps, walletExchange, orderPay, orderCancel,
-  recycleList, recycleSetStatus, recycleCredit, hostCreditStat, shops, shopOpen, shopProductSave, shopOrderBuy, shopMyProducts, shopSales
+  recycleList, recycleSetStatus, recycleCredit, hostCreditStat, shops,
+  pickupCalls, shelfProducts, mallGoods, mallQueue, mallOrders,
+  pickupList, pickupSetStatus, shelfBuy, shelfMy, shelfSales, mallAdminBootstrap, mallGoodsSave, mallQueueJoin, mallQueueList, mallQueueCall, mallQueueSkip,
+  mallOrderBuy, mallOrderRedeem, mallOrderList, mallOrderShip, myMallOrders
 };

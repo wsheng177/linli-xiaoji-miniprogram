@@ -28,7 +28,7 @@ const all = files.map(read).join('\n');
 
 console.log('\n[1] 演示小区数据彻底删除');
 assert(!C.DEMO_LIST && !C.ALL_LIST, 'communities.js 不再导出演示兼容数据');
-assert(C.COMMUNITY_ONLY_LIST.length === 94 && C.LIST.length === 126 && Object.keys(C.MAP).length === 126, '清单与索引含 94 个真实社区 + 32 个校园');
+assert(C.COMMUNITY_ONLY_LIST.length >= 94 && C.LIST.length === C.COMMUNITY_ONLY_LIST.length + C.CAMPUS_LIST.length && Object.keys(C.MAP).length === C.LIST.length, '清单与索引一致（数量只增不减）');
 assert(C.LIST.every(c => c.open === true && !c.demo), '所有真实小区均标为已开通、无 demo 标记');
 assert(!/c00[1-5]/.test(all), '源码无 c001-c005 演示小区 ID');
 assert(!/紫荆苑|融侨锦江|江畔名邸|和风家园|梧桐语|演示小区/.test(all), '源码无演示小区名称与文案');

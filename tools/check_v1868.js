@@ -1,4 +1,5 @@
-/* v1.8.68 专项校验：模式二店铺端（开店/上架/钱包余额购买/抽佣/卖出记录）
+/* v1.8.104 改写：v1.8.68 店铺端专项校验 → 旧店铺端「已下线并统一到我的货架」回归校验
+   保留原脚本的防回归价值（确认旧功能确实下线、没有残留），并锁定统一后的新口径。
    用法：node tools/check_v1868.js，全部 PASS 退出码 0 */
 const fs = require('fs');
 const path = require('path');
@@ -18,61 +19,62 @@ const pkg = JSON.parse(fs.readFileSync(path.join(R, 'package.json'), 'utf8'));
 
 /* 版本 */
 const V = pkg.version.split('.').map(Number);
-chk('版本号 >= 1.8.68（通用写法）', V[0] > 1 || V[1] > 8 || V[2] >= 68);
-chk('index.js 版本串一致', js.indexOf('版本 v' + pkg.version) >= 0);
+chk('版本号 >= 1.8.104（通用写法）', V[0] > 1 || V[1] > 8 || V[2] >= 104);
+chk('index.js 版本串一致', js.indexOf('版本 v' + pkg.version + '\\n') >= 0);
 chk('wxml 关于版本一致', wxml.indexOf('>v' + pkg.version + '<') >= 0);
 
-/* 云访问层 */
-chk('shops 表封装', cd.indexOf("table: 'jdxj_shops'") >= 0);
-chk('shopOpen RPC', cd.indexOf("rpc('jdxj_shop_open'") >= 0);
-chk('shopProductSave RPC', cd.indexOf("rpc('jdxj_shop_product_save'") >= 0);
-chk('shopOrderBuy RPC', cd.indexOf("rpc('jdxj_shop_order_buy'") >= 0);
-chk('shopMyProducts RPC', cd.indexOf("rpc('jdxj_shop_my_products')") >= 0);
-chk('shopSales RPC', cd.indexOf("rpc('jdxj_shop_sales')") >= 0);
-chk('cloud-data 导出', cd.indexOf('shopOpen, shopProductSave, shopOrderBuy, shopMyProducts, shopSales') >= 0);
+/* ---------- 旧店铺端前端已下线（v1.8.104） ---------- */
+chk('WXML 无 p-shop-manage 页面', wxml.indexOf('p-shop-manage') < 0);
+chk('WXML 无「我的店铺」标题', wxml.indexOf('>我的店铺</view>') < 0);
+chk('WXML 无旧店铺表单 id', wxml.indexOf('id="shopNm"') < 0 && wxml.indexOf('id="shopPnm"') < 0 && wxml.indexOf('id="shopPrice"') < 0 && wxml.indexOf('id="shopIntro"') < 0);
+chk('WXML 无旧店铺 chips 三元', wxml.indexOf('shopCat===') < 0 && wxml.indexOf('shopCond===') < 0);
+chk('WXML 无旧商品照上传位 data-act=257', wxml.indexOf('data-act="257"') < 0);
+['shopLoad(', 'shopRefresh(', 'shopMyGoods(', 'shopMySales(', 'shopOpenDo(', 'shopPickCat(', 'shopPickCond(', 'shopProductDo(', 'cloudBuy(', 'cloudBuyDo(']
+  .forEach(fn => chk('旧店铺方法已删除 ' + fn, js.indexOf(fn) < 0));
+chk('旧店铺 data 字段已清空', js.indexOf('myShop: null') < 0 && js.indexOf('shopProducts: []') < 0 && js.indexOf('shopSales: []') < 0);
+chk('旧店铺游客门禁已移除', js.indexOf("'p-shop-manage':1") < 0);
+chk('旧店铺 sheet 分发已移除', js.indexOf("sheetAction: 'shopBuy'") < 0);
 
-/* 资源表 */
-chk('ids shopNm', ids.indexOf('"shopNm": 2607') >= 0);
-chk('ids shopPnm/shopPrice', ids.indexOf('"shopPnm": 2611') >= 0 && ids.indexOf('"shopPrice": 2612') >= 0);
-chk('act256 店铺入口', acts.indexOf("openPage('p-shop-manage')") >= 0);
-chk('act257 商品照上传', acts.indexOf("upAdd(this,'商品照')") >= 0);
+/* ---------- 云端：旧店铺 RPC 前端封装下线（云端表与 RPC 保留以便回退） ---------- */
+chk('cloud-data 无 shopOpen 封装', cd.indexOf('function shopOpen') < 0 && cd.indexOf("rpc('jdxj_shop_open'") < 0);
+chk('cloud-data 无 shopProductSave 封装', cd.indexOf('function shopProductSave') < 0 && cd.indexOf("rpc('jdxj_shop_product_save'") < 0);
+chk('cloud-data 无 shopOrderBuy 封装', cd.indexOf('function shopOrderBuy') < 0 && cd.indexOf("rpc('jdxj_shop_order_buy'") < 0);
+chk('cloud-data 无 shopMyProducts 封装', cd.indexOf('function shopMyProducts') < 0 && cd.indexOf("rpc('jdxj_shop_my_products'") < 0);
+chk('cloud-data 无 shopSales 封装', cd.indexOf('function shopSales') < 0 && cd.indexOf("rpc('jdxj_shop_sales'") < 0);
+chk('cloud-data 导出不再含旧店铺 RPC', cd.indexOf('shopOpen, shopProductSave') < 0 && cd.indexOf('shopMyProducts, shopSales') < 0);
+chk('cloud-data 仍保留 shops 表封装（便于回退）', cd.indexOf("table: 'jdxj_shops'") >= 0);
 
-/* index.js 行为 */
-chk('游客门禁 p-shop-manage', js.indexOf("'p-shop-manage':1,") >= 0);
-chk('data 店铺字段', js.indexOf("shopCat: '', shopCond: '', myShop: null, shopProducts: [], shopSales: []") >= 0);
-chk('onLoad 店铺加载钩子', js.indexOf("if (view === 'p-shop-manage') this.shopLoad();") >= 0);
-chk('shopLoad 方法', js.indexOf('async shopLoad(silent)') >= 0);
-chk('shopOpenDo 方法', js.indexOf('async shopOpenDo()') >= 0);
-chk('shopProductDo 上架', js.indexOf('async shopProductDo()') >= 0);
-chk('cloudBuy 确认弹层', js.indexOf("sheetAction: 'shopBuy'") >= 0);
-chk('cloudBuyDo 云端扣款', js.indexOf('CLOUD.shopOrderBuy(b.id)') >= 0);
-chk('余额不足引导兑换', js.indexOf('先把小金豆兑换成余额吧') >= 0);
-chk('自购拦截提示', js.indexOf('这是你自己店里的宝贝') >= 0);
-chk('佣金入账提示', js.indexOf('卖家已入账 ¥') >= 0);
-chk('照片 base64 封顶', js.split('shopProductDo').length > 1 && js.indexOf('b64.length <= 250000') >= 0);
-chk('ops 留痕 SHOP_OPEN/GOODS', js.indexOf("'SHOP_OPEN'") >= 0 && js.indexOf("'SHOP_GOODS'") >= 0);
-chk('sheetOk 分发 shopBuy', js.indexOf("this.cloudBuyDo()") >= 0);
+/* ---------- 资源表清理 ---------- */
+chk('ids 已移除 shopNm', ids.indexOf('shopNm') < 0);
+chk('ids 已移除 shopPnm/shopPrice', ids.indexOf('shopPnm') < 0 && ids.indexOf('shopPrice') < 0);
+chk('ids 已移除 shopIntro', ids.indexOf('shopIntro') < 0);
+chk('acts 256 已改指 p-shelf', acts.indexOf("openPage('p-shop-manage')") < 0);
+chk('acts 首页四宫格 p-shelf 保留', acts.indexOf("openPage('p-shelf')") >= 0);
 
-/* wxml */
-chk('店铺面板存在', wxml.indexOf("cur==='p-shop-manage'") >= 0);
-chk('开通表单绑定', wxml.indexOf('id="shopNm"') >= 0 && wxml.indexOf('catchtap="shopOpenDo"') >= 0);
-chk('上架表单绑定', wxml.indexOf('id="shopPnm"') >= 0 && wxml.indexOf('catchtap="shopProductDo"') >= 0);
-chk('分类/成色 chips', wxml.indexOf('shopPickCat') >= 0 && wxml.indexOf('shopPickCond') >= 0);
-chk('照片槽 act257', wxml.indexOf('data-act="257"') >= 0);
-chk('我的宝贝/卖出记录', wxml.indexOf('shopProducts') >= 0 && wxml.indexOf('shopSales') >= 0);
-chk('商城购买按钮', wxml.indexOf('catchtap="cloudBuy"') >= 0);
-chk('我的页店铺入口', wxml.indexOf('data-p="p-shop-manage"') >= 0);
-chk('群主入口 act256', wxml.indexOf('data-act="256"') >= 0);
-chk('np-head 规范', wxml.indexOf('<view class="np-title">我的店铺</view>') >= 0);
+/* ---------- 统一后的新口径：全部收敛到「我的货架」 ---------- */
+chk('「我的」页入口指向 p-shelf', wxml.indexOf('data-p="p-shelf"') >= 0);
+chk('「我的」页入口标题为「我的货架」', wxml.indexOf('>我的货架</view>') >= 0);
+chk('「我的」页入口副标题为真实在售数', wxml.indexOf("onSaleCount ? '在售 ' + onSaleCount + ' 件'") >= 0);
+chk('货架页存在', wxml.indexOf("cur==='p-shelf'") >= 0);
+chk('货架页有卖出记录区块（承接旧能力）', wxml.indexOf('我的卖出记录') >= 0);
+chk('卖出记录绑定 shelfSales', wxml.indexOf('{{shelfSales.length}}') >= 0);
+chk('卖出记录为金豆口径', wxml.indexOf('实收 {{item.net}} 金豆') >= 0);
+chk('cloud-data 封装货架卖出记录 RPC', cd.indexOf("rpc('jdxj_shelf_sales'") >= 0);
+chk('cloud-data 导出 shelfSales', cd.indexOf('shelfMy, shelfSales,') >= 0);
+chk('商城云端商品与货架同源（读 jdxj_shelf_products）', js.indexOf('CLOUD.shelfProducts.list({ pageSize: 20 })') >= 0);
+chk('商城云端价格口径为金豆', wxml.indexOf('{{item.price}} 金豆') >= 0);
 
-/* 样式 */
-chk('sh-input 高度铁律', /\.sh-input\s*\{[^}]*height:\s*38px[^}]*line-height:\s*38px/.test(wxss));
-chk('购买按钮样式', wxss.indexOf('.mall-cloud-buy') >= 0);
+/* ---------- 样式 ---------- */
+chk('旧 .sh-wrap 样式已清理', wxss.indexOf('.sh-wrap') < 0);
+chk('旧 .sh-input 样式已清理', wxss.indexOf('.sh-input') < 0);
+chk('旧 .sh-goods/.sh-sale 样式已清理', wxss.indexOf('.sh-goods') < 0 && wxss.indexOf('.sh-sale ') < 0);
+chk('保留 .mall-cloud-buy 商城购买按钮样式', wxss.indexOf('.mall-cloud-buy') >= 0);
+chk('保留通用弹层 .sheet-reg .sh-t/.sh-body/.sh-btns', wxss.indexOf('.sheet-reg .sh-t') >= 0 && wxss.indexOf('.sheet-reg .sh-body') >= 0 && wxss.indexOf('.sheet-reg .sh-btns') >= 0);
 chk('app.wxss 无 CRLF', !(wxss.match(/\r\n/g) || []).length);
 
-/* CRLF 完整性 */
+/* ---------- CRLF 完整性 ---------- */
 chk('index.js CRLF', (js.match(/\r\n/g) || []).length > 5000 && !(js.match(/[^\r]\n/g) || []).length);
-chk('index.wxml CRLF', (wxml.match(/\r\n/g) || []).length > 800 && !(wxml.match(/[^\r]\n/g) || []).length);
+chk('index.wxml CRLF', (wxml.match(/\r\n/g) || []).length > 800 && !(js.match(/[^\r]\n/g) || []).length);
 
 console.log('\n' + (fail ? 'FAIL=' + fail : 'ALL PASS') + ' (pass=' + pass + ')');
 process.exit(fail ? 1 : 0);

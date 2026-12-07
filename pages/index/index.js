@@ -52,7 +52,7 @@ const TABICON = D.TAB_ICON || {};
 const HEAD = D.HEAD_STATUSBAR || { orange: '#fff', gold: '#fff', admin: '#fff', white: '#111', photo: '#111' };
 const TABS = { home: 'p-home', mall: 'p-mall', wallet: 'p-wallet', orders: 'p-orders', mine: 'p-mine' };
 /* v1.8.47 游客门禁：这些私有页未登录一律不开放，避免看到旧账号残留数据 */
-const GUEST_GATE = { 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-detail':1, 'p-notifications':1, 'p-my-recycle':1, 'p-recycle-detail':1, 'p-favorites':1, 'p-footprints':1, 'p-addresses':1, 'p-address-edit':1, 'p-profile':1, 'p-edit-profile':1, 'p-publish':1, 'p-exchange':1, 'p-verify-house':1, 'p-groups':1, 'p-group':1, 'p-host':1, 'p-host-apply':1, 'p-host-recharge':1, 'p-host-groups':1, 'p-host-order':1, 'p-host-publish':1, 'p-host-goods':1, 'p-host-income':1,'p-host-recycle':1,'p-shop-manage':1,'p-pay-credit':1, 'p-admin':1, 'p-admin-community':1, 'p-admin-host':1, 'p-admin-goods':1, 'p-admin-order':1, 'p-admin-settle':1, 'p-admin-user':1, 'p-admin-venue':1, 'p-admin-applies':1, 'p-admin-newvenue':1 };
+const GUEST_GATE = { 'p-call':1, 'p-call-manage':1, 'p-shelf':1, 'p-mall-checkout':1, 'p-mall-orders':1, 'p-mall-admin':1, 'p-wallet':1, 'p-wallet-bill':1, 'p-orders':1, 'p-order-detail':1, 'p-notifications':1, 'p-my-recycle':1, 'p-recycle-detail':1, 'p-favorites':1, 'p-footprints':1, 'p-addresses':1, 'p-address-edit':1, 'p-profile':1, 'p-edit-profile':1, 'p-publish':1, 'p-exchange':1, 'p-verify-house':1, 'p-groups':1, 'p-group':1, 'p-host':1, 'p-host-apply':1, 'p-host-recharge':1, 'p-host-groups':1, 'p-host-order':1, 'p-host-publish':1, 'p-host-goods':1, 'p-host-income':1,'p-host-recycle':1,'p-pay-credit':1, 'p-admin':1, 'p-admin-community':1, 'p-admin-host':1, 'p-admin-goods':1, 'p-admin-order':1, 'p-admin-settle':1, 'p-admin-user':1, 'p-admin-venue':1, 'p-admin-applies':1, 'p-admin-newvenue':1 };
 /* v1.8.70 转豆预警线（仅预警不拦截）：每日/每月累计转豆克数上限 */
 const CREDIT_WARN_DAY = 500, CREDIT_WARN_MONTH = 3000;
 /* v1.8.66 节日主题：六套皮肤，经典为默认，其余带节日横幅与全局强调色 */
@@ -232,7 +232,17 @@ Page({
     onMap: Object.assign({}, ONMAP0),
     val: Object.assign({}, VAL0),
     /* v1.8.3 首页真联动状态 */
-    val7: '', homePicks: [],
+    homePicks: [],
+    /* v1.8.99 四大入口真实数据 */
+    callForm: { contact: '', phone: '', address: '', slot: '今天 14:00-17:00', items: '', note: '' },
+    callSlots: ['今天 14:00-17:00', '明天 9:00-12:00', '明天 14:00-17:00', '周末全天'],
+    callSync: true, myCalls: [], hostCalls: [], canCallManage: false,
+    mallGiftTab: 'gift', mallGoods: [], mallShelf: [], mallMyOrders: [],
+    checkout: { receiver: '', phone: '', address: '' }, checkoutQty: 1, checkoutTotal: '0.00', checkoutGoods: {},
+    shelfForm: { biz: '', name: '', category: '', condition: '', price: '', intro: '' }, shelfImage: '', shelfGoods: [], shelfDetail: {},
+    adminTab: 'goods', adminForm: { biz: '', name: '', price: '', stock: '1', limit: '1', intro: '' }, adminImage: '',
+    adminGoods: [], adminQueue: [], adminOrders: [], shipForms: {}, isAdmin: false, cloudRole: '',
+
     /* v1.8.33 首页通知播报栏：轮播文字 + 点击进通知页 */
     noticeTicker: HOME_NOTICES[0], noticeIdx: 0,
     /* v1.8.3 各页 tab 真筛选状态 */
@@ -285,7 +295,7 @@ Page({
     /* ---- v1.7.5：32 项真实功能的语义状态（wxml 条件绑定用） ---- */
     publishCat: '', publishCond: '', publishSlot: '', hpCat: '', hpCond: '', afterSaleReason: '',
     role: '', regAvatar: '',
-    communityId: 'bt001', communityLabel: '中冶·德贤华府', loc: {}, locText: '',
+    communityId: 'bt001', communityLabel: '中冶·德贤华府', homeLocLabel: '', loc: {}, locText: '',
     /* v1.8.21 真实定位状态：locReal=true 为 GPS 实时定位，false 为参考位置 */
     locReal: false, locCoordText: '',
     /* v1.8.25 小区中心按定位所在城市展示，与注册城市解耦；游客同样按当前位置定城 */
@@ -314,6 +324,8 @@ Page({
     cloudProducts: [], cloudProductsLoaded: false,
     /* v1.8.55 场所介绍：当前场所真实字段 + 后台可编辑的额外信息 */
     venueIntro: null, venueIntroSet: {},
+    /* v1.8.92 已开通小区地图 */
+    mapMarkers: [], mapCenter: { latitude: 40.6574, longitude: 109.8404 }, mapScale: 11, mapSelVenue: null, mapCityLabel: '', mapCityList: [],
     /* v1.8.56 管理端：开通申请处理 + 新建场所（AI 生成介绍） */
     adminApplyList: [], adminApplyCount: 0, applyTab: 'PENDING',
     nvType: 'community', nvName: '', nvCity: '', nvArea: '', nvKind: '', nvYear: '',
@@ -344,8 +356,10 @@ Page({
     /* v1.7.6 群主工作台真联动状态 */
     hgdFilter: 'ALL', hiCycle: 'month', hostQueueSel: 'PUBLISHED', hgdShow: [1, 1, 1],
     hgdPrices: {}, hgdOffIds: [], hostPickRecycle: '', hostRecycleTab: 'PUBLISHED', hostRecycleList: [], priceTable: PRICE_TABLE,
-    /* v1.8.68 店铺端 */
-    shopCat: '', shopCond: '', myShop: null, shopProducts: [], shopSales: [], shopLoaded: false,
+    /* v1.8.104 货架卖出记录（合并旧「我的店铺」卖出记录能力） */
+    shelfSales: [],
+    /* v1.8.104 我的货架在售件数（供「我的」页入口副标题真实展示） */
+    onSaleCount: 0,
     /* v1.8.69 回收结算支付页 */
     payBiz: null, payCrediting: false, payStat: null, warnDay: CREDIT_WARN_DAY, warnMonth: CREDIT_WARN_MONTH,
     sheetItems: [], menuKind: '', noticeKind: '', noticeDraft: '',
@@ -400,12 +414,27 @@ Page({
     }
     Promise.resolve(access.create(payload)).then(r => {
       const ok = !!(r && !r.error);
+      if (ok) { var _a = getApp(); if (_a && typeof _a.clearCloudPrivate === 'function') _a.clearCloudPrivate(); }
       if (!ok) console.warn('[cloud] write failed', r && r.error && (r.error.code || r.error.message));
       if (done) done(ok, ok ? (r && r.data) : (r && r.error));
     }).catch(e => { if (done) done(false, e); });
   },
   /* 登录后从云端拉取用户私有数据（回收单 / 订单 / 钱包流水 / 反馈 / 地址） */
   async loadCloudPrivateData() {
+    /* v1.8.84 切页性能：navTo 每次新建页面实例都会 onLoad 恢复云会话，命中短 TTL 缓存则不再重复拉 7+ 云表 */
+    var _app = null, _uid = '_guest', _cache = null;
+    try {
+      _app = getApp(); _uid = this._cloudIdentity || '_guest';
+      _cache = _app && typeof _app.getCloudPrivate === 'function' ? _app.getCloudPrivate(_uid) : null;
+      if (_cache && this._forceCloudMerge !== true) {
+        if (_cache.stateRowId) this._stateRowId = _cache.stateRowId;
+        this.setData(_cache.patch);
+        this.refreshWalletBills();
+        if (typeof this.syncMyRecycleStatus === 'function') this.syncMyRecycleStatus();
+        return;
+      }
+    } catch (e) {}
+    this._forceCloudMerge = false;
     try {
       const [rec, ord, flow, fb, addr, rech, me] = await Promise.all([
         CLOUD.recycles.list(), CLOUD.orders.list(), CLOUD.walletFlow.list(),
@@ -424,6 +453,24 @@ Page({
         const g = Number(cu.grams) || 0, c = Number(cu.cash) || 0;
         if (this.store) { this.store.grams = g; this.store.cash = c; this.persist(); }
         this.applyAssets(g, c);
+        /* v1.8.99 角色来自云端用户表：群主可接单，商城后台仅 owner/admin */
+        const role = cu.role || '';
+        this.setData({ cloudRole: role, isAdmin: role === 'owner' || role === 'admin',
+          canCallManage: role === 'owner' || role === 'host' || role === 'admin' });
+        /* 首个注册的运营账号自动成为管理员；已有管理员时服务端返回 false，不开放普通用户 */
+        if (role === 'user' && !this._adminBootTried) {
+          this._adminBootTried = true;
+          CLOUD.mallAdminBootstrap().then(res => {
+            const d = res && res.data;
+            const ok = d === true || !!(d && d.rows && d.rows[0] === true);
+            if (res && !res.error && ok) {
+              this.setData({ cloudRole: 'admin', isAdmin: true, canCallManage: true });
+              this.toast('已初始化为平台管理员账号');
+            }
+          }).catch(() => {});
+        }
+        this.loadMyCalls(); this.loadMyShelf(); this.loadMallData(); this.loadMallOrders();
+
       }
       /* v1.8.32：拉取用户私有散数据（收藏/足迹/搜索/设置/注册增量/封面/群管理），
          只回填本机为空的字段，避免覆盖本机新操作；拿到 rowId 供后续增量同步。 */
@@ -440,6 +487,7 @@ Page({
         }
       }
       this.setData(patch);
+      try { if (_app && typeof _app.setCloudPrivate === 'function') _app.setCloudPrivate(_uid, patch, this._stateRowId); } catch (e) {}
       this.refreshWalletBills();
       /* v1.8.67 拉到云端回收单后，把本机「我的回收单」状态对齐云端 */
       this.syncMyRecycleStatus();
@@ -480,13 +528,26 @@ Page({
       if (app.globalData) app.globalData.navPatch = null;
     } catch (e) {}
     if (patch && typeof patch === 'object') {
-      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup', '_sharedGood', '_venueId'].forEach(k => {
+      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup', '_sharedGood', '_venueId', '_shelfBiz', '_queueBiz'].forEach(k => {
         if (patch[k] !== undefined) this[k] = patch[k];
       });
       if (patch.walletTab) this.setData({ walletTab: patch.walletTab });
     }
     if (options && options.tab && TABS[options.tab]) this._lastTab = options.tab;
     this.setPage(view, false);
+    /* v1.8.99 四大入口：新实例首帧即拉真实数据 */
+    if (view === 'p-call') this.loadMyCalls();
+    if (view === 'p-call-manage') this.loadHostCalls();
+    if (view === 'p-mall-gifts') this.loadMallData();
+    if (view === 'p-mall-checkout') this.prepareCheckout();
+    if (view === 'p-mall-orders') this.loadMallOrders();
+    if (view === 'p-shelf') { this.loadMyShelf(); this.loadShelfSales(); }
+    /* v1.8.104 「我的」页入口副标题展示真实在售件数 */
+    if (view === 'p-mine') this.loadMyShelf();
+    if (view === 'p-shelf-detail') this.loadShelfDetail(this._shelfBiz);
+    if (view === 'p-mall-admin') this.loadAdminData();
+    if (view === 'p-favorites') this.refreshFavorites();
+
     /* v1.8.26：进入申请页先初始化省市区与三项表单，再询问是否愿意担任群主 */
     if (view === 'p-community-apply') {
       this.initCommunityApply();
@@ -513,15 +574,14 @@ Page({
       }
       this.refreshHubLocation();
     }
-    /* v1.8.68 进入店铺页：云端会话恢复后自动拉店铺数据（shopLoad 内部有未登录重试） */
-    if (view === 'p-shop-manage') this.shopLoad();
     /* v1.8.4：patch.data 必须在 setPage 之后落地，否则 dockMain 会被页面配置覆盖 */
     if (patch && patch.data && typeof patch.data === 'object') this.setData(patch.data);
     if (this._orderTab) this.setData({ orderTab: this._orderTab });
     this.syncOrderTabMap(this.data.orderTab);
     /* v1.8.40 首页真联动：推荐商品 + 常驻金价卡 + 群聊头部按来源群渲染 */
-    this.refreshHomePicks();
-    this.startNoticeTicker();
+    /* v1.8.84 首屏只算首页用得到的数据 */
+    if (view === 'p-home') this.refreshHomePicks();
+    if (view === 'p-home') this.startNoticeTicker();
     /* v1.8.31 动态金价：先套本机缓存，再异步拉云端当日价刷新首页金价条与全站折算 */
     this.loadGoldPrice();
     /* v1.8.10 门禁兜底：冷启动/直接带 view=p-group 时也只放本小区认证业主进来 */
@@ -533,9 +593,9 @@ Page({
       this.renderHomeGroup(this.data.communityId || this._homeGroup || 'bt001');
     }
     if (view === 'p-rules') this.ruTab('回收规则');
-    this.refreshWalletBills();
+    if (view === 'p-wallet' || view === 'p-wallet-bill' || view === 'p-exchange') this.refreshWalletBills();
     /* v1.8.2：新下单订单从本地存储恢复，重启后订单页仍可见 */
-    if (this.store) this.refreshRecentOrders();
+    if (this.store && (view === 'p-orders' || view === 'p-order-detail')) this.refreshRecentOrders();
     /* 详情页在新实例里需重新渲染一次（原逻辑在同页 setPage 后立即 renderDetail） */
     if (view === 'p-detail' && this.store) this.renderDetail(this._pIndex || 0);
     if (view === 'p-order-detail') this.renderOrderDetail(this._curOrder || (D.MALL_ORDERS || [])[0]);
@@ -605,8 +665,12 @@ Page({
     }
     /* v1.8.50 注册 / 小区中心 / 群聊按当前社区或校园切换称呼、院系与地址 */
     if (id === 'p-community-hub' || id === 'p-register' || id === 'p-verify-house' || id === 'p-group' || id === 'p-home') this.refreshVenueCopy();
+    /* v1.8.92 进小区中心按需拉一次云端封面，管理员后台改图对普通用户生效 */
+    if (id === 'p-community-hub' && !this._venueIntroFetched) this.loadVenueIntroSet();
     /* v1.8.55 场所介绍页：进入即按 id 渲染真实字段 */
     if (id === 'p-venue-intro') this.renderVenueIntro();
+    /* v1.8.92 进入地图页：按当前定位城市生成已开通小区标注 */
+    if (id === 'p-community-map') this.initCommunityMap();
     /* v1.8.55 后台场所资料管理：进入即载入清单 */
     if (id === 'p-admin-venue') this.initAdminVenue();
     /* v1.8.56 后台开通申请管理 / 新建场所：进入即载入 */
@@ -626,11 +690,14 @@ Page({
       // 至此用户端全部浅色头部，深色只剩后台 admin（刻意深色控制台）
       const DARK_HEAD = {};
       const isDarkHead = !!DARK_HEAD[id] || meta.head === 'admin';
-      wx.setNavigationBarColor({
-        frontColor: isDarkHead ? '#ffffff' : '#000000',
-        backgroundColor: isDarkHead ? (meta.head === 'admin' ? '#1E1E20' : '#191614') : '#ffffff',
-        animation: { duration: 0 }
-      });
+      const front = isDarkHead ? '#ffffff' : '#000000';
+      const bg = isDarkHead ? (meta.head === 'admin' ? '#1E1E20' : '#191614') : '#ffffff';
+      /* v1.8.85 防抖：颜色未变就不重复调用原生接口，避免状态栏每切一页闪一下 */
+      const navKey = front + '|' + bg;
+      if (this._navColorKey !== navKey) {
+        this._navColorKey = navKey;
+        wx.setNavigationBarColor({ frontColor: front, backgroundColor: bg, animation: { duration: 0 } });
+      }
     } catch (e) {}
   },
   /* ===================================================================
@@ -652,7 +719,7 @@ Page({
       const app = getApp();
       app.globalData = app.globalData || {};
       const p = {};
-      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup', '_venueId'].forEach(k => {
+      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup', '_venueId', '_shelfBiz', '_queueBiz'].forEach(k => {
         if (this[k] !== undefined) p[k] = this[k];
       });
       Object.assign(p, patch || {}); /* 显式参数优先于自动透传的旧值 */
@@ -668,7 +735,7 @@ Page({
       // 页面栈满（微信上限 10 层）等异常：退回旧的单页切换，功能不中断
       this.stack.push(id);
       const p = patch || {};
-      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup', '_venueId'].forEach(k => {
+      ['_lastTab', '_orderTab', '_pIndex', '_addrId', '_priceSku', '_joinApplyId', '_editField', '_editLabel', '_curOrder', '_homeGroup', '_venueId', '_shelfBiz', '_queueBiz'].forEach(k => {
         if (p[k] !== undefined) this[k] = p[k];
       });
       this._sharedGood = p._sharedGood || null;
@@ -691,7 +758,7 @@ Page({
   /* v1.8.35 底部中间群聊入口：统一走 navTo 门禁，进当前小区聊天 */
   goGroupChat() {
     if (!this.data.loggedIn) {
-      const gd = { sheetType: 'generic', sheetTitle: '群聊仅对业主开放',
+      const gd = { sheetType: 'generic', sheetAuth: true, sheetTitle: '群聊仅对业主开放',
         sheetText: '先登录并完成业主认证，通过后即可进群与邻居交流。',
         sheetOkText: '去登录', sheetCancelText: '稍后再说', sheetAction: 'goLogin' };
       if (isCampus(this.currentVenue())) {
@@ -710,13 +777,39 @@ Page({
   goTabStr(t) {
     if (!TABS[t]) return;
     if (!this.data.loggedIn && GUEST_GATE[TABS[t]]) { this.requireLogin(() => this.goTabStr(t)); return; }
+    const target = TABS[t];
+    let pages = [];
+    try { pages = (typeof getCurrentPages === 'function') ? getCurrentPages() : []; } catch (e) {}
+    /* v1.8.91 商城/订单/我的等 tab 页如果留在微信页面栈底，安卓系统返回键会直接退出小程序。
+       从首页点非首页 tab 时压一层真实页面，系统返回自然回到首页。 */
+    if (t !== 'home' && pages.length === 1 && this.data.cur !== target) {
+      wx.navigateTo({
+        url: '/pages/index/index?view=' + target + '&tab=' + t,
+        fail: () => { this._applyTabView(t); }
+      });
+      return;
+    }
+    if (t === 'home' && pages.length > 1) {
+      try {
+        const app = getApp();
+        if (app && app.globalData) app.globalData.backToHome = true;
+      } catch (e) {}
+      wx.navigateBack({ delta: pages.length - 1, fail: () => { this._applyTabView(t); } });
+      return;
+    }
+    this._applyTabView(t);
+  },
+  /* v1.8.91 tab 原地切页：只更新当前实例，不重建 57 个视图块，保留 v1.8.85 的无闪烁 */
+  _applyTabView(t) {
     this._lastTab = t;
+    /* v1.8.85 切页防抖：reLaunch 会销毁整个页面实例、重建全部 57 个视图块，
+       肉眼可见闪一下；改为 setPage 在当前实例内原地切，无重建无闪烁。 */
     this.stack = [];
-    /* 切 tab 语义是重置导航栈，用 reLaunch 保证按返回不会回到上一个 tab 的子页 */
-    const url = '/pages/index/index?view=' + TABS[t] + '&tab=' + t;
-    try {
-      wx.reLaunch({ url: url, fail: () => this.setPage(TABS[t], false) });
-    } catch (e) { this.setPage(TABS[t], false); }
+    this.setPage(TABS[t], false);
+    /* setPage 不触发 onShow，补回各 tab 的按需刷新，否则流水/定位/推荐不更新 */
+    if (t === 'home') { this.refreshHomePicks(); this.syncHomeLocLabel(); this.refreshNotices(); }
+    if (t === 'wallet') this.refreshWalletBills();
+    if (t === 'orders') this.refreshRecentOrders();
   },
   goBack() {
     let pages = [];
@@ -927,6 +1020,44 @@ Page({
       case 'mallCatPick': this.pickCat(A0); return;
       case 'sortBy': this.sortMall(n); return;
       case 'refreshMall': this.applyMall(); return;
+      /* v1.8.99 四大入口 */
+      case 'onCallInput': this.onCallInput(e); return;
+      case 'pickCallSlot': this.pickCallSlot(A0); return;
+      case 'togCallSync': this.togCallSync(); return;
+      case 'submitCall': this.submitCall(); return;
+      case 'goCallManage': this.navTo('p-call-manage'); return;
+      case 'goMallAdmin': this.navTo('p-mall-admin'); return;
+      case 'callSetStatus': this.callSetStatus(String(ds.id || ''), String(ds.st || '')); return;
+      case 'mallGiftTab': this.mallGiftTab(String(A0 || 'gift')); return;
+      case 'mallRedeem': this.mallRedeem(String(ds.id || '')); return;
+      case 'mallQueue': this.mallQueue(String(ds.id || '')); return;
+      case 'checkoutQty': this.checkoutQty(Number(A0) || 0); return;
+      case 'onCheckoutInput': this.onCheckoutInput(e); return;
+      case 'submitMallOrder': this.submitMallOrder(); return;
+      case 'goMallOrders': this.navTo('p-mall-orders'); return;
+      case 'goExchangePage': this.navTo('p-exchange'); return;
+      case 'toggleFavMall': this.toggleFavMall(String(ds.id || '')); return;
+      case 'toggleFavShelf': this.toggleFavShelf(String(ds.id || '')); return;
+      case 'openShelfDetail': this.openShelfDetail(String(ds.id || '')); return;
+      case 'shelfBuy': this.shelfBuy(String(ds.id || '')); return;
+      case 'onShelfInput': this.onShelfInput(e); return;
+      case 'pickShelfImage': this.pickShelfImage(); return;
+      case 'saveShelfProduct': this.saveShelfProduct(); return;
+      case 'resetShelfForm': this.resetShelfForm(); return;
+      case 'editShelf': this.editShelf(String(ds.id || '')); return;
+      case 'shelfSetStatus': this.shelfSetStatus(String(ds.id || ''), String(ds.st || '')); return;
+      case 'adminTab': this.adminTab(String(A0 || 'goods')); return;
+      case 'onAdminInput': this.onAdminInput(e); return;
+      case 'pickAdminImage': this.pickAdminImage(); return;
+      case 'saveMallGoods': this.saveMallGoods(); return;
+      case 'resetAdminForm': this.resetAdminForm(); return;
+      case 'editMallGoods': this.editMallGoods(String(ds.id || '')); return;
+      case 'toggleMallGoods': this.toggleMallGoods(String(ds.id || ''), String(ds.st || '')); return;
+      case 'adminCall': this.adminCall(String(ds.g || ''), Number(ds.id) || 0); return;
+      case 'adminSkip': this.adminSkip(Number(ds.id) || 0); return;
+      case 'onShipInput': this.onShipInput(e); return;
+      case 'adminShip': this.adminShip(String(ds.id || '')); return;
+
 
       /* ---- 表单与提交 ---- */
       case 'submitPublish': this.submitPublish(); return;
@@ -1502,13 +1633,20 @@ Page({
 
   /* ================= 弹层 / 提示 ================= */
   openSheet(o) {
+    /* v1.8.88 登录/注册门禁统一走同一套精致弹窗：所有 goLogin 弹层都挂 sheet-auth */
+    const auth = o.sheetAuth === true || o.sheetAction === 'goLogin';
+    const reg = o.sheetTitle === '请先注册账号';
     const d = {
       sheetShow: true,
       sheetTitle: o.sheetTitle || '提示',
       sheetType: o.sheetType || 'generic',
       sheetText: o.sheetText || '',
       sheetOkText: o.sheetOkText || '确定',
-      sheetCancelText: o.sheetCancelText || '取消'
+      sheetCancelText: o.sheetCancelText || '取消',
+      sheetAuth: auth,
+      sheetPerks: auth ? (reg
+        ? ['申请开通进度，消息及时通知你', '发布闲置，呼叫群主上门回收', '加入小区群，和邻居互换闲置']
+        : ['一键登录，自动带回小区与身份信息', '发布闲置，呼叫群主上门回收', '加入小区群，和邻居互换闲置']) : []
     };
     Object.keys(o).forEach(k => { if (!(k in d)) d[k] = o[k]; });
     this._sheetAction = o.sheetAction || '';
@@ -1545,8 +1683,6 @@ Page({
       this.goBack();
       return;
     }
-    /* v1.8.68 店铺宝贝购买确认 */
-    if (this._sheetAction === 'shopBuy') { this._sheetAction = ''; this.closeSheet(); this.cloudBuyDo(); return; }
     if (t === 'renameAppeal') return this.submitRenameAppeal(); // v1.8.12 改名申诉
     if (t === 'userTags') return this.saveUserTags();    // v1.8.13 用户画像标签
     if (t === 'editor') return this.saveNotice();        // v1.7.5 公告 / 备注编辑
@@ -1707,7 +1843,10 @@ Page({
     this.setData({ profile: u, cloudSynced: true });
     /* 云端建档（幂等：按 owner 查，无则插；初始资产以本机当前值为准） */
     try {
+      var _app = getApp();
+      if (_app && _app.globalData && _app.globalData.cloudUserEnsured) return;
       const list = await CLOUD.users.list();
+      if (_app && _app.globalData) _app.globalData.cloudUserEnsured = true;
       if (!list.error && (!list.data || list.data.length === 0)) {
         /* v1.8.60 安全：建档只写资料列；grams/cash/role 由云端默认值（0/0/owner），客户端不可指定 */
         await CLOUD.users.create({ owner_name: u.nickname, phone: u.phone, nickname: u.nickname,
@@ -1907,7 +2046,7 @@ Page({
   /* ============ v1.8.10 同小区业主门禁 + 群主管理群聊 ============ */
   canEnterGroup(gid, quiet) {
     if (!this.data.loggedIn) {
-      if (!quiet) this.openSheet({ sheetType: 'generic', sheetTitle: '请先登录',
+      if (!quiet) this.openSheet({ sheetType: 'generic', sheetAuth: true, sheetTitle: '请先登录',
         sheetText: '完成业主认证后即可进群聊。',
         sheetOkText: '去登录', sheetCancelText: '稍后再说', sheetAction: 'goLogin' });
       return false;
@@ -1964,8 +2103,10 @@ Page({
   buildCommunityImageMap() {
     const st = this.store || STORE.load();
     const custom = (st && st.communityImages) || {};
+    /* v1.8.92 云端封面（管理员后台上传）优先于本机图 / 内置图，实现小区中心列表同步 */
+    const remote = (this.data && this.data.venueIntroSet) || {};
     const map = {};
-    COMMUNITY_LIST.forEach(c => { map[c.id] = custom[c.id] || c.img || COMMUNITY_COVER.garden; });
+    COMMUNITY_LIST.forEach(c => { map[c.id] = ((remote[c.id] || {}).image) || custom[c.id] || c.img || COMMUNITY_COVER.garden; });
     const cid = (st && st.communityId) || this.data.communityId || 'bt001';
     this.setData({ communityImageMap: map, communityImage: map[cid] || '' });
     this.buildCommunityCountMap();
@@ -2013,6 +2154,47 @@ Page({
     this.filterCommunities(this.data.communityKw || '');
     this.toast('已筛选：' + (v === 'all' ? '全部' : (v === 'campus' ? '校园' : '社区')));
   },
+  /* v1.8.90 首页小区名真动态：静默刷新 GPS（15 秒节流），不再只在进小区中心时才更新。
+     只读展示，不写 communityId / communityLabel，避免影响发布归属、群聊。 */
+  refreshHomeGpsIfStale() {
+    const now = Date.now();
+    if (this._homeGpsAt && now - this._homeGpsAt < 15000) return;
+    if (!wx.getLocation) { this._homeGpsAt = now; return; }
+    wx.getLocation({
+      type: 'gcj02',
+      success: res => {
+        const lat = Number(res.latitude), lng = Number(res.longitude);
+        if (!isFinite(lat) || !isFinite(lng)) return;
+        this._homeGpsAt = Date.now();
+        this._myLoc = { lat: lat, lng: lng };
+        if (this.store) { this.store.myLat = lat; this.store.myLng = lng; this.persist(); }
+        this.syncHomeLocLabel();
+      },
+      fail: () => { this._homeGpsAt = now; }
+    });
+  },
+  /* v1.8.90 无 3km 内已开通小区时，退而显示全库离你最近的场所，保证头部始终跟位置走 */
+  findNearestVenue(lat, lng) {
+    const me = { lat: lat, lng: lng };
+    let best = null;
+    COMMUNITY_LIST.forEach(c => {
+      const km = GEO.distanceKm(me, GEO.coordOf(c));
+      if (km == null) return;
+      if (!best || km < best.distKm) best = Object.assign({}, c, { distKm: km, dist: GEO.fmtDist(km) });
+    });
+    return best;
+  },
+  /* v1.8.83 首页头部小区名跟随当前定位：显示离你最近的已开通小区，没有则回退注册小区。
+     只读展示，不写 communityId / communityLabel，避免影响发布归属、群聊等以注册小区为准的业务。 */
+  syncHomeLocLabel() {
+    this.refreshHomeGpsIfStale();
+    const st = this.store || STORE.load();
+    const saved = st && typeof st.myLat === 'number' && typeof st.myLng === 'number';
+    const me = this._myLoc || (saved ? { lat: st.myLat, lng: st.myLng } : null);
+    if (!me) { this.setData({ homeLocLabel: '' }); return; }
+    const near = this.findNearOpenCommunity(me.lat, me.lng, true) || this.findNearestVenue(me.lat, me.lng);
+    this.setData({ homeLocLabel: near ? near.label : '' });
+  },
   /* v1.8.25 当前定位刷新：GPS 经纬度 → 反推所在城市 → 按真实位置重算距离与附近列表。
      授权被拒 / 定位失败时回退到上次定位或城市中心，并明确标注「参考位置」，不冒充真实定位。 */
   refreshHubLocation() {
@@ -2049,6 +2231,7 @@ Page({
       if (isReal) { this.store.myLat = lat; this.store.myLng = lng; this.persist(); }
       this.buildCommunityImageMap();
       this.buildCommunityCountMap();
+      this.syncHomeLocLabel();
       /* v1.8.62 去掉多余黑卡 toast：定位卡文案已表达同样信息 */
       this.logAction(isReal ? 'GPS 真实定位刷新' : '参考位置刷新', near ? near.label : c.label);
     };
@@ -2081,6 +2264,48 @@ Page({
   recalcDistances(lat, lng) {
     this._myLoc = { lat: lat, lng: lng };
     this.filterCommunities(this.data.communityKw || '');
+  },
+  /* ============ v1.8.92 已开通小区地图：微信原生 map 组件，无需第三方 key ============ */
+  openCommunityMap() { this.navTo('p-community-map'); },
+  /* 按城市列出已开通小区，生成 map markers；坐标全部来自 communities.js 真实经纬度 */
+  initCommunityMap() {
+    const city = this.data.hubCity || DEF_CITY;
+    const list = COMMUNITY_LIST.filter(c => c.open && c.city === city);
+    this._mapVenues = list;
+    const me = this._myLoc || (this.store && typeof this.store.myLat === 'number' ? { lat: this.store.myLat, lng: this.store.myLng } : null);
+    const center = me || GEO.centerOfCity(city);
+    const markers = list.map((c, i) => {
+      const p = GEO.coordOf(c);
+      return { id: i, latitude: p.lat, longitude: p.lng, width: 28, height: 28,
+        iconPath: '/images/i_addr_pin.png',
+        callout: { content: c.label, color: '#333335', fontSize: 11, bgColor: '#FFFFFF', padding: 6, borderRadius: 6, display: 'BYCLICK' } };
+    });
+    const cities = [];
+    COMMUNITY_LIST.forEach(c => { if (c.open && c.city && cities.indexOf(c.city) < 0) cities.push(c.city); });
+    this.setData({ mapMarkers: markers, mapSelVenue: null, mapCityList: cities, mapCityLabel: city,
+      mapCenter: { latitude: center.lat || center.latitude, longitude: center.lng || center.longitude },
+      mapScale: me ? 12 : 11 });
+  },
+  onMapCityChange(e) {
+    const city = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.city;
+    if (!city) return;
+    this.setData({ hubCity: city });
+    this.initCommunityMap();
+  },
+  onMapMarkerTap(e) {
+    const id = e && e.detail && e.detail.markerId;
+    const c = (this._mapVenues || [])[Number(id)];
+    if (!c) return;
+    const p = GEO.coordOf(c);
+    const me = this._myLoc;
+    const km = me ? GEO.distanceKm(me, p) : null;
+    this.setData({ mapSelVenue: { id: c.id, label: c.label, area: c.area, kind: c.kind,
+      dist: km == null ? '' : GEO.fmtDist(km) } });
+  },
+  closeMapSel() { this.setData({ mapSelVenue: null }); },
+  mapVenueIntro() {
+    const v = this.data.mapSelVenue;
+    if (v) this.navTo('p-venue-intro', { _venueId: v.id });
   },
   /* ============ v1.8.56 运营后台 · 开通申请管理 / 新建场所 ============ */
   async loadAdminApplies() {
@@ -2306,7 +2531,9 @@ Page({
       this.persist();
       this._venueIntroSetRemote = this._venueIntroSetRemote || {};
       this._venueIntroSetRemote[id] = this.store.venueIntroSet[id];
+      this._venueIntroFetched = false;
       this.setData({ venueIntroSet: Object.assign({}, this.store.venueIntroSet, this._venueIntroSetRemote) });
+      this.buildCommunityImageMap();
       this.toast('已保存 ✓ 全站介绍页同步生效');
       this.logAction('编辑场所资料', (COMMUNITY_MAP[id] || {}).label || id);
     } catch (e) { this.toast('保存失败，请检查网络'); }
@@ -2351,8 +2578,11 @@ Page({
       const set = {};
       rows.forEach(r => { if (r && r.venue_id) set[r.venue_id] = { intro: r.intro || '', image: r.image || '', editor: r.editor || '' }; });
       this._venueIntroSetRemote = set;
+      this._venueIntroFetched = true;
       const merged = Object.assign({}, this.store && this.store.venueIntroSet || {}, set);
       this.setData({ venueIntroSet: merged });
+      /* v1.8.92 封面同步：管理员后台改图后，小区中心 / 首页封面立即刷新 */
+      this.buildCommunityImageMap();
       const id = this._venueId;
       if (id && (set[id] || ((this.store && this.store.venueIntroSet) || {})[id])) this.applyVenueIntroExt(id);
     } catch (e) {}
@@ -2371,6 +2601,13 @@ Page({
     if (!id) return;
     this.pickCommunity(id);
     this.navTo('p-register');
+  },
+  /* v1.8.86 游客点「去登录」：记住目标小区，登录后自动续接该小区注册 */
+  hubGoLogin(e) {
+    const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
+    if (this.data.loggedIn) { this.hubRegister(e); return; }
+    if (id) this._hubPendingRegisterId = id;
+    this.openLoginPage();
   },
   hubRegister(e) {
     const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id;
@@ -2823,8 +3060,12 @@ Page({
   /* v1.8.56 把管理员在后台新建的场所合并进全站清单（去重，云端为准）。
      新建场所无精确坐标时用城市中心兜底，保证能出现在附近 / 搜索列表。 */
   async loadCustomVenues() {
+    /* v1.8.84 场所清单是模块级单例，已合并过就不再每个新实例重复拉云表 */
     try {
+      var _app = getApp();
+      if (_app && _app.globalData && _app.globalData.venueCustomLoaded) return;
       const r = await CLOUD.venueCustom.list({ pageSize: 200 });
+      if (_app && _app.globalData) _app.globalData.venueCustomLoaded = true;
       if (r.error || !r.data || !r.data.length) return;
       let added = 0;
       r.data.forEach(v => {
@@ -2937,6 +3178,16 @@ Page({
       push('N-APPLY-' + (apply.id || ct), c[2], c[0],
         (nm ? nm + ' · ' : '') + c[1], ct || '');
     }
+    /* v1.8.99 四大入口真实进度进入通知中心 */
+    const call0 = (this.data.myCalls || [])[0];
+    if (call0) push('N-CALL-' + call0.id, 'RECYCLE', '呼叫上门' + call0.statusText,
+      (call0.contact || '你') + ' · ' + (call0.slot || '') + ' · ' + (call0.items || ''), call0.at || '');
+    const mo0 = (this.data.mallMyOrders || [])[0];
+    if (mo0) push('N-MG-' + mo0.id, 'MALL', '商城礼品' + mo0.statusText,
+      mo0.title + ' · ' + (mo0.expressNo ? mo0.expressCompany + ' ' + mo0.expressNo : '等待管理员发货'), mo0.at || '');
+    const so0 = (this.data.cloudShelfSold || [])[0];
+    if (so0) push('N-SH-' + so0.id, 'RECYCLE', '货架商品已售出',
+      so0.title + ' · ' + (so0.note || '金豆已入账'), so0.at || '');
     return list;
   },
   refreshNotices() {
@@ -3153,6 +3404,7 @@ Page({
       this._stateSyncTimer = null;
       STATE_SYNC.save(this.store, this._stateRowId).then(r => {
         if (r && r.rowId) this._stateRowId = r.rowId;
+        var _a = getApp(); if (_a && typeof _a.clearCloudPrivate === 'function') _a.clearCloudPrivate();
       }).catch(() => {});
     }, 2000);
   },
@@ -3211,6 +3463,16 @@ Page({
   onHide() { this.stopNoticeTicker(); },
   /* v1.8.4：从子页返回时刷新本地新增的订单 / 流水 / 推荐位 */
   onShow() {
+    /* v1.8.91 点首页 tab 从深层页面 navigateBack 到栈底时，强制回首页视图 */
+    try {
+      const app = getApp();
+      if (app && app.globalData && app.globalData.backToHome) {
+        app.globalData.backToHome = false;
+        let ps = [];
+        try { ps = getCurrentPages(); } catch (e) {}
+        if (!ps || ps.length <= 1) { this.stack = []; this._lastTab = 'home'; this.setPage('p-home', false); }
+      }
+    } catch (e) {}
     /* v1.8.26：从弹窗确认后跳新页时旧页弹层延后到返回时再关，避免关闭动画造成「闪一下首页」 */
     if (this._closeSheetOnShow) {
       this._closeSheetOnShow = false;
@@ -3218,10 +3480,12 @@ Page({
     }
     if (this.data && this.data.cur === 'p-home') { this.startNoticeTicker(); }
     if (!this.store) return;
-    this.refreshNotices();
-    this.refreshWalletBills();
-    this.refreshHomePicks();
-    this.refreshRecentOrders();
+    /* v1.8.84 按需刷新：只刷当前页面用到的数据，不再每次切页全量重算 */
+    var _cur = this.data.cur;
+    if (_cur === 'p-home' || _cur === 'p-notifications') this.refreshNotices();
+    if (_cur === 'p-wallet' || _cur === 'p-wallet-bill' || _cur === 'p-exchange') this.refreshWalletBills();
+    if (_cur === 'p-home') this.refreshHomePicks();
+    if (_cur === 'p-orders' || _cur === 'p-order-detail') this.refreshRecentOrders();
     /* v1.8.6 / v1.8.11：从小区选择页返回时，同步已选小区与所选省/市 */
     const rp = this.store.regProvince || this.data.regProvince || DEF_PROVINCE;
     const rc = this.store.regCity || this.data.regCity || DEF_CITY;
@@ -3242,8 +3506,11 @@ Page({
       this.setData({ regBuilding: rb, regSerial: rs,
         buildingIdx: Math.max(0, BUILDINGS.indexOf(rb)) });
     }
-    this.filterCommunities(this.data.communityKw || '');
-    this.refreshGeneratedName();
+    /* v1.8.84 filterCommunities 遍历 126 条 + setData，只在小区中心页执行 */
+    if (_cur === 'p-community-hub') this.filterCommunities(this.data.communityKw || '');
+    if (_cur === 'p-register' || _cur === 'p-verify-house' || _cur === 'p-community-apply') this.refreshGeneratedName();
+    /* v1.8.83 首页头部跟随最近定位小区：用已保存 GPS 静默同步，不额外弹定位授权 */
+    if (_cur === 'p-home') this.syncHomeLocLabel();
   },
   onUnload() {
     this.stopNoticeTicker();
@@ -3479,149 +3746,6 @@ Page({
     this.setData({ myRecycles: list });
   },
   /* ================= v1.8.68 模式二：店铺端（开店/上架/钱包购买/卖出记录） ================= */
-  async shopLoad(silent) {
-    if (!this._cloudLoggedIn) {
-      /* 云端会话可能还在恢复：等待一次再试 */
-      if (!this._shopRetried) {
-        this._shopRetried = true;
-        setTimeout(() => { this._shopRetried = false; if (this._cloudLoggedIn) this.shopLoad(true); }, 1500);
-      }
-      return;
-    }
-    try {
-      const u = await CLOUD.currentUser();
-      const uid = u && u.id;
-      const res = await CLOUD.shops.list({ pageSize: 50 });
-      const rows = res && !res.error && Array.isArray(res.data) ? res.data : [];
-      const mine = uid ? rows.find(r => r.owner_id === uid) : null;
-      const patch = { shopLoaded: true };
-      if (mine) patch.myShop = { bizId: mine.biz_id, name: mine.shop_name, intro: mine.intro || '' };
-      this.setData(patch);
-      if (mine) { this.shopMyGoods(); this.shopMySales(); }
-    } catch (e) { if (!silent) this.toast('店铺加载失败，点「刷新」重试'); }
-  },
-  shopRefresh() { this.shopLoad(); },
-  async shopMyGoods() {
-    try {
-      const r = await CLOUD.shopMyProducts();
-      if (r && !r.error && Array.isArray(r.data)) {
-        const ST = { ON_SALE: '在售', SOLD: '已售', OFF_SHELF: '已下架', PENDING_REVIEW: '审核中' };
-        this.setData({ shopProducts: r.data.map(o => ({ bizId: o.biz_id, name: o.name,
-          catCond: [o.category, o.condition].filter(Boolean).join(' · '),
-          price: Number(o.price) || 0, status: o.status, statusText: ST[o.status] || o.status })) });
-      }
-    } catch (e) {}
-  },
-  async shopMySales() {
-    try {
-      const r = await CLOUD.shopSales();
-      if (r && !r.error && Array.isArray(r.data)) {
-        this.setData({ shopSales: r.data.map(o => ({ bizId: o.biz_id, title: o.title,
-          price: Number(o.price) || 0, net: Number(o.net) || 0, pct: o.pct || 10,
-          buyer: o.buyer || '邻居', status: ORDER_ST_LABEL[o.status] || o.status || '',
-          dt: String(o.created_at || '').slice(5, 16).replace('T', ' ') })) });
-      }
-    } catch (e) {}
-  },
-  async shopOpenDo() {
-    const name = (this.getVal('shopNm') || '').trim();
-    if (name.length < 2) { this.toast('先给店铺起个名字（2 字以上）'); return; }
-    if (!this._cloudLoggedIn) {
-      const ok = await this.ensureApplySession();
-      if (!ok) { this.toast('开通店铺需要先登录'); return; }
-    }
-    try {
-      const r = await CLOUD.shopOpen(name, (this.getVal('shopIntro') || '').trim());
-      if (r && r.error) { this.toast('开通失败：' + (r.error.message || '请重试')); return; }
-      this.setData({ myShop: { bizId: (r.data && r.data.biz_id) || '', name: name, intro: (this.getVal('shopIntro') || '').trim() } });
-      CLOUD.opsUpsert('SHOP_OPEN', (r.data && r.data.biz_id) || '', '开通店铺：' + name, { shop: name }, 'DONE', this.data.communityId || '').catch(() => {});
-      this.logAction('开通店铺', name);
-      this.toast('店铺开通 ✓\n可以上架宝贝了');
-    } catch (e) { this.toast('开通失败，请重试'); }
-  },
-  shopPickCat(e) { this.setData({ shopCat: String(e.currentTarget.dataset.t || '') }); },
-  shopPickCond(e) { this.setData({ shopCond: String(e.currentTarget.dataset.t || '') }); },
-  async shopProductDo() {
-    const d = this.data;
-    if (!d.myShop) { this.toast('请先开通店铺'); return; }
-    const name = (this.getVal('shopPnm') || '').trim();
-    if (name.length < 2) { this.toast('先填写宝贝名称'); return; }
-    const price = Number(this.getVal('shopPrice'));
-    if (!(price > 0)) { this.toast('先填写售价（元）'); return; }
-    if (!d.shopCat) { this.toast('选一下宝贝分类'); return; }
-    if (!this._cloudLoggedIn) { this.toast('请先登录云端账号'); return; }
-    /* 首图压缩转 base64 上云（25 万字符封顶，超限跳过不阻断上架） */
-    const imgPath = (d.uploadThumbs || {})[2610];
-    let imgB64 = null;
-    if (imgPath) {
-      try {
-        const c = await new Promise(res => wx.compressImage({ src: imgPath, quality: 40,
-          success: r => res(r.tempFilePath), fail: () => res(imgPath) }));
-        const b64 = await new Promise(res => wx.getFileSystemManager().readFile({
-          filePath: c, encoding: 'base64', success: r => res(r.data), fail: () => res(null) }));
-        if (b64 && b64.length <= 250000) imgB64 = b64;
-      } catch (e) {}
-    }
-    try {
-      const r = await CLOUD.shopProductSave('', name, d.shopCat, d.shopCond || '九成新', price, imgB64);
-      if (r && r.error) {
-        const m = String(r.error.message || '');
-        this.toast(m.indexOf('NO_SHOP') >= 0 ? '店铺状态异常，请刷新后重开' : '上架失败：' + m);
-        return;
-      }
-      CLOUD.opsUpsert('SHOP_GOODS', (r.data && r.data.biz_id) || '', '店铺上架：' + name,
-        { name: name, price: price, cat: d.shopCat }, 'DONE', d.communityId || '').catch(() => {});
-      this.logAction('店铺上架', name + ' ¥' + price);
-      this.toast('已上架 ✓\n邻居在商城就能买到');
-      this.setVal('shopPnm', ''); this.setVal('shopPrice', '');
-      const t = Object.assign({}, d.uploadThumbs || {}); t[2610] = '';
-      this.setData({ shopCat: '', shopCond: '', uploadThumbs: t });
-      this.shopMyGoods();
-      this.loadMallCloud(true);
-    } catch (e) { this.toast('上架失败，请重试'); }
-  },
-  cloudBuy(e) {
-    const id = String(e.currentTarget.dataset.id || '');
-    const row = (this.data.cloudProducts || []).find(x => String(x.bizId) === id);
-    if (!row) { this.toast('商品信息已过期，请刷新商城'); return; }
-    this._shopBuy = { id: id, name: row.name, price: Number(row.price) || 0 };
-    if (!this.data.loggedIn) { this.requireLogin(() => this.cloudBuy(e)); return; }
-    this.openSheet({ sheetType: 'generic', sheetTitle: '确认购买',
-      sheetText: row.name + '\n¥' + row.price + ' · 钱包余额支付 · 当前余额 ¥' + fmt(this.data.cash),
-      sheetOkText: '确认支付', sheetCancelText: '再想想', sheetAction: 'shopBuy' });
-  },
-  async cloudBuyDo() {
-    const b = this._shopBuy;
-    this._shopBuy = null;
-    if (!b) return;
-    if (!this._cloudLoggedIn) { this.toast('请先登录云端账号'); return; }
-    try {
-      const r = await CLOUD.shopOrderBuy(b.id);
-      if (r && r.error) {
-        const m = String(r.error.message || '');
-        if (m.indexOf('INSUFFICIENT') >= 0) { this.toast('钱包余额不足\n先把小金豆兑换成余额吧'); this.navTo('p-exchange'); }
-        else if (m.indexOf('SELF_BUY') >= 0) this.toast('这是你自己店里的宝贝');
-        else if (m.indexOf('NOT_ON_SALE') >= 0) this.toast('宝贝已下架或已售出');
-        else this.toast('购买失败：' + m);
-        return;
-      }
-      const newCash = (r && r.data && r.data.new_cash != null) ? r2(Number(r.data.new_cash)) : r2(this.data.cash - b.price);
-      const net = (r && r.data) ? Number(r.data.net) || 0 : 0;
-      const pct = (r && r.data) ? Number(r.data.pct) || 10 : 10;
-      const stamp = nowZh();
-      const order = { id: 'DD-' + Date.now(), gid: b.id, title: b.name, price: b.price,
-        st: 'DONE', dt: stamp, payFrom: 'balance', pickup: '店铺宝贝 · 线上成交', host: '店铺订单', hostIni: '店', art: '' };
-      this.store.orders = [order].concat(this.store.orders || []);
-      this.store.walletFlow = [{ id: 'C-' + Date.now(), type: 'CONSUME', nm: b.name, dt: stamp,
-        cash: -b.price, note: order.id + ' · 店铺购买 · 钱包余额支付' }].concat(this.store.walletFlow || []);
-      this.persist();
-      this.applyAssets(this.data.grams, newCash);
-      this.refreshWalletBills();
-      this.loadMallCloud(true);
-      this.toast('购买成功 ✓\n卖家已入账 ¥' + fmt(net) + '（佣金 ' + pct + '%）');
-      this.navTo('p-orders');
-    } catch (e) { this.toast('购买失败，请重试'); }
-  },
   /* ================= v1.8.67 群主回收接单：列表走 SEC DEFINER RPC，动作云端校验角色与状态流转 ================= */
   async hrLoad() {
     if (!this._cloudLoggedIn) { this.toast('请先登录云端账号'); return; }
@@ -3874,7 +3998,7 @@ Page({
   },
   aboutApp() {
     this.openSheet({ sheetType: 'generic', sheetTitle: '关于金豆小集',
-      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.73\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
+      sheetText: '金豆小集 · 社区闲置\n版本 v1.8.104\n\n以社区为单位的闲置回收与邻里交易平台。群主上门验货，按当日金价折算小金豆，可在商城消费。\n\n登录、发布、订单、反馈按账号云端保存；定位仅用于计算附近距离。可在「设置」退出或注销账号。',
       sheetOkText: '知道了', sheetCancelText: '关闭' });
   },
 
@@ -3982,13 +4106,7 @@ Page({
     this.toast('反馈已提交 ✓ 感谢你的建议');
   },
 
-  /* ================= 搜索 ================= */
-  onHomeSearchInput(e) { this.setData({ val7: e.detail.value }); },
-  goSearch() {
-    const kw = (this.data.val7 || this.data.mallKeyword || '').trim();
-    /* v1.8.4：搜索词必须带到新页面实例再执行，原来在旧实例 doSearch 结果根本不显示 */
-    this.navTo('p-search', { data: { searchKw: kw } });
-  },
+  /* ================= 搜索（首页搜索已下线，商城/小区中心各自保留搜索入口） ================= */
   onSearchInput(e) { this.setData({ searchKw: e.detail.value }); },
   doSearch() {
     const kw = (this.data.searchKw || '').trim();
@@ -4055,7 +4173,7 @@ Page({
   openCommunityApply(n) {
     /* v1.8.56：游客必须先注册 / 登录账号，再提交开通申请（避免静默建会话后"匿名"申请） */
     if (!this.data.loggedIn) {
-      this.openSheet({ sheetType: 'generic', sheetTitle: '请先注册账号',
+      this.openSheet({ sheetType: 'generic', sheetAuth: true, sheetTitle: '请先注册账号',
         sheetText: '先注册账号，申请进度才能通知到你。',
         sheetOkText: '去注册 / 登录', sheetCancelText: '稍后再说', sheetAction: 'goLogin' });
       return;
@@ -5089,19 +5207,20 @@ Page({
   },
   /* v1.8.60 假功能真化：商城展示云端真实在售商品（群主/用户上架），
      与静态演示货架并存；失败静默走空态 */
+  /* v1.8.104 商城「群友闲置」统一读货架表 jdxj_shelf_products：
+     此前读旧店铺表 jdxj_products，导致用户在「我的货架」上架的商品在商城页看不到 */
   async loadMallCloud(force) {
     if (this.data.cloudProductsLoaded && !force) return;
     try {
-      const res = await CLOUD.products.list({ pageSize: 20 });
-      const stText = s => ({ ON_SALE: '在售', APPROVED: '在售', PENDING_REVIEW: '审核中',
-        OFF_SHELF: '已下架', SOLD: '已售' }[s] || s || '');
+      const res = await CLOUD.shelfProducts.list({ pageSize: 20 });
+      const stText = s => ({ ON_SALE: '在售', SOLD: '已售出', OFF_SHELF: '已下架' }[s] || s || '');
       const rows = (res && !res.error && Array.isArray(res.data) ? res.data : [])
-        .filter(r => (r.status || '') !== 'OFF_SHELF')
+        .filter(r => (r.status || '') === 'ON_SALE')
         .slice(0, 20)
         .map(r => ({
           bizId: r.biz_id || r.id, name: r.name || '闲置好物',
-          ownerName: r.owner_name || '群友', cond: r.condition || '',
-          price: Number(r.price) || 0,
+          ownerName: r.owner_name || '邻居', cond: r.condition || '',
+          price: Number(r.price_grams) || 0,
           community: (r.community_id || '').toUpperCase(),
           statusText: stText(r.status)
         }));
@@ -5302,10 +5421,14 @@ Page({
   /* 统一登录落地：写登录态 + 落本机，返回首页 */
   finishLogin(method) {
     const label = method === 'wechat' ? '微信一键登录' : '手机号登录';
-    if (this.store) { this.store.loggedIn = true; this.store.regDone = true; this.persist(); }
-    this.setData({ loggedIn: true, regDone: true });
+    /* v1.8.86：登录 ≠ 注册。登录只置 loggedIn，regDone 留给完成小区注册 */
+    if (this.store) { this.store.loggedIn = true; this.persist(); }
+    this.setData({ loggedIn: true });
     this.logAction('账号登录', label);
     this.goTabStr('home');
+    const pending = this._hubPendingRegisterId || '';
+    this._hubPendingRegisterId = '';
+    if (pending) { this.pickCommunity(pending); this.navTo('p-register'); }
     this.toast('登录成功 ✓ 欢迎回来');
   },
   /* v1.8.13 注册页「完成注册」：身份 / 小区 / 楼栋 / 手机号 / 画像标签必填，用户名按固定格式自动生成 */
@@ -5470,7 +5593,7 @@ Page({
   /* 游客态引导登录：受保护动作先弹登录提示 */
   requireLogin(then) {
     if (this.data.loggedIn) { if (then) then(); return true; }
-    this.openSheet({ sheetType: 'generic', sheetTitle: '请先登录',
+    this.openSheet({ sheetType: 'generic', sheetAuth: true, sheetTitle: '请先登录',
       sheetText: '登录后才能使用，支持微信一键登录。',
       sheetOkText: '去登录', sheetCancelText: '稍后再说', sheetAction: 'goLogin' });
     this._pendingLoginAction = then || null;
@@ -5655,5 +5778,476 @@ Page({
     else if (fn === 'mallSearchInput') this.mallSearch(v);
     else if (fn === 'searchCommunity') this.filterCommunities(v);
     else if (fn === 'exInput') this.setExGram(r2(Number(v) || 0), false);
-  }
+  },
+  /* ================= v1.8.99 四大入口 ================= */
+  _feErr(res, fallback) {
+    const e = res && (res.error || res.data && res.data.error);
+    return (e && (e.message || e.code)) || fallback || '操作失败，请重试';
+  },
+  _feTime(v) {
+    if (!v) return '';
+    const d = new Date(v);
+    if (isNaN(d.getTime())) return String(v);
+    const p = n => String(n).padStart(2, '0');
+    return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  },
+  _rpcFirst(res, key) {
+    const d = res && res.data;
+    const row = (d && d.rows && d.rows[0]) || (Array.isArray(d) && d[0]) || d || {};
+    return row[key] === undefined ? NaN : Number(row[key]);
+  },
+  async ensureLogin() {
+    if (this._cloudLoggedIn) return true;
+    this.toast('请先登录后再使用');
+    if (typeof this.requireLogin === 'function') this.requireLogin();
+    return false;
+  },
+  onCallInput(e) {
+    const f = e.currentTarget.dataset.f, v = e.detail.value || '';
+    const o = {}; o['callForm.' + f] = v; this.setData(o);
+  },
+  pickCallSlot(s) { this.setData({ 'callForm.slot': s }); },
+  togCallSync() { this.setData({ callSync: !this.data.callSync }); },
+  async submitCall() {
+    if (!(await this.ensureLogin())) return;
+    const f = this.data.callForm || {};
+    if (!String(f.contact || '').trim()) { this.toast('请填写联系人'); return; }
+    if (!/^1\d{10}$/.test(String(f.phone || '').replace(/\s/g, ''))) { this.toast('请填写 11 位手机号'); return; }
+    if (!String(f.address || '').trim() || !String(f.items || '').trim()) { this.toast('请填写上门地址和物品'); return; }
+    const biz = 'CALL-' + Date.now();
+    const u = this.data.profile || {};
+    const payload = {
+      biz_id: biz, community_id: this.data.communityId || (this.store && this.store.communityId) || '',
+      contact: String(f.contact).trim(), phone: String(f.phone).trim(), address: String(f.address).trim(),
+      slot: f.slot, items: String(f.items).trim(), note: String(f.note || '').trim(),
+      status: 'PENDING', sync_chat: !!this.data.callSync,
+      owner_name: u.nickname || u.name || '我'
+    };
+    const r = await CLOUD.pickupCalls.insert(payload);
+    if (r && r.error) { this.toast(this._feErr(r, '呼叫提交失败')); return; }
+    if (this.data.callSync && typeof this.pushChatMsg === 'function') {
+      this.pushChatMsg({ type: 'text', text: '【呼叫上门】' + payload.contact + ' · ' + payload.phone + '\n物品：' + payload.items + '\n地址：' + payload.address + '\n时段：' + payload.slot + (payload.note ? '\n备注：' + payload.note : '') });
+    }
+    this.setData({ callForm: { contact: '', phone: '', address: '', slot: this.data.callSlots[0], items: '', note: '' } });
+    this.loadMyCalls();
+    this.refreshNotices();
+    this.toast('已提交呼叫 · 群主会在站内群看到 ✓');
+  },
+  async loadMyCalls() {
+    if (!this._cloudLoggedIn) { this.setData({ myCalls: [] }); return; }
+    const r = await CLOUD.pickupCalls.list({ pageSize: 100 });
+    if (r && r.error) return;
+    const L = { PENDING: '待群主接单', CLAIMED: '群主已接单', DONE: '已完成', CANCELLED: '已取消' };
+    this.setData({ myCalls: (r.data || []).map(x => Object.assign({}, x, {
+      statusText: L[x.status] || '待处理', at: this._feTime(x.created_at)
+    })) });
+  },
+  async loadHostCalls() {
+    if (!(await this.ensureLogin())) return;
+    const r = await CLOUD.pickupList('');
+    if (r && r.error) { this.toast(this._feErr(r, '读取呼叫失败')); return; }
+    const L = { PENDING: '待接单', CLAIMED: '已接单', DONE: '已完成', CANCELLED: '已取消' };
+    this.setData({ hostCalls: ((r.data && r.data.rows) || r.data || []).map(x => Object.assign({}, x, {
+      bizId: x.biz_id, statusText: L[x.status] || '待处理', at: this._feTime(x.created_at)
+    })) });
+  },
+  async callSetStatus(biz, st) {
+    const r = await CLOUD.pickupSetStatus(biz, st);
+    if (r && r.error) { this.toast(this._feErr(r, '操作失败')); return; }
+    this.toast(st === 'CLAIMED' ? '已接单 ✓' : st === 'DONE' ? '已完成 ✓' : '已取消');
+    this.loadHostCalls(); this.loadMyCalls();
+  },
+  mallGiftTab(t) { this.setData({ mallGiftTab: t }); this.loadMallData(); },
+  async loadMallData() {
+    const [g, o] = await Promise.all([
+      CLOUD.mallGoods.list({ pageSize: 100 }),
+      this._cloudLoggedIn ? CLOUD.myMallOrders() : Promise.resolve({ data: [] })
+    ]);
+    const favs = (this.store && this.store.favorites) || [];
+    const rows = ((o && o.data && o.data.rows) || (o && o.data) || []);
+    const goods = ((g && g.data) || []).filter(x => x.status === 'ON_SALE').map(x => Object.assign({}, x, {
+      price: Number(x.price_grams).toFixed(2), limit: x.limit_per_user,
+      fav: favs.indexOf('mall:' + x.biz_id) >= 0
+    }));
+    const OS = { PAID: '已兑换待发货', SHIPPED: '已发货', DONE: '已完成', CANCELLED: '已取消' };
+    this.setData({
+      mallGoods: goods, mallShelf: [],
+      mallMyOrders: rows.map(x => Object.assign({}, x, { bizId: x.biz_id,
+        receiverName: x.receiver_name, expressCompany: x.express_company || '', expressNo: x.express_no || '',
+        price_grams: Number(x.price_grams).toFixed(2),
+        statusText: OS[x.status] || x.status, at: this._feTime(x.created_at) }))
+    });
+    this._mallGoodsAll = ((g && g.data) || []);
+  },
+  async mallRedeem(id) {
+    if (!(await this.ensureLogin())) return;
+    const g = ((this._mallGoodsAll || []).filter(x => x.biz_id === id)[0]);
+    if (!g || g.status !== 'ON_SALE') { this.toast('礼品已下架'); return; }
+    if (Number(g.stock) <= 0) { this.toast('礼品已兑完'); return; }
+    this._queueBiz = id;
+    this.navTo('p-mall-checkout', { _queueBiz: id });
+  },
+  async mallQueue(id) {
+    if (!(await this.ensureLogin())) return;
+    const r = await CLOUD.mallQueueJoin(id);
+    if (r && r.error) { this.toast(this._feErr(r, '排队失败')); return; }
+    const st = (r && r.data && r.data.rows) ? r.data.rows[0] : r.data;
+    if (String(st) === 'CALLED') {
+      this._queueBiz = id;
+      this.navTo('p-mall-checkout', { _queueBiz: id });
+      return;
+    }
+    this.toast('排队成功，等管理员叫号 ✓');
+    this.loadMallData();
+  },
+  prepareCheckout() {
+    const g = this._mallGoodsAll && this._mallGoodsAll.filter(x => x.biz_id === this._queueBiz)[0];
+    const addr = (this.data.addresses || []).filter(x => x.def)[0] || (this.data.addresses || [])[0] || {};
+    if (!g) { this.toast('礼品信息未找到'); return; }
+    const price = Number(g.price_grams).toFixed(2);
+    this.setData({ checkoutGoods: { name: g.name, price: price, limit: g.limit_per_user },
+      checkout: { receiver: addr.name || '', phone: addr.phone || '', address: (addr.region || '') + (addr.detail || '') },
+      checkoutQty: 1, checkoutTotal: price });
+  },
+  onCheckoutInput(e) {
+    const f = e.currentTarget.dataset.f, o = {}; o['checkout.' + f] = e.detail.value || ''; this.setData(o);
+  },
+  checkoutQty(d) {
+    const q = Math.max(1, Math.min(Number(this.data.checkoutGoods.limit) || 1, (this.data.checkoutQty || 1) + d));
+    const p = Number(this.data.checkoutGoods.price) || 0;
+    this.setData({ checkoutQty: q, checkoutTotal: (p * q).toFixed(2) });
+  },
+  async submitMallOrder() {
+    if (!(await this.ensureLogin())) return;
+    const c = this.data.checkout || {};
+    if (!c.receiver || !c.phone || !c.address) { this.toast('请填写完整收件信息'); return; }
+    const r = await CLOUD.mallOrderRedeem(this._queueBiz, c.receiver, c.phone, c.address, this.data.checkoutQty || 1);
+    if (r && r.error) { this.toast(this._feErr(r, '兑换失败')); return; }
+    const ng = this._rpcFirst(r, 'new_grams');
+    this.applyAssets(isNaN(ng) ? this.data.grams : ng, this.data.cash);
+    this.refreshWalletBills();
+    this.toast('兑换成功 · 等管理员发货 ✓');
+    this.goBack();
+  },
+  async goMallOrders() { this.navTo('p-mall-orders'); },
+  async loadMallOrders() {
+    if (!this._cloudLoggedIn) { this.setData({ mallMyOrders: [] }); return; }
+    const r = await CLOUD.myMallOrders();
+    if (r && r.error) return;
+    const rows = (r.data && r.data.rows) || r.data || [];
+    const OS = { PAID: '已兑换待发货', SHIPPED: '已发货', DONE: '已完成', CANCELLED: '已取消' };
+    this.setData({ mallMyOrders: rows.map(x => Object.assign({}, x, { bizId: x.biz_id,
+      receiverName: x.receiver_name, expressCompany: x.express_company || '', expressNo: x.express_no || '',
+      statusText: OS[x.status] || x.status, at: this._feTime(x.created_at) })) });
+  },
+  async toggleFavMall(id) {
+    if (!(await this.ensureLogin())) return;
+    const k = 'mall:' + id, favs = ((this.store && this.store.favorites) || []).slice();
+    const i = favs.indexOf(k);
+    if (i >= 0) favs.splice(i, 1); else favs.push(k);
+    this.store.favorites = favs; this.persist();
+    this.setData({ isFav: i < 0 });
+    this.toast(i >= 0 ? '已取消收藏' : '已收藏 ☆');
+    this.loadMallData();
+  },
+  async toggleFavShelf(id) {
+    if (!(await this.ensureLogin())) return;
+    const k = 'shelf:' + id, favs = ((this.store && this.store.favorites) || []).slice();
+    const i = favs.indexOf(k);
+    if (i >= 0) favs.splice(i, 1); else favs.push(k);
+    this.store.favorites = favs; this.persist();
+    this.setData({ isFav: i < 0 });
+    this.toast(i >= 0 ? '已取消收藏' : '已收藏 ☆');
+    this.loadMallData();
+  },
+  openShelfDetail(id) {
+    this._shelfBiz = id;
+    this.navTo('p-shelf-detail', { _shelfBiz: id });
+  },
+  /* v1.8.104 货架卖出记录：合并旧「我的店铺」卖出记录，统一金豆口径 */
+  async loadShelfSales() {
+    if (!this._cloudLoggedIn) { this.setData({ shelfSales: [] }); return; }
+    try {
+      const r = await CLOUD.shelfSales();
+      if (r && r.error) { this.setData({ shelfSales: [] }); return; }
+      const rows = ((r.data && r.data.rows) || r.data || []);
+      this.setData({ shelfSales: rows.map(o => ({
+        bizId: o.biz_id, title: o.title || '闲置好物',
+        price: Number(o.price) || 0, commission: Number(o.commission) || 0,
+        net: Number(o.net) || 0, buyer: o.buyer || '邻居',
+        dt: String(o.created_at || '').slice(5, 16).replace('T', ' ')
+      })) });
+    } catch (e) {}
+  },
+  async loadShelfDetail(id) {
+    if (!id) { this.toast('商品已下架'); return; }
+    const r = await CLOUD.shelfProducts.list({ pageSize: 100 });
+    if (r && r.error) return;
+    const p = (r.data || []).filter(x => x.biz_id === id)[0];
+    if (!p) { this.toast('商品已下架'); return; }
+    this._curShelf = p;
+    this.setData({ shelfDetail: { bizId: p.biz_id, name: p.name, price: Number(p.price_grams).toFixed(2),
+      condition: p.condition || '成色不限', intro: p.intro || '', image: p.image || '',
+      seller: p.owner_name || '邻居', communityLabel: (COMMUNITY_MAP[p.community_id] || {}).label || '本社区' },
+      isFav: ((this.store && this.store.favorites) || []).indexOf('shelf:' + id) >= 0 });
+  },
+  async shelfBuy(id) {
+    if (!(await this.ensureLogin())) return;
+    const r = await CLOUD.shelfBuy(id);
+    if (r && r.error) { this.toast(this._feErr(r, '购买失败')); return; }
+    const ng = this._rpcFirst(r, 'new_grams');
+    this.applyAssets(isNaN(ng) ? this.data.grams : ng, this.data.cash);
+    this.refreshWalletBills();
+    this.toast('购买成功 · 金豆已结算 ✓');
+    this.loadShelfDetail(id); this.loadMallData(); this.refreshFavorites();
+  },
+  async loadMyShelf() {
+    if (!this._cloudLoggedIn) { this.setData({ shelfGoods: [], onSaleCount: 0 }); return; }
+    const r = await CLOUD.shelfMy();
+    if (r && r.error) return;
+    const rows = (r.data && r.data.rows) || r.data || [];
+    this.setData({
+      onSaleCount: rows.filter(x => x.status === 'ON_SALE').length,
+      shelfGoods: rows.map(x => Object.assign({}, x, {
+      bizId: x.biz_id, price: Number(x.price_grams).toFixed(2),
+      statusText: x.status === 'ON_SALE' ? '在售' : x.status === 'SOLD' ? '已售出' : '已下架',
+      nextStatus: x.status === 'ON_SALE' ? 'OFF' : 'ON_SALE',
+      nextText: x.status === 'ON_SALE' ? '下架' : '重新上架'
+    }))
+    });
+  },
+  onShelfInput(e) {
+    const f = e.currentTarget.dataset.f, o = {}; o['shelfForm.' + f] = e.detail.value || ''; this.setData(o);
+  },
+  async pickImage(field, imageKey) {
+    const choose = res => {
+      const p = (res.tempFiles && res.tempFiles[0] && res.tempFiles[0].tempFilePath) || (res.tempFilePaths && res.tempFilePaths[0]);
+      if (!p) return;
+      const read = fp => wx.getFileSystemManager().readFile({ filePath: fp, encoding: 'base64',
+        success: b => {
+          const data = 'data:image/jpeg;base64,' + (b.data || '');
+          if (data.length > 250000) { this.toast('图片太大，请换一张'); return; }
+          const o = {}; o[imageKey] = data; this.setData(o); this.toast('照片已选好 ✓');
+        }, fail: () => this.toast('读取照片失败') });
+      if (wx.compressImage) wx.compressImage({ src: p, quality: 40, success: r2 => read(r2.tempFilePath || p), fail: () => read(p) });
+      else read(p);
+    };
+    if (wx.chooseMedia) wx.chooseMedia({ count: 1, mediaType: ['image'], sourceType: ['album', 'camera'], success: choose, fail: () => {} });
+    else if (wx.chooseImage) wx.chooseImage({ count: 1, sourceType: ['album', 'camera'], success: choose, fail: () => {} });
+    else this.toast('当前环境不支持选图');
+  },
+  pickShelfImage() { this.pickImage('image', 'shelfImage'); },
+  resetShelfForm() { this.setData({ shelfForm: { biz: '', name: '', category: '', condition: '', price: '', intro: '' }, shelfImage: '' }); },
+  async saveShelfProduct() {
+    if (!(await this.ensureLogin())) return;
+    const f = this.data.shelfForm || {};
+    if (!String(f.name || '').trim() || !(Number(f.price) > 0)) { this.toast('请填写名称和金豆价格'); return; }
+    const row = { name: String(f.name).trim(), category: String(f.category || '其他'), condition: String(f.condition || '95新'),
+      price_grams: Number(f.price), intro: String(f.intro || ''), image: this.data.shelfImage || null,
+      community_id: this.data.communityId || (this.store && this.store.communityId) || '',
+      owner_name: (this.data.profile || {}).nickname || (this.data.profile || {}).name || '我' };
+    if (f.biz) {
+      const r = await CLOUD.shelfProducts.update(Number(f.rowId), row);
+      if (r && r.error) { this.toast(this._feErr(r, '保存失败')); return; }
+    } else {
+      row.biz_id = 'SH-' + Date.now(); row.status = 'ON_SALE';
+      const r = await CLOUD.shelfProducts.insert(row);
+      if (r && r.error) { this.toast(this._feErr(r, '上架失败')); return; }
+    }
+    this.resetShelfForm(); this.loadMyShelf(); this.loadMallData(); this.refreshHomePicks();
+    this.toast('货架已更新 ✓');
+  },
+  editShelf(id) {
+    const p = (this.data.shelfGoods || []).filter(x => x.bizId === id)[0];
+    if (!p) return;
+    this.setData({ shelfForm: { biz: p.biz_id, rowId: p.id, name: p.name, category: p.category || '',
+      condition: p.condition || '', price: String(p.price_grams || 0), intro: p.intro || '' }, shelfImage: p.image || '' });
+  },
+  async shelfSetStatus(id, st) {
+    const p = (this.data.shelfGoods || []).filter(x => x.bizId === id)[0];
+    if (!p) return;
+    const r = await CLOUD.shelfProducts.update(p.id, { status: st });
+    if (r && r.error) { this.toast(this._feErr(r, '操作失败')); return; }
+    this.toast(st === 'ON_SALE' ? '已重新上架 ✓' : '已下架 ✓');
+    this.loadMyShelf(); this.loadMallData(); this.refreshHomePicks();
+  },
+  async adminTab(t) { this.setData({ adminTab: t }); if (t === 'queue') this.loadAdminQueue(); if (t === 'orders') this.loadAdminOrders(); },
+  async _requireAdmin() {
+    if (this.data.isAdmin) return true;
+    const r = await CLOUD.users.list({ pageSize: 100 });
+    const me = (!r.error && r.data && r.data[0]) || {};
+    const ok = (me.role === 'owner' || me.role === 'admin');
+    if (!ok) { this.toast('只有平台管理员可以进入'); setTimeout(() => this.goBack(), 700); }
+    else this.setData({ isAdmin: true, canCallManage: true });
+    return ok;
+  },
+  async loadAdminData() {
+    if (!(await this._requireAdmin())) return;
+    const r = await CLOUD.mallGoods.list({ pageSize: 200 });
+    if (r && r.error) return;
+    this.setData({ adminGoods: (r.data || []).map(x => Object.assign({}, x, { bizId: x.biz_id, price: Number(x.price_grams).toFixed(2),
+      statusText: x.status === 'ON_SALE' ? '在售' : '已下架', nextStatus: x.status === 'ON_SALE' ? 'OFF' : 'ON_SALE',
+      nextText: x.status === 'ON_SALE' ? '下架' : '上架' })) });
+  },
+  onAdminInput(e) { const f = e.currentTarget.dataset.f, o = {}; o['adminForm.' + f] = e.detail.value || ''; this.setData(o); },
+  pickAdminImage() { this.pickImage('image', 'adminImage'); },
+  resetAdminForm() { this.setData({ adminForm: { biz: '', name: '', price: '', stock: '1', limit: '1', intro: '' }, adminImage: '' }); },
+  async saveMallGoods() {
+    if (!(await this._requireAdmin())) return;
+    const f = this.data.adminForm || {};
+    if (!String(f.name || '').trim() || !(Number(f.price) > 0)) { this.toast('请填写名称和兑换金豆'); return; }
+    const r = await CLOUD.mallGoodsSave(f.biz, f.name, '礼品', Number(f.price), Number(f.stock) || 1,
+      Number(f.limit) || 1, this.data.adminImage || null, f.intro, 'ON_SALE');
+    if (r && r.error) { this.toast(this._feErr(r, '保存失败')); return; }
+    this.resetAdminForm(); this.loadAdminData(); this.loadMallData(); this.toast('礼品已保存 ✓');
+  },
+  editMallGoods(id) {
+    const p = (this.data.adminGoods || []).filter(x => x.bizId === id)[0];
+    if (!p) return;
+    this.setData({ adminForm: { biz: p.biz_id, name: p.name, price: String(p.price_grams), stock: String(p.stock),
+      limit: String(p.limit_per_user), intro: p.intro || '' }, adminImage: p.image || '' });
+  },
+  async toggleMallGoods(id, st) {
+    if (!(await this._requireAdmin())) return;
+    const p = (this.data.adminGoods || []).filter(x => x.bizId === id)[0];
+    if (!p) return;
+    const r = await CLOUD.mallGoodsSave(id, p.name, p.category || '礼品', Number(p.price_grams), Number(p.stock),
+      Number(p.limit_per_user), p.image || null, p.intro || '', st);
+    if (r && r.error) { this.toast(this._feErr(r, '操作失败')); return; }
+    this.loadAdminData(); this.loadMallData();
+  },
+  async loadAdminQueue() {
+    if (!(await this._requireAdmin())) return;
+    const r = await CLOUD.mallQueueList('');
+    if (r && r.error) { this.toast(this._feErr(r, '读取排队失败')); return; }
+    const rows = (r.data && r.data.rows) || r.data || [];
+    const names = {}; (this.data.adminGoods || []).forEach(x => names[x.bizId] = x.name);
+    this.setData({ adminQueue: rows.map(x => Object.assign({}, x, { goodsName: names[x.goods_id] || x.goods_id,
+      statusText: x.status === 'CALLED' ? '已叫号' : '排队中', at: this._feTime(x.created_at) })) });
+  },
+  async adminCall(goods, id) {
+    const r = await CLOUD.mallQueueCall(goods, id);
+    if (r && r.error) { this.toast(this._feErr(r, '叫号失败')); return; }
+    const nm = (r && r.data && r.data.rows) ? r.data.rows[0] : (r && r.data) || '该用户';
+    this.toast('已叫到 ' + nm);
+    this.loadAdminQueue(); this.loadMallData();
+  },
+  async adminSkip(id) {
+    const r = await CLOUD.mallQueueSkip(id);
+    if (r && r.error) { this.toast(this._feErr(r, '操作失败')); return; }
+    this.loadAdminQueue(); this.loadMallData();
+  },
+  async loadAdminOrders() {
+    if (!(await this._requireAdmin())) return;
+    const r = await CLOUD.mallOrderList();
+    if (r && r.error) { this.toast(this._feErr(r, '读取订单失败')); return; }
+    const rows = (r.data && r.data.rows) || r.data || [];
+    const OS = { PAID: '待发货', SHIPPED: '已发货', DONE: '已完成', CANCELLED: '已取消' };
+    const forms = Object.assign({}, this.data.shipForms || {});
+    rows.forEach(x => { forms[x.biz_id] = { company: x.express_company || '', no: x.express_no || '' }; });
+    this.setData({ shipForms: forms, adminOrders: rows.map(x => Object.assign({}, x, { bizId: x.biz_id,
+      receiverName: x.receiver_name, receiverPhone: x.receiver_phone, receiverAddress: x.receiver_address,
+      expressCompany: x.express_company || '', expressNo: x.express_no || '', statusText: OS[x.status] || x.status })) });
+  },
+  onShipInput(e) {
+    const id = e.currentTarget.dataset.id, f = e.currentTarget.dataset.f;
+    const forms = Object.assign({}, this.data.shipForms || {});
+    forms[id] = Object.assign({}, forms[id] || {}); forms[id][f] = e.detail.value || '';
+    this.setData({ shipForms: forms });
+  },
+  async adminShip(id) {
+    const f = (this.data.shipForms || {})[id] || {};
+    if (!String(f.no || '').trim()) { this.toast('请填写快递单号'); return; }
+    const r = await CLOUD.mallOrderShip(id, f.company || '快递', f.no);
+    if (r && r.error) { this.toast(this._feErr(r, '发货失败')); return; }
+    this.toast('已标记发货 ✓'); this.loadAdminOrders(); this.loadMallOrders();
+  },
+  _resolveFavorites() {
+    const ids = (this.store && this.store.favorites) || [];
+    return ids.map(id => {
+      if (String(id).indexOf('shelf:') === 0) {
+        const p = (this._favShelf || []).filter(x => x.biz_id === String(id).slice(6))[0];
+        return p ? { favId: id, name: p.name, kindText: '邻里货架', priceText: Number(p.price_grams).toFixed(2) + ' 金豆',
+          desc: (p.condition || '成色不限') + ' · ' + (p.owner_name || '邻居'), kind: 'shelf', biz: p.biz_id } : null;
+      }
+      if (String(id).indexOf('mall:') === 0) {
+        const p = (this._favMall || []).filter(x => x.biz_id === String(id).slice(5))[0];
+        return p ? { favId: id, name: p.name, kindText: '商城礼品', priceText: Number(p.price_grams).toFixed(2) + ' 金豆',
+          desc: '剩 ' + p.stock + ' 件 · 金豆兑换', kind: 'mall', biz: p.biz_id } : null;
+      }
+      const p = PRODUCTS.filter(x => x.id === id)[0] || ((this.store && this.store.sharedGoods) || []).filter(x => String(x.id) === String(id))[0];
+      return p ? { favId: id, name: p.name, kindText: '社区好物', priceText: '¥' + p.price, desc: p.cond || '社区验货', kind: 'legacy' } : null;
+    }).filter(Boolean);
+  },
+  refreshFavorites() {
+    if (this._cloudLoggedIn && (!this._favCacheAt || Date.now() - this._favCacheAt > 30000)) {
+      Promise.all([CLOUD.shelfProducts.list({ pageSize: 200 }), CLOUD.mallGoods.list({ pageSize: 200 })])
+        .then(([s, g]) => { this._favShelf = (s && s.data) || []; this._favMall = (g && g.data) || []; this._favCacheAt = Date.now();
+          this.setData({ favorites: this._resolveFavorites() }); }).catch(() => { this.setData({ favorites: this._resolveFavorites() }); });
+      return;
+    }
+    this.setData({ favorites: this._resolveFavorites() });
+  },
+  toggleFavorite(e) {
+    const s = this._curShelf, g = this._curMallGift;
+    if (!s && !g) {
+      /* 兼容原商城详情：沿用索引定位静态商品 */
+      const di = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.i;
+      const i = (di === undefined || di === null || di === '') ? (this.data.detailIdx || 0) : (Number(di) || 0);
+      const p = this._sharedGood || PRODUCTS[i];
+      if (!p) { this.toast('请从商品详情收藏'); return; }
+      const favs = ((this.store && this.store.favorites) || []).slice();
+      const k0 = p.id, j0 = favs.indexOf(k0);
+      if (j0 >= 0) favs.splice(j0, 1); else favs.push(k0);
+      this.store.favorites = favs; this.persist();
+      this.setData({ isFav: j0 < 0 });
+      this._favCacheAt = 0;
+      this.toast(j0 >= 0 ? '已取消收藏' : '已收藏 ☆');
+      return;
+    }
+    const k = (s ? 'shelf:' : 'mall:') + (s ? s.biz_id : g.biz_id);
+    const favs = ((this.store && this.store.favorites) || []).slice();
+    const i = favs.indexOf(k);
+    if (i >= 0) favs.splice(i, 1); else favs.push(k);
+    this.store.favorites = favs; this.persist();
+    this.setData({ isFav: i < 0 });
+    this.toast(i >= 0 ? '已取消收藏' : '已收藏 ☆');
+    this._favCacheAt = 0;
+  },
+  unfavorite(e) {
+    const fav = (this.data.favorites || [])[Number(e.currentTarget.dataset.i) || 0];
+    if (!fav) return;
+    const favs = ((this.store && this.store.favorites) || []).filter(x => x !== fav.favId);
+    this.store.favorites = favs; this.persist();
+    this.setData({ favorites: (this.data.favorites || []).filter(x => x.favId !== fav.favId) });
+    this._favCacheAt = 0;
+    this.toast('已取消收藏');
+  },
+  openFavDetail(e) {
+    const fav = (this.data.favorites || [])[Number(e.currentTarget.dataset.i) || 0];
+    if (!fav) return;
+    if (fav.kind === 'shelf') { this._shelfBiz = fav.biz; this.navTo('p-shelf-detail', { _shelfBiz: fav.biz }); }
+    else if (fav.kind === 'mall') this.navTo('p-mall-gifts');
+    else {
+      const p = PRODUCTS.filter(x => x.id === (fav.favId || fav.id))[0] || fav;
+      const i = PRODUCTS.map(x => x.id).indexOf(p && p.id);
+      this.navTo('p-detail', { _pIndex: i < 0 ? 0 : i, _sharedGood: p || null });
+    }
+  },
+  async refreshHomePicks() {
+    const r = await CLOUD.shelfProducts.list({ pageSize: 12 });
+    if (r && r.error) { this.setData({ homePicks: [] }); return; }
+    const rows = ((r.data || []).filter(x => x.status === 'ON_SALE')).slice(0, 4);
+    this.setData({ homePicks: rows.map((x, i) => ({ idx: 's' + i, name: x.name, price: Number(x.price_grams).toFixed(2),
+      old: '', unit: '金豆 ', img: x.image || '/images/i_bc0a222bfcf371-dark.png', badge: '邻居货架', biz: x.biz_id })) });
+  },
+  openHomePick(e) {
+    const item = (this.data.homePicks || [])[Number(e.currentTarget.dataset.i) || 0];
+    if (!item) return;
+    if (item.biz) { this._shelfBiz = item.biz; this.navTo('p-shelf-detail', { _shelfBiz: item.biz }); return; }
+    this.navTo('p-detail', { _pIndex: Number(item.idx) || 0 });
+  },
+  goCallManage() { this.navTo('p-call-manage'); },
+  goMallAdmin() { this.navTo('p-mall-admin'); }
+
 });

@@ -10,7 +10,7 @@ const pkg = JSON.parse(fs.readFileSync(R + 'package.json', 'utf8'));
 /* 列表项容器整卡可点 */
 assert(wxml.includes('class="np-hub-item" wx:for="{{communityList}}" wx:key="id" catchtap="openVenueIntro" data-id="{{item.id}}"'), '列表项容器应整卡绑定 openVenueIntro');
 /* 定位卡整卡可点 */
-assert(wxml.includes('class="np-hub-cur" catchtap="openVenueIntro" data-id="{{communityId}}"'), '定位卡容器应整卡绑定 openVenueIntro');
+assert(wxml.includes('class="np-hub-cur" catchtap="openVenueIntro" data-id="{{hubNearOpen.id || communityId}}"'), '定位卡容器整卡可点，且传入最近小区 id（v1.8.82）');
 /* 名称行不再单独绑定（防重复绑定） */
 assert(!wxml.includes('class="np-hub-item-name" catchtap="openVenueIntro"'), '名称行不应保留单独绑定');
 assert(!wxml.includes('class="np-hub-cur-name" catchtap="openVenueIntro"'), '定位卡名称行不应保留单独绑定');

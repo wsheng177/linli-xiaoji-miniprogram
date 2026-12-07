@@ -59,11 +59,13 @@ assert(/\.chat-input \.mp-input\{[^}]*border-radius:19px/.test(wxss), '群聊输
 const CLS = require(path.join(root, 'utils/cls.js'));
 const inputRe = /<(input|textarea)\b[^>]*>/g;
 let m, total = 0, uncovered = [];
-const coveredClasses = ['mp-input','in','np-reg-phone-i','np-hub-search-input','np-rc-input','np-ca-input','np-edit-input','np-field-i','admin-in','ex-num','home-search-input','np-fb-text','np-editor','np-appeal-reason','av-textarea','an-input','sh-input','pp-input',''];
-/* v1.8.68 店铺表单输入框：.sh-input 必须自带 height + line-height（与铁律同标准） */
-assert(/\.sh-input\s*\{[^}]*height:\s*38px[^}]*line-height:\s*38px/.test(wxss), '店铺输入框 sh-input 高度规则存在');
+const coveredClasses = ['mp-input','in','np-reg-phone-i','np-hub-search-input','np-rc-input','np-ca-input','np-edit-input','np-field-i','admin-in','ex-num','home-search-input','np-fb-text','np-editor','np-appeal-reason','av-textarea','an-input','pp-input','np-f4-input','np-f4-area',''];
+/* v1.8.104 旧店铺端（.sh-input 表单）已下线并统一到「我的货架」，样式随之下线，故不再纳入高度铁律覆盖表 */
 /* v1.8.69 支付结算输入框：.pp-input 必须自带 height + line-height（与铁律同标准） */
 assert(/\.pp-input\s*\{[^}]*height:\s*40px[^}]*line-height:\s*40px/.test(wxss), '支付结算输入框 pp-input 高度规则存在');
+/* v1.8.99 四大入口表单输入框必须自带高度与行高 */
+assert(/\.np-f4-input\s*\{[^}]*height:\s*38px[^}]*line-height:\s*38px/.test(wxss), '四入口输入框 np-f4-input 高度规则存在');
+assert(/\.np-f4-area\s*\{[^}]*min-height:\s*74px[^}]*line-height:/.test(wxss), '四入口文本域 np-f4-area 行高规则存在');
 while ((m = inputRe.exec(wxml))) {
   total++;
   const cm = m[0].match(/class="([^"]*)"/);

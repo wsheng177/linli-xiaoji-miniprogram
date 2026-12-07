@@ -85,7 +85,7 @@ assert(js.indexOf("this.navTo('p-group', { _homeGroup: this._homeGroup || 'bt001
 assert(js.indexOf('版本 v') >= 0 && wxml.indexOf('>v' + pkg.version + '<') >= 0, '关于页与设置页版本同步');
 assert(wxml.indexOf('walletPrivate') >= 0, '游客资产遮罩保留');
 assert(js.indexOf('p-notifications') >= 0, '通知门禁保留');
-assert(js.indexOf('onHubVenueFilter') >= 0 && wxml.indexOf('catchtap="onHubVenueFilter"') >= 0, '社区 / 校园筛选保留');
+assert(js.indexOf('onHubVenueFilter') >= 0, '社区 / 校园筛选逻辑保留（v1.8.93 UI 移除）');
 assert(/const HOME_NOTICES = \[[^\]]+\]/.test(js), '社区通知兜底文案保留');
 
 console.log('\nPASS ' + pass + ' 项 · v1.8.50 校园细节校验完成');

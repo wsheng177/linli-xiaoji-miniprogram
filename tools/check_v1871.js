@@ -22,11 +22,10 @@ while ((m = re.exec(wxml))) badHits.push(wxml.slice(m.index - 30, m.index + 60))
 chk('全站无缺问号的三元表达式（坏=' + badHits.length + '）', badHits.length === 0);
 if (badHits.length) badHits.slice(0, 5).forEach(x => console.log('  ', JSON.stringify(x)));
 
-/* 店铺页 8 品类 + 5 成色 chips 必须写成正确三元 */
-const cats = ['家电数码','衣物鞋帽','图书文具','母婴玩具','美妆个护','运动户外','日用家居','其他'];
-const conds = ['全新未拆','九五新','九成新','八成新','有瑕疵'];
-cats.forEach(c => chk('品类 chip 正确三元：' + c, wxml.indexOf("shopCat==='" + c + "'?'on':''") >= 0));
-conds.forEach(c => chk('成色 chip 正确三元：' + c, wxml.indexOf("shopCond==='" + c + "'?'on':''") >= 0));
+/* v1.8.104：旧店铺页（8 品类 + 5 成色 chips）已下线并统一到「我的货架」，
+   原 chip 三元断言随之失效；改为断言旧三元已彻底移除，
+   全站「缺问号的三元」正则检测（真正防发布失败的核心）保持不变。 */
+chk('旧店铺品类/成色 chip 三元已下线', wxml.indexOf('shopCat===') < 0 && wxml.indexOf('shopCond===') < 0);
 
 /* wxml 大括号配对粗检 */
 let depth = 0, malformed = 0;

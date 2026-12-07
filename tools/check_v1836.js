@@ -72,7 +72,7 @@ assert(js.indexOf('noticeTicker: HOME_NOTICES[0], noticeIdx: 0') >= 0, 'noticeTi
 
 /* --- 7) 刷新时机与真实计数 --- */
 assert(js.indexOf("if (id === 'p-notifications' || id === 'p-home') this.refreshNotices();") >= 0, '进入通知页/首页刷新通知');
-assert(js.indexOf('this.refreshNotices();\r\n    this.refreshWalletBills();') >= 0, 'onShow 刷新通知');
+assert(js.indexOf("if (_cur === 'p-home' || _cur === 'p-notifications') this.refreshNotices();") >= 0, 'onShow 刷新通知（v1.8.84 起按页按需）');
 assert(js.indexOf("const n = f === 'ALL' ? list.length : list.filter(x => x.cat === f).length;") >= 0, '分类计数用真实 noticeList');
 assert(js.indexOf('{ ALL: 6, RECYCLE: 2, AUDIT: 1, MALL: 2, PLATFORM: 1 }') < 0, '不再写死分类计数');
 

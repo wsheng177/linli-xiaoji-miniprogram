@@ -40,10 +40,10 @@ assert(/\.tab-mid \.tm-img\{[^}]*invert\(1\)/.test(wxss), '图标反白适配橙
 assert(/\.tab-mid \.tm-lb\{[^}]*color:#E1251B/.test(wxss), '群聊文字品牌红');
 
 /* 3) 金刚区群聊卡改为申请开通小区（act=55） */
-assert(wxml.indexOf('data-act="55" data-n="50"') >= 0, '金刚区原群聊卡改为 act=55（申请开通小区）');
+assert(wxml.indexOf('data-act="259" data-n="50"') >= 0, '金刚区第二格改为小集商城（act=259）');
 assert(wxml.indexOf('data-act="2" data-n="50"') < 0, '金刚区卡不再重复进群聊（act=2 已移除）');
-assert(txt.indexOf('"开通小区","你家小区"') >= 0, '金刚区卡文案改为开通小区');
-assert(txt.indexOf('"没开通？申请开通"') >= 0, '金刚区卡副文案已改');
+assert(txt.indexOf('"小集商城","官方礼品') >= 0 && txt.indexOf('"金豆兑换') >= 0, '金刚区卡文案改为官方礼品金豆兑换');
+assert(txt.indexOf('"没开通？申请开通"') < 0 && txt.indexOf('"快递到家"') < 0, '金刚区卡不再宣称快递到家/未开通');
 
 /* 4) 客服页重复群聊行改走统一入口 */
 assert(wxml.indexOf('在线客服 · 社区群') < 0 && wxml.indexOf('客服电话') < 0,

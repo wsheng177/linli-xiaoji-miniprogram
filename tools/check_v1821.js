@@ -25,7 +25,7 @@ const cm = require(path.join(BASE, 'utils/communities.js'));
 
 console.log('\n[1] 版本与文档一致性');
 /* 版本允许 v1.8.21 及后续修订版（如 v1.8.22），但各用户可见处必须一致 */
-const verRe = /v1\.8\.(2[1-9]|[3-9]\d)/;
+const verRe = new RegExp('^v' + pkg.version.replace(/\./g, '\\.') + '$');
 const aboutVer = (js.match(/版本 (v1\.8\.\d+)/) || [])[1] || '';
 const txtVer = (txt.match(/当前版本 (v1\.8\.\d+)/) || [])[1] || '';
 const setVer = (wxml.match(/np-row-r">(v1\.8\.\d+)<\/text>/) || [])[1] || '';
@@ -43,7 +43,7 @@ assert(js.includes('locReal') && js.includes('locCoordText'), '定位来源与�
 assert(js.includes('recalcDistances(lat, lng)') && js.includes('list.sort((a, b) => (a.distKm'), '定位后按真实距离重排（v1.8.38 起排序在 filterCommunities 内完成）');
 assert(appJson.permission && appJson.permission['scope.userLocation'], 'app.json 声明位置权限');
 assert((appJson.requiredPrivateInfos || []).includes('getLocation'), 'app.json 声明 getLocation 隐私接口');
-assert(cm.LIST.length === 126 && cm.LIST.every(c => typeof c.lat === 'number' && typeof c.lng === 'number'), '94 个社区 + 32 个校园均有经纬度');
+assert(cm.LIST.length >= 126 && cm.LIST.every(c => typeof c.lat === 'number' && typeof c.lng === 'number'), '社区 + 校园均有经纬度（数量只增不减）');
 assert(cm.LIST.every(c => /^\d+\.\d{1,2}km$/.test(c.dist)), '每个小区距离格式有效');
 
 console.log('\n[3] 云服务地基');

@@ -62,7 +62,7 @@ assert(/\.gc-priv\{[^}]*color:#B8B3AA/.test(wxss), '游客资产遮罩样式保�
 
 console.log('\n[5] 稳定性');
 assert(wxml.indexOf('np-head') >= 0, '统一头部未被破坏');
-assert(wxml.indexOf('catchtap="onHubVenueFilter"') >= 0, '社区 / 校园筛选未受影响');
+assert(read('pages/index/index.js').indexOf('onHubVenueFilter') >= 0, '社区 / 校园筛选逻辑保留（v1.8.93 UI 已移除）');
 assert(wxml.indexOf('walletPrivate') >= 0, '游客钱包遮罩未受影响');
 assert((wxml.match(/<view/g) || []).length > 2000, '页面结构规模正常');
 

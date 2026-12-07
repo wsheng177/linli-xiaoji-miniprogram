@@ -42,7 +42,7 @@ assert(/\.white-head,\.orange-head,\.chat-nav\{[^}]*var\(--cap,44px\)/.test(wxss
 assert(/#walletBody \.wp-head\{padding:calc\(var\(--cap,44px\)\)/.test(wxss), '钱包头部 wp-head cap 留白仍在');
 
 /* 5) 版本统一（v1.8.22 及后续修订版，且各用户可见处一致） */
-const verRe = /v1\.8\.(2[2-9]|[3-9]\d)/;
+const verRe = new RegExp('^v' + pkg.version.replace(/\./g, '\\.') + '$');
 const aboutVer = (js.match(/版本 (v1\.8\.\d+)/) || [])[1] || '';
 const txtVer = (txt.match(/当前版本 (v1\.8\.\d+)/) || [])[1] || '';
 const setVer = (wxml.match(/np-row-r">(v1\.8\.\d+)<\/text>/) || [])[1] || '';

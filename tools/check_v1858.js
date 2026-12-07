@@ -16,7 +16,7 @@ assert.strictEqual((wxml.match(/\r\n/g) || []).length, (wxml.match(/\n/g) || [])
 console.log('--- [1] 首页顶部品牌名 ---');
 assert(wxml.includes('<view class="home-brand">金豆小集</view>'), 'wxml 缺品牌名节点');
 assert(wxml.indexOf('home-brand') < wxml.indexOf('home-hd-row'), '品牌名应在头部行之前');
-assert(wxss.includes('.home-brand{position:absolute;left:14px;top:calc(var(--cap,44px) - 36px)'), '品牌名定位样式缺失');
+assert(wxss.includes('.home-brand{position:relative;left:auto;top:auto;display:block;width:100%;text-align:center'), '品牌名居中样式缺失（v1.8.74 起置于搜索上方居中）');
 assert(wxss.includes('.home-hd{position:relative}'), 'home-hd 缺 position:relative');
 assert(wxml.split('home-brand').length - 1 === 1, '品牌名只应出现在首页头部一处');
 console.log('OK   品牌名节点 / 定位与胶囊对齐 / 仅首页一处');

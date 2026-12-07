@@ -19,30 +19,31 @@ const js = read('pages/index/index.js');
 const pkg = JSON.parse(read('package.json'));
 const txt = read('utils/txt.js');
 
-console.log('\n[1] 高度对齐四格方块，不算半屏');
+console.log('\n[1] 卡片高度按内容收紧，不占半屏');
 const bannerRules = wxss.split('\n').filter(l => /^\s*\.banner\{/.test(l));
 const autoRule = bannerRules.find(l => /height:auto!important/.test(l));
 assert(!!autoRule, '.banner 仍用 height:auto!important，不被固定高度覆盖');
-assert(/min-height:188px/.test(autoRule), 'min-height 188px 对齐四格方块总高');
-assert(wxss.indexOf('height:148px!important') < 0, '旧 148px 固定高度未回潮');
-assert(wxss.indexOf('min-height:280px') < 0 && wxss.indexOf('height:280px') < 0, '上一版 280px 大卡已移除');
+const cardRule = wxss.split('\n').find(l => /^#banner\.gold-card\{/.test(l)) || '';
+assert(/min-height:148px!important/.test(cardRule), '首页卡片最小高度按 ID 覆盖为 148px（旧版 188px）');
+assert(wxss.indexOf('height:280px!important') < 0, '上一版 280px 大卡已移除');
 
-/* 四格方块：padding-top 12 + 每格(15*2+52=82)*2 + gap 12 = 188 */
+/* 四格方块：padding-top 12 + 每格(15*2+52=82)*2 + gap 12 = 188（仅作历史对照） */
 const gridH = 12 + (15 * 2 + 52) * 2 + 12;
-assert(gridH === 188, '四格方块总高估算 188px');
+assert(gridH === 188, '四格方块历史总高 188px');
 
-/* 卡片内容估算：padding 9+8 + 头15 + 资产5+12+29 + 双栏6+(4+17+4) + 列表7+6+1+(3*14+2*2) + 底6+5+1+12 = 193px */
-const contentH = 9 + 15 + (5 + 12 + 29) + (6 + 4 + 17 + 4) + (7 + 6 + 1 + 3 * 14 + 2 * 2) + (6 + 5 + 1 + 12) + 8;
-assert(contentH <= gridH + 12, '卡片内容 ' + contentH + 'px 仅比四格方块高 ' + (contentH - gridH) + 'px，不超过 12px');
-assert(contentH >= gridH, '卡片内容 ' + contentH + 'px 不低于四格方块 ' + gridH + 'px');
+/* v1.8.96 卡片内容估算：外边距8+7 + 头14 + 资产4+26 + 双栏5+22 + 列表5+4+1+1+12+12 + 底4+3+1+12 = 141px */
+const contentH = 8 + 14 + (4 + 26) + (5 + 22) + (5 + 4 + 1 + 1 + 12 + 12) + (4 + 3 + 1 + 12) + 7;
+assert(contentH <= 160, '卡片内容 ' + contentH + 'px 控制在 160px 内，不占半屏');
+assert(contentH >= 136, '卡片内容 ' + contentH + 'px 与最小高度 148px 接近，不裁切');
 
 console.log('\n[2] 紧凑间距已应用');
-assert(/\.gc-wrap\{[^}]*padding:9px 14px 8px/.test(wxss), '内容区padding收紧到 9/14/8');
-assert(/\.gc-asset-num\{[^}]*font-size:25px;line-height:29px/.test(wxss), '资产数字 25px/29px 行高');
-assert(/\.gc-duo-i\{[^}]*padding:4px 9px/.test(wxss), '双栏内边距收紧到 4px');
-assert(/\.gc-rate\{[^}]*line-height:14px/.test(wxss), '金价行高收紧到 14px');
-assert(/\.gc-rates\{[^}]*margin-top:7px;padding-top:6px/.test(wxss), '金价列表间距收紧');
-assert(/\.gc-foot\{[^}]*margin-top:6px;padding-top:5px/.test(wxss), '底栏间距收紧');
+assert(/#banner\.gold-card\{[^}]*padding:8px 12px 7px/.test(wxss), '外层 padding 收紧到 8/12/7');
+assert(/\.gc-wrap\{[^}]*padding:0/.test(wxss), '内容区重复 padding 归零');
+assert(/\.gc-asset-num\{[^}]*font-size:23px;line-height:26px/.test(wxss), '资产数字 23px/26px 行高');
+assert(/\.gc-duo-i\{[^}]*padding:3px 8px/.test(wxss), '双栏内边距收紧到 3px');
+assert(/\.gc-rate\{[^}]*line-height:12px/.test(wxss), '金价行高收紧到 12px');
+assert(/\.gc-rates\{[^}]*margin-top:5px;padding-top:4px/.test(wxss), '金价列表间距收紧');
+assert(/\.gc-foot\{[^}]*margin-top:4px;padding-top:3px/.test(wxss), '底栏间距收紧');
 
 console.log('\n[3] 信息完整未删减');
 const a = wxml.indexOf('id="banner"');
