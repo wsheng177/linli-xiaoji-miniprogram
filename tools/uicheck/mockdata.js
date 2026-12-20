@@ -11,14 +11,14 @@ const IMG = {
 
 // 商城商品（覆盖不同成色 / 分类 / 社区 / 价格长度）
 const mallItems = [
-  { bizId: 'M1001', name: '折叠自行车 九成新', cat: '运动户外', cond: '几乎全新', community: '阳光花园', price: 12, image: IMG.bike },
-  { bizId: 'M1002', name: '索尼 WH-1000XM4 降噪耳机', cat: '数码电子', cond: '轻微使用', community: '翠竹苑', price: 25, image: IMG.phone },
-  { bizId: 'M1003', name: '宜家双人书桌', cat: '家具家居', cond: '几乎全新', community: '阳光花园', price: 8, image: IMG.desk },
-  { bizId: 'M1004', name: 'Kindle Paperwhite 电子书阅读器', cat: '数码电子', cond: '轻微使用', community: '锦绣家园', price: 10, image: IMG.book },
-  { bizId: 'M1005', name: '露营帐篷 双人款', cat: '运动户外', cond: '几乎全新', community: '翠竹苑', price: 15, image: IMG.tent },
-  { bizId: 'M1006', name: '胶囊咖啡机', cat: '厨房小电', cond: '轻微使用', community: '锦绣家园', price: 18, image: IMG.coffee },
-  { bizId: 'M1007', name: '儿童绘本套装 20册', cat: '图书玩具', cond: '几乎全新', community: '阳光花园', price: 5, image: IMG.book },
-  { bizId: 'M1008', name: '雅马哈尤克里里', cat: '乐器', cond: '几乎全新', community: '翠竹苑', price: 12, image: IMG.ukulele }
+  { bizId: 'M1001', name: '折叠自行车 九成新', cat: '运动户外', cond: '几乎全新', community: '阳光花园', price: 12, image: IMG.bike, badge: '邻里严选', tags: ['信用免押', '上门自提'], rank: '运动人气榜·第2', rented: '已租1.2k+' },
+  { bizId: 'M1002', name: '索尼 WH-1000XM4 降噪耳机', cat: '数码电子', cond: '轻微使用', community: '翠竹苑', price: 25, image: IMG.phone, badge: '爆款', tags: ['信用免押', '次日达'], rank: '数码热租榜·第1', rented: '已租2.0k+' },
+  { bizId: 'M1003', name: '宜家双人书桌', cat: '家具家居', cond: '几乎全新', community: '阳光花园', price: 8, image: IMG.desk, badge: '全新上架', tags: ['同城自提', '上门安装'], rank: '', rented: '已租300+' },
+  { bizId: 'M1004', name: 'Kindle Paperwhite 电子书阅读器', cat: '数码电子', cond: '轻微使用', community: '锦绣家园', price: 10, image: IMG.book, badge: '阅读好物', tags: ['信用免押', '包邮'], rank: '阅读人气榜·第3', rented: '已租860+' },
+  { bizId: 'M1005', name: '露营帐篷 双人款', cat: '运动户外', cond: '几乎全新', community: '翠竹苑', price: 15, image: IMG.tent, badge: '周末热门', tags: ['信用免押', '次日达'], rank: '', rented: '已租520+' },
+  { bizId: 'M1006', name: '胶囊咖啡机', cat: '厨房小电', cond: '轻微使用', community: '锦绣家园', price: 18, image: IMG.coffee, badge: '邻里严选', tags: ['信用免押', '上门自提'], rank: '厨房好物榜·第5', rented: '已租730+' },
+  { bizId: 'M1007', name: '儿童绘本套装 20册', cat: '图书玩具', cond: '几乎全新', community: '阳光花园', price: 5, image: IMG.book, badge: '亲子热租', tags: ['信用免押', '包邮'], rank: '亲子榜·第1', rented: '已租1.5k+' },
+  { bizId: 'M1008', name: '雅马哈尤克里里', cat: '乐器', cond: '几乎全新', community: '翠竹苑', price: 12, image: IMG.ukulele, badge: '兴趣好物', tags: ['同城自提'], rank: '', rented: '已租180+' }
 ];
 
 const mallCats = ['全部', '数码电子', '家具家居', '运动户外', '厨房小电', '图书玩具', '乐器'].map(name => ({ name }));
