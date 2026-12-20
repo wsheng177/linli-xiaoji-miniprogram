@@ -8,7 +8,7 @@
     "shot": "node shot.js"
   },
   "dependencies": {
-    "htmlparser2": "^9.1.0",
+    "htmlparser2": "^12.0.0",
     "playwright": "^1.66.1"
   }
 }
