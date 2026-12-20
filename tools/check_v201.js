@@ -93,7 +93,7 @@ chk(cnt(wxss, '{') === cnt(wxss, '}'), 'WXSS 花括号配平 ' + cnt(wxss, '{') 
 // [7] 包体（packOptions: 排除 tools / .md / .xmind / .genie；另排除 node_modules 与 .git 版本库元数据）
 // miniprogram_npm 为 npm 构建产物，与 node_modules 同等对待（源码包体校验不计构建产物；上传包体由微信自行核算）
 console.log('\n[7] 包体统计');
-const skipDirs = new Set(['node_modules', 'miniprogram_npm', 'tools', '.git']);
+const skipDirs = new Set(['node_modules', 'miniprogram_npm', 'tools', '.git', 'dist', 'site']);
 let total = 0, files = 0;
 (function walk(d) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {

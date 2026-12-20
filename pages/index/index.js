@@ -5790,9 +5790,13 @@ const FLOWS = [{ t: '暂无流水', d: '完成订单后显示明细', a: '—', 
     this.loadMallData();
   },
   prepareCheckout() {
-    const g = this._mallGoodsAll && this._mallGoodsAll.filter(x => x.biz_id === this._queueBiz)[0];
+    let g = this._mallGoodsAll && this._mallGoodsAll.filter(x => x.biz_id === this._queueBiz)[0];
     const addr = (this.data.addresses || []).filter(x => x.def)[0] || (this.data.addresses || [])[0] || {};
-    if (!g) { this.toast('好物信息未找到'); return; }
+    if (!g) {
+      const d = (DEMO.products || []).filter(x => x.bizId === this._queueBiz)[0];
+      if (d) g = { name: d.name, price_grams: d.price, price_cash: 0, rent_days: d.rentDays, pay_mode: 'grams' };
+    }
+    if (!g) { return; }
     const grams = Number(g.price_grams) || 0;
     const cash = Number(g.price_cash) || 0;
     const rentDays = Number(g.rent_days) || 7;

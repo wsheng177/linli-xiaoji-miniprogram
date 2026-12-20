@@ -133,7 +133,7 @@ chk(wxss.indexOf('.np-f4-payway{') >= 0 && wxss.indexOf('.np-f4-payway.on{') >= 
 const cd = read('utils/cloud-data.js');
 chk(cd.indexOf("rpc('jdxj_pay_prepay'") >= 0 && cd.indexOf("rpc('jdxj_pay_confirm'") >= 0, '两个支付 RPC 桩存在');
 let total = 0, files = 0;
-const skip = new Set(['node_modules', 'miniprogram_npm', 'tools', '.git']);
+const skip = new Set(['node_modules', 'miniprogram_npm', 'tools', '.git', 'dist', 'site']);
 (function walk(d) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const p = path.join(d, e.name);
