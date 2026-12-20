@@ -1,9 +1,6 @@
 name: Pages
 
 on:
-  workflow_run:
-    workflows: ['Check']
-    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -17,24 +14,39 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download check report
-        uses: actions/download-artifact@v4
+      - uses: actions/setup-node@v4
         with:
-          name: check-report
-          path: artifacts
-          run-id: ${{ github.event.workflow_run.id || github.run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          node-version: '20'
+          cache: npm
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Install uicheck dependencies
+        run: npm install --prefix tools/uicheck
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: tools/uicheck
+
+      - name: Render views
+        run: npm run uicheck:render
+
+      - name: Screenshot views
+        run: npm run uicheck:shot
+
+      - name: Build Pages report
+        run: npm run report
 
       - name: Prepare site
         shell: bash
         run: |
           mkdir -p _pages
-          cp -r artifacts/site/. _pages/
+          cp -r site/. _pages/
 
       - uses: actions/configure-pages@v5
 
