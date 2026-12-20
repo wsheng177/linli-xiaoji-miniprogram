@@ -1,0 +1,49 @@
+name: Upload Experience
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    # 需要仓库 Secrets：MINI_PROGRAM_KEY（微信上传私钥）、WECHAT_APPID
+    # 首次使用需在微信公众平台把 Actions Runner IP 加入上传白名单
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.MINI_PROGRAM_KEY != '' && secrets.WECHAT_APPID != '' }}
+    steps:
+      - name: Skip when secrets missing
+        if: env.HAS_KEY != 'true'
+        run: echo "Secrets MINI_PROGRAM_KEY / WECHAT_APPID 未配置，跳过上传。"
+
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+
+      - uses: actions/setup-node@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          node-version: '20'
+
+      - name: Write private key
+        if: env.HAS_KEY == 'true'
+        env:
+          KEY: ${{ secrets.MINI_PROGRAM_KEY }}
+        run: printf '%s' "$KEY" > private.key
+
+      - name: Upload mini program
+        if: env.HAS_KEY == 'true'
+        env:
+          APPID: ${{ secrets.WECHAT_APPID }}
+          KEY: private.key
+        run: |
+          npx -y miniprogram-ci@latest upload \
+            -k "$KEY" \
+            -a "$APPID" \
+            -v "2.9.25" \
+            -d "GitHub Actions auto upload" \
+            --project-path .

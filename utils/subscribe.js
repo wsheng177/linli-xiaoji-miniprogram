@@ -1,4 +1,4 @@
-/* 金豆小集 · 微信订阅消息授权与事件队列（v1.8.37）
+/* 邻里小集 · 微信订阅消息授权与事件队列（v1.8.37）
    设计原则：
    1) wx.requestSubscribeMessage 必须由用户在点击事件里同步触发，内部不做任何 await；
    2) 授权结果按 template_id 累加额度，存在 store.settings.subCredits，随 jdxj_user_state 整包上云；

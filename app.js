@@ -1,4 +1,4 @@
-/* 金豆小集 · 应用入口（v1.8.21 云服务会话缓存） */
+/* 邻里小集 · 应用入口（v1.8.21 云服务会话缓存） */
 const { cloud } = require('./utils/cloud');
 
 App({
@@ -32,5 +32,12 @@ App({
     this.sessionPromise = null;
     this.clearCloudPrivate();
   },
-  onLaunch() { }
+  onLaunch() { },
+  /* v2.9.3 启动/运行异常监听：真机与自动化冒烟可据此定位白屏或初始化中断，不打断业务。 */
+  onError(err) {
+    try { console.error('[邻里小集] 运行异常：', err); } catch (e) { }
+  },
+  onUnhandledRejection(res) {
+    try { console.error('[邻里小集] 未处理的 Promise 拒绝：', res && res.reason); } catch (e) { }
+  }
 });

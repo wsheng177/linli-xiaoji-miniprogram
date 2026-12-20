@@ -1,22 +1,22 @@
 {
-  "description": "金豆小集 · 社区闲置回收平台（网页设计稿转换的微信小程序工程）",
+  "description": "邻里小集 · 社区闲置回收平台（网页设计稿转换的微信小程序工程）",
   "packOptions": {
     "ignore": [
       {
-        "type": "folder",
-        "value": "tools"
+        "value": "tools",
+        "type": "folder"
       },
       {
-        "type": "suffix",
-        "value": ".md"
+        "value": ".md",
+        "type": "suffix"
       },
       {
-        "type": "suffix",
-        "value": ".xmind"
+        "value": ".xmind",
+        "type": "suffix"
       },
       {
-        "type": "suffix",
-        "value": ".genie"
+        "value": ".genie",
+        "type": "suffix"
       }
     ],
     "include": []
@@ -58,8 +58,8 @@
   },
   "compileType": "miniprogram",
   "libVersion": "3.0.0",
-  "appid": "wxf967593421d30383",
-  "projectname": "jindou-smallmarket",
+  "appid": "wx65e5cf19627a9db8",
+  "projectname": "邻里小集",
   "simulatorType": "wechat",
   "condition": {},
   "simulatorPluginLibVersion": {},

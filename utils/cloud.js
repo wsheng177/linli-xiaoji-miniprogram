@@ -1,4 +1,4 @@
-/* 金豆小集 · 云服务唯一客户端实例（v1.8.21）
+/* 邻里小集 · 云服务唯一客户端实例（v1.8.21）
    配置来自 WorkBuddy 云服务 publicConfig，endpoint 与 publishableKey 必须同时传入。
    小程序无 location.origin，endpoint 不可省略，也不得硬编码测试域名。 */
 const { createMiniProgramWorkBuddyCloud } = require('@tencent-ai/workbuddy-cloud-sdk/miniprogram');

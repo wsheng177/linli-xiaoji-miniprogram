@@ -1,0 +1,26 @@
+校验脚本:
+  - changed-files:
+      - any-glob-to-any-file: 'tools/check_*.js'
+
+UI排版:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'pages/index/index.wxml'
+          - 'pages/index/index.wxss'
+          - 'app.wxss'
+
+业务逻辑:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'pages/index/index.js'
+          - 'utils/*.js'
+
+CI工程化:
+  - changed-files:
+      - any-glob-to-any-file: '.github/**'
+
+演示数据:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'utils/demo-data.js'
+          - 'images/demo-*.jpg'

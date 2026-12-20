@@ -1,30 +1,26 @@
-/* 金豆小集 · 本地持久化数据层
+/* 邻里小集 · 本地持久化数据层
    所有用户可修改的数据都存本地，重启小程序后仍然保留。
    只管"用户数据"，静态展示数据仍在 data.js。 */
 const KEY = 'jdxj_state_v2';
 
 const DEFAULT = {
   user: {
-    name: '陈叙',
-    nickname: '陈叙',
-    phone: '13800136621',
-    avatar: '/images/app-avatar-sq.png',
-    community: '中冶·德贤华府闲置群',
-    verified: true,
-    role: 'host',
-    gender: '男',
-    signature: '闲置流转，邻里互助',
+    name: '',
+    nickname: '',
+    phone: '',
+    avatar: '/images/app-logo.png',
+    community: '',
+    verified: false,
+    role: 'user',
+    gender: '',
+    signature: '',
     tags: []                 // v1.8.13 用户画像标签：注册后由用户自选
   },
-  grams: 1.87,
-  cash: 680,
-  /* v1.8.31 每日金价本机缓存：云端拉取失败时兜底，权威值在云端 jdxj_gold_price */
-  gold: { price: 768, change_pct: '', trade_date: '', source: '', updatedAt: 0 },
+  grams: 0,
+  cash: 0,
   walletFlow: [],       // v1.8.1 钱包本机流水：兑换 / 下单 / 退款
   favorites: [],          // 收藏的商品 id
-  addresses: [
-    { id: 'a1', name: '陈叙', phone: '13800136621', region: '福建省 福州市 仓山区', detail: '德贤华府 3 栋 1602', def: true }
-  ],
+  addresses: [],
   history: [],             // 搜索历史关键词
   feedbacks: [],           // 我提交的反馈
   readNotices: [],         // 已读通知 id
@@ -44,13 +40,13 @@ const DEFAULT = {
   communityLabel: '中冶·德贤华府',
   verifyType: '',           // house / rent / gate / prop
   communityApplyStatus: '', // 小区创建申请状态
-  joinApplied: [],          // 已申请入群的小区 id
-  joinRequests: [],         // 入群申请记录
+  joinApplied: [],          // 已申请开通服务的小区 id
+  joinRequests: [],         // 开通申请记录
   formDraft: {},            // 发布/售后表单草稿
-  hostOrderDraft: {},       // 群主接单草稿（含时段）
-  hostPublishDraft: {},     // 群主上架草稿
-  hostApplyDraft: {},       // 群主入驻申请草稿
-  hostNotice: '',           // 群公告
+  hostOrderDraft: {},       // 小集管家接单草稿（含时段）
+  hostPublishDraft: {},     // 小集管家上架草稿
+  hostApplyDraft: {},       // 小集管家入驻申请草稿
+  hostNotice: '',           // 交易提醒
   orderNotes: {},           // 订单备注 {orderId: text}
   hostOrders: {},           // 订单状态 {orderId: ACCEPTED/IGNORED}
   adminNotice: '',          // 平台公告
@@ -67,22 +63,22 @@ const DEFAULT = {
   regBuilding: '3栋',            // v1.8.12 注册楼栋号，参与固定用户名生成
   regSerial: 0,                  // v1.8.12 当前用户是第几位注册用户
   regSerialNext: 1,              // v1.8.12 下一个注册序号（本机演示）
-  renameAppeals: [],             // v1.8.12 改名申诉，群主审核通过后才改显示名
+  renameAppeals: [],             // v1.8.12 改名申诉，小集管家审核通过后才改显示名
   regCommunityPicked: false,   // 注册流程中是否真实选过小区（必填校验用）
-  phoneShared: false,          // v1.8.13 用户是否已下单授权电话给群主（下单置 true）
-  /* v1.8.8 群聊：本机聊天消息（文字/语音/图片）与免打扰开关 */
+  phoneShared: false,          // v1.8.13 用户是否已下单授权电话给小集管家（下单置 true）
+  /* v1.8.108 订单对话：本机文字消息与免打扰开关 */
   chatMsgs: [],
   chatMute: false,
-  /* v1.8.9 群聊商品：分享过的商品快照（客户上传 / 商城在售），供收藏与足迹回查 */
+  /* 商品快照：客户上传 / 商城在售，供收藏与足迹回查 */
   sharedGoods: [],
-  /* v1.8.10 群聊门禁与管理：入群审核 / 全员禁言 / 成员禁言移出状态 */
+  /* 订单对话门禁：认证状态与本机消息记录 */
   groupRules: { needApprove: true, muteAll: false },
   groupMembers: [],
-  /* v1.8.14 小区封面图：{ 小区id: 本机图片路径 }，仅群主可改，改后全站同步 */
+  /* v1.8.14 小区封面图：{ 小区id: 本机图片路径 }，仅小集管家可改，改后全站同步 */
   communityImages: {},
   /* v1.8.15 注册人数：{ 小区id: 本机新增注册数 }，与 communities.js 的基准数相加展示 */
   communityRegCounts: {},
-  /* v1.8.16 群主扫码充值：本机演示记录，不接真实钱包 */
+  /* v1.8.16 小集管家扫码充值：本机演示记录，不接真实钱包 */
   walletRecharges: []
 };
 
@@ -135,7 +131,7 @@ function persistAvatar(src, cb) {
   } catch (e) { cb && cb(src); }
 }
 
-/* v1.8.14：把群主选的小区封面图复制到用户目录，重启后仍可用 */
+/* v1.8.14：把小集管家选的小区封面图复制到用户目录，重启后仍可用 */
 function persistImage(src, prefix, cb) {
   try {
     const fs = wx.getFileSystemManager();

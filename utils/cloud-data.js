@@ -1,4 +1,4 @@
-/* 金豆小集 · 云数据库访问层（v1.8.21）
+/* 邻里小集 · 云数据库访问层（v1.8.21）
    每张表用官方 createTableAccess 封装；owner 由服务端 auth.uid() 决定，前端不传 owner_id。
    所有读写先过登录门禁；未登录返回 NEED_LOGIN，由页面引导登录。 */
 const { cloud } = require('./cloud');
@@ -73,20 +73,12 @@ const addresses = createTableAccess(cloud, {
   columns: cols('id,owner_name,name,phone,province,city,area,detail,is_default,created_at'),
   orderBy: { column: 'created_at', ascending: false }
 });
-/* v1.8.21 群主扫码充值：群主写入，目标用户按本人手机号可见 */
+/* v1.8.21 小集管家扫码充值：小集管家写入，目标用户按本人手机号可见 */
 const recharges = createTableAccess(cloud, {
   table: 'jdxj_recharges',
-  columns: cols('id,target_phone,target_name,target_uid,grams,note,status,created_at'),
+  columns: cols('id,target_phone,target_name,target_uid,grams,note,status,biz_id,source,created_at'),
   orderBy: { column: 'created_at', ascending: false }
 });
-/* v1.8.31 每日金价：公开可读（游客也能看），仅由每日抓取任务的 migrate/write 身份写入，
-   客户端无 insert/update 策略。id 固定为 current，只保留一行当日价。 */
-const goldPrice = createTableAccess(cloud, {
-  table: 'jdxj_gold_price',
-  columns: cols('id,price,prev_close,change_pct,trade_date,source,jewelry_price,jewelry_brand,bank_price,bank_brand,updated_at'),
-  orderBy: { column: 'updated_at', ascending: false }
-});
-
 /* v1.8.32 用户私有散数据：收藏 / 足迹 / 搜索历史 / 已读通知 / 设置 / 注册人数增量 /
    小区封面 / 群成员与群规则。一个用户一行，JSON 列整包存；owner 由服务端 auth.uid() 决定，
    前端只传字段名，不传 owner_id。这样换设备登录后能从云端恢复，不再依赖本机笔记本。 */
@@ -136,7 +128,7 @@ async function adminSetApplyStatus(refId, status) {
   return cloud.database.rpc('jdxj_admin_set_apply_status', { p_ref_id: refId, p_status: status });
 }
 
-/* v1.8.57 群主 / 管理员假功能真化：统一运营记录表 + 跨用户 RPC。
+/* v1.8.57 小集管家 / 管理员假功能真化：统一运营记录表 + 跨用户 RPC。
    op_type: HOST_APPLY / GOODS_SUBMIT / VERIFY_APPLY / RENAME_APPEAL / JOIN_APPLY /
             ARBITRATION / BAN / GROUP_MEMBER / GROUP_RULE / GROUP_NOTICE
    服务端一律 role IN ('owner','host','admin') 校验，前端不传身份。 */
@@ -191,7 +183,7 @@ async function orderCancel(bizId) {
   return cloud.database.rpc('jdxj_order_cancel', { p_biz_id: String(bizId || '') });
 }
 
-/* v1.8.67 回收接单闭环：群主 / 管理员读全部回收单、改回收单状态（云端校验角色与状态流转） */
+/* v1.8.67 回收接单闭环：小集管家 / 管理员读全部回收单、改回收单状态（云端校验角色与状态流转） */
 async function recycleList() {
   return cloud.database.rpc('jdxj_recycle_list');
 }
@@ -214,12 +206,12 @@ const pickupCalls = createTableAccess(cloud, {
 });
 const shelfProducts = createTableAccess(cloud, {
   table: 'jdxj_shelf_products',
-  columns: cols('id,owner_id,owner_name,biz_id,name,category,condition,price_grams,image,intro,community_id,status,created_at'),
+  columns: cols('id,owner_id,owner_name,biz_id,name,category,condition,price_grams,image,intro,community_id,status,created_at,updated_at'),
   orderBy: { column: 'created_at', ascending: false }
 });
 const mallGoods = createTableAccess(cloud, {
   table: 'jdxj_mall_goods',
-  columns: cols('id,owner_id,owner_name,biz_id,name,category,price_cash,image,intro,stock,limit_per_user,status,created_at'),
+  columns: cols('id,owner_id,owner_name,biz_id,name,category,price_grams,price_cash,image,intro,stock,limit_per_user,status,rent_days,deposit_grams,created_at'),
   orderBy: { column: 'created_at', ascending: false }
 });
 const mallQueue = createTableAccess(cloud, {
@@ -229,7 +221,7 @@ const mallQueue = createTableAccess(cloud, {
 });
 const mallOrders = createTableAccess(cloud, {
   table: 'jdxj_mall_orders',
-  columns: cols('id,owner_id,owner_name,biz_id,goods_id,title,price_cash,qty,image,status,receiver_name,receiver_phone,receiver_address,express_company,express_no,created_at,shipped_at'),
+  columns: cols('id,owner_id,owner_name,biz_id,goods_id,title,price_cash,price_grams,qty,image,status,rent_days,rent_due_at,return_status,receiver_name,receiver_phone,receiver_address,express_company,express_no,created_at,shipped_at'),
   orderBy: { column: 'created_at', ascending: false }
 });
 async function pickupList(community) {
@@ -244,18 +236,20 @@ async function shelfBuy(biz) {
 async function shelfMy() {
   return cloud.database.rpc('jdxj_shelf_my');
 }
-/* v1.8.104 货架卖出记录：合并旧「我的店铺」能力，统一走金豆口径 */
+/* v1.8.104 货架卖出记录：合并旧「我的店铺」能力，统一走积分口径 */
 async function shelfSales() {
   return cloud.database.rpc('jdxj_shelf_sales');
 }
 async function mallAdminBootstrap() {
   return cloud.database.rpc('jdxj_mall_admin_bootstrap');
 }
-async function mallGoodsSave(biz, name, category, price, stock, limit, image, intro, status) {
+async function mallGoodsSave(biz, name, category, price, cash, stock, limit, image, intro, status, rentDays, deposit, payMode) {
   return cloud.database.rpc('jdxj_mall_goods_save', {
     p_biz: String(biz || ''), p_name: String(name || ''), p_category: String(category || ''),
-    p_price: Number(price) || 0, p_stock: Number(stock) || 0, p_limit: Number(limit) || 1,
-    p_image: image || null, p_intro: String(intro || ''), p_status: String(status || 'ON_SALE')
+    p_price: Number(price) || 0, p_cash: Number(cash) || 0, p_stock: Number(stock) || 0, p_limit: Number(limit) || 1,
+    p_image: image || null, p_intro: String(intro || ''), p_status: String(status || 'ON_SALE'),
+    p_rent_days: Number(rentDays) || 7, p_deposit: Number(deposit) || 0,
+    p_pay_mode: String(payMode || 'grams')
   });
 }
 async function mallQueueJoin(goodsId) {
@@ -291,15 +285,120 @@ async function mallOrderShip(biz, company, no) {
 async function myMallOrders() {
   return cloud.database.rpc('jdxj_my_mall_orders');
 }
+/* v1.9.0 积分租赁：下单扣租金积分 + 到期时间；管家确认归还 */
+async function rentOrder(goodsId, receiver, phone, address, days, extra) {
+  const x = extra || {};
+  return cloud.database.rpc('jdxj_rent_order', {
+    p_goods_id: String(goodsId || ''), p_receiver: String(receiver || ''), p_phone: String(phone || ''),
+    p_address: String(address || ''), p_days: Number(days) || 0,
+    p_delivery_type: String(x.deliveryType || 'express'), p_grace_days: Number(x.graceDays) || 0,
+    p_client_order_no: String(x.clientOrderNo || '')
+  });
+}
+async function rentReturn(biz) {
+  return cloud.database.rpc('jdxj_rent_return', { p_biz: String(biz || '') });
+}
+/* v2.1.0 现金租赁（微信支付 JSAPI）：仅调用桩，服务端下单/签名由云端 jdxj_pay_prepay 完成。
+   前端不填任何支付参数、不存私钥；prepay 返回的支付参数原样透传给 wx.requestPayment。
+   两个 RPC 只在用户真实点击“现金租赁”且 payReady() 为 true 时才会被调用。 */
+async function payPrepay(goodsId, receiver, phone, address, days, extra) {
+  const x = extra || {};
+  return cloud.database.rpc('jdxj_pay_prepay', {
+    p_goods_id: String(goodsId || ''), p_receiver: String(receiver || ''), p_phone: String(phone || ''),
+    p_address: String(address || ''), p_days: Number(days) || 0,
+    p_pay_mode: String(x.payMode || 'cash'), p_grams_use: Number(x.grams) || 0, p_cash_amount: Number(x.cash) || 0,
+    p_client_order_no: String(x.clientOrderNo || '')
+  });
+}
+async function payConfirm(payParam) {
+  return cloud.database.rpc('jdxj_pay_confirm', payParam && typeof payParam === 'object' ? payParam : {});
+}
+/* v2.9.2：支付确认失败/超时后按客户端幂等键查询最终订单状态 */
+async function mallOrderQuery(clientOrderNo) {
+  return cloud.database.rpc('jdxj_mall_order_query', { p_client_order_no: String(clientOrderNo || '') });
+}
+/* v2.2.0 租赁流程 RPC 桩：云端需按云端开发说明实现，前端已可调用、未就绪时静默降级 */
+async function rentConfirm(biz) {
+  return cloud.database.rpc('jdxj_rent_confirm', { p_biz: String(biz || '') });
+}
+async function rentSetDelivery(biz, type) {
+  return cloud.database.rpc('jdxj_rent_set_delivery', { p_biz: String(biz || ''), p_type: String(type || 'express') });
+}
+async function rentStartByScan(biz, code) {
+  return cloud.database.rpc('jdxj_rent_start_scan', { p_biz: String(biz || ''), p_code: String(code || '') });
+}
+async function rentDispatchPickup(biz) {
+  return cloud.database.rpc('jdxj_rent_dispatch_pickup', { p_biz: String(biz || '') });
+}
+
+/* v2.5.0 区域管理 + 订单路由：地图画区 → 绑定管家 → 下单按地址坐标派单。
+   前端只传参数；多边形落库、点面判断、推送由云端 RPC 完成（见《云端开发说明》第七节）。 */
+async function zoneList() {
+  return cloud.database.rpc('jdxj_zone_list');
+}
+async function zoneSave(zone) {
+  const z = zone || {};
+  return cloud.database.rpc('jdxj_zone_save', {
+    p_id: String(z.id || ''), p_name: String(z.name || ''),
+    p_points: Array.isArray(z.points) ? z.points : [],
+    p_host_id: String(z.hostId || ''), p_host_name: String(z.hostName || ''),
+    p_enabled: z.enabled !== false
+  });
+}
+async function zoneRemove(id) {
+  return cloud.database.rpc('jdxj_zone_remove', { p_id: String(id || '') });
+}
+async function zoneBindHost(id, hostId, hostName) {
+  return cloud.database.rpc('jdxj_zone_bind_host', {
+    p_id: String(id || ''), p_host_id: String(hostId || ''), p_host_name: String(hostName || '')
+  });
+}
+async function zoneRouteCall(biz, address, lat, lng) {
+  return cloud.database.rpc('jdxj_zone_route_call', {
+    p_biz: String(biz || ''), p_address: String(address || ''),
+    p_lat: Number(lat) || 0, p_lng: Number(lng) || 0
+  });
+}
+
+/* v2.6.3 管家档案：用户端名片 / 管家自维护 / 管理员查看修改。
+   本地先落 jdxj_host_cards，云端 RPC 就绪后以云端为准（见《云端开发说明》）。 */
+async function hostCardList() {
+  return cloud.database.rpc('jdxj_host_card_list');
+}
+async function hostCardSync(list) {
+  return cloud.database.rpc('jdxj_host_card_sync', { p_cards: Array.isArray(list) ? list : [] });
+}
+
+/* v2.6.4 服务评价与投诉：本地缓存 jdxj_service_reviews，云端就绪后以云端为准（见《云端开发说明》）。 */
+async function serviceReviewList() {
+  return cloud.database.rpc('jdxj_service_review_list');
+}
+async function serviceReviewSync(list) {
+  return cloud.database.rpc('jdxj_service_review_sync', { p_reviews: Array.isArray(list) ? list : [] });
+}
+
+/* v2.7.0 管家入驻审核 / 抢单：本地缓存 jdxj_host_applies / jdxj_grab_orders，云端就绪见《云端开发说明》。 */
+async function hostApplySync(list) {
+  return cloud.database.rpc('jdxj_host_apply_sync', { p_applies: Array.isArray(list) ? list : [] });
+}
+async function grabOrderSync(list) {
+  return cloud.database.rpc('jdxj_grab_order_sync', { p_orders: Array.isArray(list) ? list : [] });
+}
 
 module.exports = {
   cloud, NEED_LOGIN, requireSession, currentUser, ownerName,
-  users, recycles, orders, walletFlow, products, chatMsgs, feedbacks, addresses, recharges, goldPrice, userState,
+  users, recycles, orders, walletFlow, products, chatMsgs, feedbacks, addresses, recharges, userState,
   venueInfo, saveVenueInfo, venueCustom, addVenueCustom, adminListApplies, adminSetApplyStatus,
   ops, adminListOps, adminSetOpStatus, opsUpsert, adminListUsers, adminListBiz, adminSetBizStatus,
   adminSetUserRole, adminSetProductPrice, hostMembers, myOps, walletExchange, orderPay, orderCancel,
   recycleList, recycleSetStatus, recycleCredit, hostCreditStat, shops,
   pickupCalls, shelfProducts, mallGoods, mallQueue, mallOrders,
   pickupList, pickupSetStatus, shelfBuy, shelfMy, shelfSales, mallAdminBootstrap, mallGoodsSave, mallQueueJoin, mallQueueList, mallQueueCall, mallQueueSkip,
-  mallOrderBuy, mallOrderRedeem, mallOrderList, mallOrderShip, myMallOrders
+  mallOrderBuy, mallOrderRedeem, mallOrderList, mallOrderShip, myMallOrders,
+  rentOrder, rentReturn, payPrepay, payConfirm, mallOrderQuery,
+  rentConfirm, rentSetDelivery, rentStartByScan, rentDispatchPickup,
+  zoneList, zoneSave, zoneRemove, zoneBindHost, zoneRouteCall,
+  hostCardList, hostCardSync,
+  serviceReviewList, serviceReviewSync,
+  hostApplySync, grabOrderSync
 };

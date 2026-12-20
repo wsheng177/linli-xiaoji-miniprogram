@@ -5,8 +5,8 @@
   "window": {
     "navigationStyle": "custom",
     "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#E1251B",
-    "navigationBarTitleText": "金豆小集 · 社区闲置",
+    "navigationBarBackgroundColor": "#4C9551",
+    "navigationBarTitleText": "邻里小集 · 回收租赁",
     "navigationBarTextStyle": "white",
     "backgroundColor": "#F4F5F7"
   },
@@ -14,7 +14,7 @@
   "sitemapLocation": "sitemap.json",
   "permission": {
     "scope.userLocation": {
-      "desc": "用于显示你与附近小区的真实距离"
+      "desc": "用于匹配附近管家和预约上门"
     }
   },
   "requiredPrivateInfos": ["getLocation", "chooseLocation"]

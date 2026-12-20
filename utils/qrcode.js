@@ -2286,5 +2286,5 @@ var qrcode = function() {
 
 }();
 
-/* 金豆小集 · 内联二维码库：原 qrcode-generator（MIT），为微信小程序做显式 CommonJS 导出 */
+/* 邻里小集 · 内联二维码库：原 qrcode-generator（MIT），为微信小程序做显式 CommonJS 导出 */
 module.exports = qrcode;

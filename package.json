@@ -1,8 +1,16 @@
 {
-  "name": "jindou-xiaoji",
-  "version": "1.8.104",
+  "name": "linli-xiaoji",
+  "version": "2.9.25",
   "private": true,
-  "description": "金豆小集 · 社区闲置回收与邻里交易平台（微信小程序）",
+  "description": "邻里小集 · 社区闲置回收与邻里交易平台（微信小程序）",
+  "scripts": {
+    "check": "node tools/run-checks.js",
+    "check:locks": "node tools/verify-locks.js",
+    "pack": "node tools/pack.js",
+    "report": "node tools/build-pages-report.js",
+    "uicheck:render": "node tools/uicheck/render.js",
+    "uicheck:shot": "node tools/uicheck/shot.js"
+  },
   "dependencies": {
     "@tencent-ai/workbuddy-cloud-sdk": "dev"
   }

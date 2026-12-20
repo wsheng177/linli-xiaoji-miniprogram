@@ -1,0 +1,24 @@
+- name: 校验脚本
+  color: '1f883d'
+  description: 校验脚本或断言变更
+- name: UI排版
+  color: 'd876e3'
+  description: 界面、样式、截图相关
+- name: 业务逻辑
+  color: '0075ca'
+  description: 页面逻辑与数据
+- name: CI工程化
+  color: 'fbca04'
+  description: GitHub Actions / 配置
+- name: 演示数据
+  color: 'c5def5'
+  description: 手机预览演示数据
+- name: bug
+  color: 'd73a4a'
+  description: 缺陷反馈
+- name: enhancement
+  color: 'a2eeef'
+  description: 功能改进
+- name: stale
+  color: 'ededed'
+  description: 长期无更新

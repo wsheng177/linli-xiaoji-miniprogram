@@ -247,7 +247,7 @@ LIST.forEach(c => {
   c.district = GEO.districtOf(c.area) || '九原区';
 });
 /* v1.8.14 小区封面图：三张白简风插画按物业类型分配默认图。
-   群主可在「群聊 → 管理 → 小区封面图」替换为本机图片，覆盖值存本机 store，不改这里。 */
+   小集管家可在「群聊 → 管理 → 小区封面图」替换为本机图片，覆盖值存本机 store，不改这里。 */
 const COVER = {
   highrise: '/images/community-highrise.jpg',
   garden: '/images/community-garden.jpg',

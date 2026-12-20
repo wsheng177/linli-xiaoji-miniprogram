@@ -1,0 +1,14 @@
+{
+  "name": "linli-uicheck",
+  "version": "1.0.0",
+  "private": true,
+  "description": "微信小程序逐页静态渲染与截图巡检",
+  "scripts": {
+    "render": "node render.js",
+    "shot": "node shot.js"
+  },
+  "dependencies": {
+    "htmlparser2": "^9.1.0",
+    "playwright": "^1.66.1"
+  }
+}

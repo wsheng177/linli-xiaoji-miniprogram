@@ -28,3 +28,8 @@ private.*.json
 *.zip
 *.tar.gz
 *.log
+dist/
+site/
+tools/uicheck/out/
+tools/uicheck/shots/
+tools/last-check.log
